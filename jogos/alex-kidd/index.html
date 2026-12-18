@@ -264,11 +264,12 @@
 
     // Chefão + porta de saída (trancada até derrotar o tubarão)
     boss = {
-      x: 84 * TILE, y: 9 * TILE - 92, w: 72, h: 92,
+      x: 86 * TILE, y: 9 * TILE - 108, w: 78, h: 108,
       vx: 0, vy: 0, dir: -1, onGround: false,
       hp: 6, maxHp: 6, flash: 0, t: 0,
       awake: false,
       charging: false, chargeT: 1.5, chargeTime: 0,
+      attackCd: 0, attackT: 0, attackHit: false, attackDur: 0.6,
     };
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
     bossWarn = 0; bossWarned = false;
@@ -560,27 +561,49 @@
       boss.dir = toward;
 
       if (boss.awake) {
-        // Investidas periódicas
-        boss.chargeT -= dt;
-        if (boss.chargeT <= 0) {
-          boss.charging = true;
-          boss.chargeT = 2.2 + Math.random() * 1.5;
-          boss.chargeTime = 0.7;
-        }
-        let speed = 60;
-        if (boss.charging) {
-          speed = 320;
-          boss.chargeTime -= dt;
-          if (boss.chargeTime <= 0) boss.charging = false;
-        }
-        boss.vx = toward * speed;
-        // Levanta areia enquanto se move
-        if (Math.random() < 0.5) {
-          particles.push({
-            x: boss.x + boss.w / 2 - toward * 34, y: boss.y + boss.h - 6,
-            vx: -toward * (50 + Math.random() * 70), vy: -50 - Math.random() * 70,
-            life: 0.45, color: '#e8c97f',
-          });
+        const distX = Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2));
+        const verticalOverlap = player.y < boss.y + boss.h && player.y + player.h > boss.y;
+        boss.attackCd = Math.max(0, boss.attackCd - dt);
+
+        if (boss.attackT > 0) {
+          // Golpe de braço
+          boss.attackT -= dt;
+          boss.vx = 0;
+          boss.charging = false;
+          if (!boss.attackHit && boss.attackT <= boss.attackDur * 0.45) {
+            boss.attackHit = true;
+            if (distX < 96 && verticalOverlap) hurtPlayer();
+          }
+        } else if (boss.attackCd <= 0 && distX < 78 && verticalOverlap) {
+          boss.attackT = boss.attackDur;
+          boss.attackHit = false;
+          boss.attackCd = 1.35;
+          boss.vx = 0;
+          boss.charging = false;
+          tone(180, 0.12, 'square', 0.12, -60);
+        } else {
+          // Investidas periódicas
+          boss.chargeT -= dt;
+          if (boss.chargeT <= 0) {
+            boss.charging = true;
+            boss.chargeT = 2.2 + Math.random() * 1.5;
+            boss.chargeTime = 0.7;
+          }
+          let speed = 60;
+          if (boss.charging) {
+            speed = 320;
+            boss.chargeTime -= dt;
+            if (boss.chargeTime <= 0) boss.charging = false;
+          }
+          boss.vx = toward * speed;
+          // Levanta areia enquanto se move
+          if (Math.random() < 0.5) {
+            particles.push({
+              x: boss.x + boss.w / 2 - toward * 34, y: boss.y + boss.h - 6,
+              vx: -toward * (50 + Math.random() * 70), vy: -50 - Math.random() * 70,
+              life: 0.45, color: '#e8c97f',
+            });
+          }
         }
       } else {
         // Fica parado até ser atacado pela primeira vez
@@ -974,101 +997,121 @@
     const dir = b.dir;
     const flash = b.flash > 0;
     const cx = x + b.w / 2;
-    const cy = y + b.h - 26;
-    const L = 100;
+    const footY = y + b.h;
+    const moving = b.awake && Math.abs(b.vx) > 5;
+    const walkSwing = moving ? Math.sin(b.t * 11) * 7 : 0;
+    const atkProgress = b.attackT > 0 ? 1 - b.attackT / b.attackDur : 0;
+    const punch = b.attackT > 0
+      ? Math.sin(Math.min(1, Math.max(0, atkProgress)) * Math.PI)
+      : 0;
 
     const body = flash ? '#ffffff' : '#6f8294';
     const dark = flash ? '#ffffff' : '#5a6b7a';
     const belly = flash ? '#ffffff' : '#e8eef2';
+    const extraDark = flash ? '#ffffff' : '#3f4d5c';
+    const eye = flash ? '#ffffff' : '#ff3b30';
 
-    // Cauda
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * (L / 2 - 6), cy - 4);
-    ctx.lineTo(cx - dir * (L / 2 + 14), cy - 26);
-    ctx.lineTo(cx - dir * (L / 2 + 8), cy);
-    ctx.lineTo(cx - dir * (L / 2 + 14), cy + 24);
-    ctx.lineTo(cx - dir * (L / 2 - 6), cy + 4);
-    ctx.closePath(); ctx.fill();
+    // Sombra no chão
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(cx, footY, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Corpo
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(cx, cy, L / 2 - 4, 22, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Barriga
-    ctx.fillStyle = belly;
-    ctx.beginPath(); ctx.ellipse(cx, cy + 11, L / 2 - 8, 10, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Nadadeira dorsal
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(cx - 8, cy - 16);
-    ctx.lineTo(cx + 2, cy - 42);
-    ctx.lineTo(cx + 12, cy - 14);
-    ctx.closePath(); ctx.fill();
-
-    // Nadadeira peitoral
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * 8, cy + 10);
-    ctx.lineTo(cx - dir * 26, cy + 26);
-    ctx.lineTo(cx - dir * 2, cy + 20);
-    ctx.closePath(); ctx.fill();
-
-    // Focinho
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(cx + dir * (L / 2 - 6), cy - 12);
-    ctx.lineTo(cx + dir * (L / 2), cy - 4);
-    ctx.lineTo(cx + dir * (L / 2 - 6), cy + 6);
-    ctx.closePath(); ctx.fill();
-
-    // Boca
-    ctx.fillStyle = flash ? '#ffffff' : '#5c2b36';
-    ctx.beginPath();
-    ctx.moveTo(cx + dir * (L / 2 - 12), cy + 2);
-    ctx.lineTo(cx + dir * (L / 2 - 2), cy + 6);
-    ctx.lineTo(cx + dir * (L / 2 - 12), cy + 12);
-    ctx.closePath(); ctx.fill();
-
-    // Dentes
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 4; i++) {
-      const tx = cx + dir * (L / 2 - 14 + i * 6);
+    // Pernas
+    const hipY = y + b.h - 34;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 17;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      const legTop = cx + side * 14;
+      const legBottom = cx + side * 16 + side * walkSwing;
       ctx.beginPath();
-      ctx.moveTo(tx, cy + 3);
-      ctx.lineTo(tx + dir * 2, cy + 9);
-      ctx.lineTo(tx + dir * 4, cy + 3);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(legTop, hipY);
+      ctx.lineTo(legBottom, footY - 9);
+      ctx.stroke();
+      // Botas
+      ctx.fillStyle = extraDark;
+      ctx.beginPath();
+      ctx.ellipse(legBottom + dir * 5, footY - 6, 13, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Olho
-    const ex = cx + dir * (L / 2 - 24);
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(ex, cy - 9, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#111';
-    ctx.beginPath(); ctx.arc(ex + dir * 1.5, cy - 9, 2.5, 0, Math.PI * 2); ctx.fill();
-
-    // Guelras
-    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      const gx = ex - dir * (8 + i * 5);
+    // Braços (o da frente dá o golpe)
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 15;
+    ctx.lineCap = 'round';
+    const shoulderY = y + 46;
+    for (const side of [-1, 1]) {
+      const isFront = side === dir;
+      const shoulderX = cx + side * 25;
+      const idleHandX = shoulderX + side * 7;
+      const idleHandY = y + 76 + (moving ? -side * walkSwing * 0.6 : 0);
+      const handX = isFront
+        ? shoulderX + dir * (16 + punch * 42)
+        : idleHandX - (punch > 0 ? dir * punch * 10 : 0);
+      const handY = isFront ? idleHandY - punch * 24 : idleHandY;
       ctx.beginPath();
-      ctx.moveTo(gx, cy - 8);
-      ctx.lineTo(gx, cy + 5);
+      ctx.moveTo(shoulderX, shoulderY + 6);
+      ctx.quadraticCurveTo(
+        shoulderX + side * 8,
+        (shoulderY + idleHandY) / 2 + 4,
+        handX,
+        handY,
+      );
+      ctx.stroke();
+      // Punhos
+      ctx.fillStyle = extraDark;
+      ctx.beginPath();
+      ctx.arc(handX, handY, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Tronco
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.ellipse(cx, y + 55, 25, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = belly;
+    ctx.beginPath();
+    ctx.ellipse(cx, y + 61, 15, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cabeça
+    const headY = y + 21;
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(cx, headY, 18, 0, Math.PI * 2);
+    ctx.fill();
+    // Boca e dentes
+    ctx.fillStyle = flash ? '#ffffff' : '#5c2b36';
+    ctx.beginPath();
+    ctx.ellipse(cx + dir * 3, headY + 8, 10, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 3; i++) {
+      const tx = cx + dir * 2 + (i - 1) * 6;
+      ctx.beginPath();
+      ctx.moveTo(tx - 2, headY + 5);
+      ctx.lineTo(tx, headY + 11);
+      ctx.lineTo(tx + 2, headY + 5);
+      ctx.closePath(); ctx.fill();
+    }
+    // Olhos bravos
+    for (const side of [-1, 1]) {
+      const ex = cx + side * 7 + dir * 2;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex, headY - 3, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = eye;
+      ctx.beginPath(); ctx.arc(ex + dir * 1.2, headY - 3, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = extraDark;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 4, headY - 9);
+      ctx.lineTo(ex + side * 4, headY - 7);
       ctx.stroke();
     }
 
-    // Areia na base (tubarão nadando na areia)
-    ctx.fillStyle = '#e8c97f';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 14, L / 2, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d9b96b';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 18, L / 2 - 6, 7, 0, 0, Math.PI * 2); ctx.fill();
-
     // Barra de HP
     if (b.hp < b.maxHp) {
-      const bw = 56, bx = cx - bw / 2, by = y - 6;
+      const bw = 60, bx = cx - bw / 2, by = y - 8;
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(bx - 2, by - 2, bw + 4, 8);
       ctx.fillStyle = '#e8312a'; ctx.fillRect(bx, by, bw * (b.hp / b.maxHp), 4);
     }
