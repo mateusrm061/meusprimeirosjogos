@@ -69,9 +69,16 @@ function somFim() {
   });
 }
 
+function somCaveira() {
+  [220, 170, 120, 70].forEach((f, i) => {
+    setTimeout(() => tocar(f, 0.2, 'sawtooth', 0.09, -30), i * 95);
+  });
+}
+
 const estado = {
   rodando: false,
   acabou: false,
+  motivoFim: null,
   pontos: 0,
   tempo: DURACAO,
   combo: 0,
@@ -84,6 +91,7 @@ const estado = {
   textos: [],
   cooldown: 0,
   spawnT: 0.4,
+  caveiraT: 6,
   tremor: 0,
   recuo: 0,
   mira: { x: LARGURA / 2, y: ALTURA / 2 },
@@ -104,6 +112,7 @@ function atualizarHUD() {
 function iniciarJogo() {
   estado.rodando = true;
   estado.acabou = false;
+  estado.motivoFim = null;
   estado.pontos = 0;
   estado.tempo = DURACAO;
   estado.combo = 0;
@@ -116,6 +125,7 @@ function iniciarJogo() {
   estado.textos = [];
   estado.cooldown = 0.25;
   estado.spawnT = 0.35;
+  estado.caveiraT = realAleatorio(5, 8);
   estado.tremor = 0;
   estado.recuo = 0;
   estado.mira.x = LARGURA / 2;
@@ -177,6 +187,46 @@ function spawnAlvo() {
   }
 }
 
+function spawnBalaoCaveira() {
+  if (estado.alvos.some((a) => a.tipo === 'balao-caveira')) return;
+  const x = realAleatorio(80, LARGURA - 80);
+  estado.alvos.push({
+    tipo: 'balao-caveira',
+    x,
+    xBase: x,
+    y: ALTURA + 55,
+    raio: 26,
+    vx: 0,
+    vy: -realAleatorio(58, 84),
+    fase: realAleatorio(0, Math.PI * 2),
+    cor: '#c084fc',
+    idade: 0,
+    pontos: 0,
+  });
+}
+
+function perderComCaveira(alvo) {
+  estado.alvos.splice(estado.alvos.indexOf(alvo), 1);
+  estado.rodando = false;
+  estado.acabou = true;
+  estado.motivoFim = 'caveira';
+  estado.combo = 0;
+  estado.tremor = 1;
+  for (let i = 0; i < 26; i += 1) {
+    criarParticula(alvo.x, alvo.y, escolher(['#c084fc', '#f8fafc', '#1f2937']));
+  }
+  estado.ondas.push({
+    x: alvo.x,
+    y: alvo.y,
+    raio: alvo.raio,
+    maxRaio: alvo.raio + 110,
+    idade: 0,
+    vida: 0.5,
+    cor: '#c084fc',
+  });
+  somCaveira();
+}
+
 function criarParticula(x, y, cor, forca = 1) {
   const angulo = realAleatorio(0, Math.PI * 2);
   const velocidade = realAleatorio(70, 320) * forca;
@@ -228,6 +278,11 @@ function atirar() {
       melhorDistancia = distancia;
       alvo = candidato;
     }
+  }
+
+  if (alvo && alvo.tipo === 'balao-caveira') {
+    perderComCaveira(alvo);
+    return;
   }
 
   if (alvo) {
@@ -340,11 +395,17 @@ function atualizar(dt) {
     spawnAlvo();
   }
 
+  estado.caveiraT -= dt;
+  if (estado.caveiraT <= 0) {
+    estado.caveiraT = realAleatorio(7, 11);
+    spawnBalaoCaveira();
+  }
+
   for (let i = estado.alvos.length - 1; i >= 0; i -= 1) {
     const alvo = estado.alvos[i];
     alvo.idade += dt;
 
-    if (alvo.tipo === 'balao') {
+    if (alvo.tipo === 'balao' || alvo.tipo === 'balao-caveira') {
       alvo.y += alvo.vy * dt;
       alvo.x = alvo.xBase + Math.sin(alvo.idade * 2.2 + alvo.fase) * 26;
     } else if (alvo.tipo === 'drone') {
@@ -369,6 +430,7 @@ function atualizar(dt) {
   if (estado.tempo <= 0) {
     estado.rodando = false;
     estado.acabou = true;
+    estado.motivoFim = 'tempo';
     estado.combo = 0;
     somFim();
   }
@@ -440,6 +502,82 @@ function desenharBalao(ctx, alvo) {
   ctx.lineTo(0, 33);
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
+}
+
+function desenharBalaoCaveira(ctx, alvo) {
+  ctx.save();
+  ctx.translate(alvo.x, alvo.y);
+  ctx.rotate(Math.sin(alvo.idade * 2 + alvo.fase) * 0.12);
+  const pulso = 1 + Math.sin(alvo.idade * 5 + alvo.fase) * 0.04;
+
+  ctx.fillStyle = 'rgba(192,132,252,0.2)';
+  ctx.beginPath();
+  ctx.arc(0, 0, alvo.raio * 1.45 * pulso, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 25);
+  ctx.quadraticCurveTo(Math.sin(alvo.idade * 4 + alvo.fase) * 10, 38, 0, 52);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.scale(pulso, pulso);
+
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 22, 28, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#c084fc';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath();
+  ctx.ellipse(-7, -11, 5, 9, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.moveTo(-5, 26);
+  ctx.lineTo(5, 26);
+  ctx.lineTo(0, 34);
+  ctx.closePath();
+  ctx.fill();
+
+  // Caveira
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(0, -4, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-7, 3, 14, 7);
+
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.arc(-4.2, -5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(4.2, -5, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -1);
+  ctx.lineTo(-2, 3);
+  ctx.lineTo(2, 3);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#1f2937';
+  ctx.lineWidth = 1.4;
+  for (const x of [-4, 0, 4]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 5);
+    ctx.lineTo(x, 10);
+    ctx.stroke();
+  }
+  ctx.restore();
   ctx.restore();
 }
 
@@ -521,6 +659,7 @@ function desenharDisco(ctx, alvo) {
 function desenharAlvos(ctx) {
   for (const alvo of estado.alvos) {
     if (alvo.tipo === 'balao') desenharBalao(ctx, alvo);
+    else if (alvo.tipo === 'balao-caveira') desenharBalaoCaveira(ctx, alvo);
     else if (alvo.tipo === 'drone') desenharDrone(ctx, alvo);
     else desenharDisco(ctx, alvo);
   }
@@ -663,11 +802,19 @@ function desenhar(ctx, _delta, tempo) {
     const precisao = estado.disparos > 0
       ? Math.round((estado.acertos / estado.disparos) * 100)
       : 100;
-    desenharOverlay(ctx, 'FIM DE JOGO', [
-      `Pontos: ${estado.pontos}`,
-      `Precisão: ${precisao}% · Melhor combo: x${Math.max(1, estado.melhorCombo)}`,
-      'Clique/toque para jogar de novo',
-    ]);
+    if (estado.motivoFim === 'caveira') {
+      desenharOverlay(ctx, '💀 PERDEU!', [
+        'Você acertou o balão com caveira!',
+        `Pontos: ${estado.pontos}`,
+        'Clique/toque para jogar de novo',
+      ]);
+    } else {
+      desenharOverlay(ctx, 'FIM DE JOGO', [
+        `Pontos: ${estado.pontos}`,
+        `Precisão: ${precisao}% · Melhor combo: x${Math.max(1, estado.melhorCombo)}`,
+        'Clique/toque para jogar de novo',
+      ]);
+    }
   }
 }
 
