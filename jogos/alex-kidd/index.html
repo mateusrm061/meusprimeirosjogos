@@ -223,7 +223,7 @@
     for (const [a, b] of gaps) for (let x = a; x <= b; x++) map[9][x] = '.';
 
     // Plataformas flutuantes
-    const blocks = [[12, 7], [14, 7], [33, 7], [35, 7], [55, 7], [57, 7], [70, 6], [72, 6], [74, 6]];
+    const blocks = [[12, 7], [14, 7], [33, 7], [35, 7], [55, 7], [57, 7]];
     for (const [x, y] of blocks) map[y][x] = '#';
 
     // Espinhos (sentados sobre o chão, na linha 8)
@@ -238,7 +238,6 @@
     coins.push(coinAt(12, 6)); coins.push(coinAt(14, 6));
     coins.push(coinAt(33, 6)); coins.push(coinAt(35, 6));
     coins.push(coinAt(55, 6)); coins.push(coinAt(57, 6));
-    coins.push(coinAt(70, 5)); coins.push(coinAt(72, 5)); coins.push(coinAt(74, 5));
     // Arcos de moedas sobre os buracos
     for (let c = 20; c <= 22; c++) coins.push(coinAt(c, 7));
     for (let c = 40; c <= 43; c++) coins.push(coinAt(c, 7));
