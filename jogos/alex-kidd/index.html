@@ -131,7 +131,12 @@
   let state = 'title'; // title | playing | gameover | win
   let score = 0;
   let lives = 3;
+  const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
   let coinCount = 0;
+  try { coinCount = parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0; } catch (e) {}
+  function salvarMoedas() {
+    try { localStorage.setItem(MOEDAS_KEY, String(coinCount)); } catch (e) {}
+  }
   let camX = 0;
   let shake = 0;
   let time = 0;
@@ -449,7 +454,7 @@
   // ===== Controle de jogo =====
   function startGame() {
     buildLevel();
-    score = 0; lives = 3; coinCount = 0;
+    score = 0; lives = 3;
     resetPlayer();
     state = 'playing';
   }
@@ -528,6 +533,7 @@
       if (!c.taken && overlap(player, c)) {
         c.taken = true;
         coinCount++;
+        salvarMoedas();
         score += 50;
         sfx.coin();
         burst(c.x + 8, c.y + 8, '#ffe14d', 6, 100);
@@ -1286,7 +1292,7 @@
     ctx.fillStyle = '#ffe14d';
     ctx.beginPath(); ctx.arc(200, 17, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.fillText('x ' + coinCount, 214, 22);
+    ctx.fillText('TOTAL x ' + coinCount, 214, 22);
     // Vidas
     ctx.textAlign = 'right';
     ctx.fillText('VIDAS', VIEW_W - 90, 22);
