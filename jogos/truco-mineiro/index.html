@@ -332,7 +332,7 @@
     <h1>🃏 Truco Mineiro <span class="badge">4 jogadores</span></h1>
     <div class="scoreboard">
       <div class="team-score us">
-        <div class="lbl">Nós (Você + Bot Norte)</div>
+        <div class="lbl">Nós (Você + Maria)</div>
         <div class="pts" id="scoreUs">0</div>
       </div>
       <div class="bet">
@@ -340,7 +340,7 @@
         <div class="val" id="betVal">2</div>
       </div>
       <div class="team-score them">
-        <div class="lbl">Eles (Leste + Oeste)</div>
+        <div class="lbl">Eles (Ana + Pedro)</div>
         <div class="pts" id="scoreThem">0</div>
       </div>
     </div>
@@ -377,7 +377,7 @@
   <details class="rules">
     <summary>📜 Regras (Truco Mineiro)</summary>
     <div class="body">
-      <p><b>Objetivo:</b> sua dupla (Você + Bot Norte) deve fazer <b>12 pontos</b> antes da dupla adversária (Bot Leste + Bot Oeste).</p>
+      <p><b>Objetivo:</b> sua dupla (Você + Maria) deve fazer <b>12 pontos</b> antes da dupla adversária (Ana + Pedro).</p>
       <p><b>Mão:</b> cada mão vale <b>2</b> pontos. Você pode pedir <b>Truco (4)</b>, <b>Seis (6)</b>, <b>Nove (9)</b> e <b>Doze (12)</b>. Quem tem o pedido aceito joga a mão valendo o novo valor; se o adversário <b>correr</b>, você leva o valor anterior.</p>
       <p><b>Rodadas:</b> são 3 rodadas por mão. Ganha a dupla que fizer <b>2 rodadas</b>. Se a <b>1ª empatar</b>, a <b>2ª decide</b> a mão. Empate na 3ª: vence quem ganhou a 1ª.</p>
       <p><b>Manilhas fixas</b> (não há vira no mineiro): <b>4♣ (Zap) &gt; 7♥ (Copeta) &gt; A♠ (Espadilha) &gt; 7♦ (Pica-Fumo)</b>.</p>
@@ -418,9 +418,9 @@ const TARGET = 12;
 
 const PLAYERS = [
   { id: 0, name: 'Você',      team: 0, human: true  },
-  { id: 1, name: 'Bot Leste', team: 1, human: false },
-  { id: 2, name: 'Bot Norte', team: 0, human: false },
-  { id: 3, name: 'Bot Oeste', team: 1, human: false },
+  { id: 1, name: 'Ana',   team: 1, human: false },
+  { id: 2, name: 'Maria', team: 0, human: false },
+  { id: 3, name: 'Pedro', team: 1, human: false },
 ];
 const TEAMS = [
   { name: 'Nós'  },
@@ -787,16 +787,18 @@ function renderTrick() {
   const box = document.getElementById('trickCards');
   box.innerHTML = '';
   if (G.trickCards.length === 0) return;
-  const trickLabels = ['Você · Nós', 'Leste · Eles', 'Norte · Parceiro', 'Oeste · Eles'];
   const winner = G.lastTrickWinner;
   for (const p of G.trickCards) {
+    const player = PLAYERS[p.player];
     const slot = document.createElement('div');
-    slot.className = 'trick-slot ' + (PLAYERS[p.player].team === 0 ? 'team-us' : 'team-them');
+    slot.className = 'trick-slot ' + (player.team === 0 ? 'team-us' : 'team-them');
     const c = cardEl(p.card, 'small');
     if (p.player === winner) c.classList.add('winner');
     const who = document.createElement('div');
     who.className = 'who';
-    who.textContent = trickLabels[p.player];
+    who.textContent = player.human
+      ? `${player.name} · Nós`
+      : `${player.name} · ${player.team === 0 ? 'Parceira' : 'Eles'}`;
     slot.appendChild(c);
     slot.appendChild(who);
     box.appendChild(slot);
