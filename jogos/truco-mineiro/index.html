@@ -332,118 +332,132 @@
       height: 100dvh;
       min-height: 0;
       overflow: hidden;
-      padding: 6px 8px;
+      padding: 8px 10px;
     }
     .wrap {
       height: 100%;
       max-width: none;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
     header {
       flex: 0 0 auto;
       flex-wrap: nowrap;
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 0;
     }
-    h1 { font-size: 15px; gap: 5px; letter-spacing: 0; }
-    h1 .badge { font-size: 8px; padding: 2px 5px; }
-    .scoreboard { gap: 3px; padding: 3px 4px; border-radius: 8px; }
-    .team-score { padding: 3px 6px; border-radius: 6px; }
-    .team-score .lbl { font-size: 7px; white-space: nowrap; }
+    h1 { font-size: clamp(15px, 4.3vw, 20px); gap: 6px; letter-spacing: 0; }
+    h1 .badge { display: none; }
+    .scoreboard { gap: 5px; padding: 4px 5px; border-radius: 10px; }
+    .team-score { padding: 4px 9px; border-radius: 7px; }
+    .team-score .lbl { font-size: 9px; white-space: nowrap; }
     .team-score .lbl-full { display: none; }
     .team-score .lbl-short { display: inline; }
-    .team-score .pts { font-size: 15px; }
-    .scoreboard .bet { min-width: 0; padding: 3px 5px; border-radius: 6px; }
-    .scoreboard .bet .lbl { font-size: 7px; white-space: nowrap; }
-    .scoreboard .bet .val { font-size: 14px; }
+    .team-score .pts { font-size: 20px; }
+    .scoreboard .bet { min-width: 0; padding: 4px 7px; border-radius: 7px; }
+    .scoreboard .bet .lbl { font-size: 8px; white-space: nowrap; }
+    .scoreboard .bet .val { font-size: 18px; }
 
     .manilhas {
       flex: 0 0 auto;
       margin-bottom: 0;
-      padding: 3px 6px;
-      gap: 3px 4px;
-      font-size: 9px;
-      border-radius: 8px;
-      line-height: 1.15;
+      padding: 5px 8px;
+      gap: 4px 6px;
+      font-size: 11px;
+      border-radius: 10px;
+      line-height: 1.2;
     }
     .manilhas .manilhas-hint,
     .manilhas .ordem { display: none; }
-    .manilhas .mini { padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
+    .manilhas .mini { padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
 
     .table {
       flex: 1 1 0;
       min-height: 0;
-      border-width: 5px;
-      border-radius: 24px;
-      padding: 5px 6px;
-      gap: 3px;
+      border-width: 6px;
+      border-radius: 28px;
+      padding: 8px;
+      gap: 4px;
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
-    .seat { gap: 2px; min-width: 0; }
-    .seat .name { font-size: 9px; padding: 2px 5px; }
-    .seat .name .tag { font-size: 8px; }
+    .seat { gap: 3px; min-width: 0; }
+    .seat .name { font-size: 12px; padding: 3px 8px; }
+    .seat .name .tag { font-size: 10px; }
     .backs { gap: 2px; }
-    .card.back { width: 16px; height: 24px; border-width: 1px; border-radius: 3px; }
+    .card.back { width: 22px; height: 32px; border-width: 2px; border-radius: 4px; }
 
-    .trick { gap: 4px; min-width: 0; }
-    .trick .msg { font-size: 9px; padding: 3px 7px; min-height: 0; line-height: 1.15; }
+    .trick { gap: 6px; min-width: 0; }
+    .trick .msg { font-size: 11px; padding: 4px 10px; min-height: 0; line-height: 1.2; }
     .trick .cards {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       align-content: center;
-      gap: 3px 4px;
+      gap: 4px;
       width: 100%;
     }
-    .trick-slot { width: 70px; padding: 2px 3px; gap: 2px; border-radius: 6px; min-width: 0; }
+    .trick-slot {
+      flex: 0 0 calc(50% - 2px);
+      padding: 3px 4px;
+      gap: 3px;
+      border-radius: 8px;
+      min-width: 0;
+    }
     .trick-slot .who {
-      font-size: 7px;
-      padding: 1px 4px;
+      font-size: 10px;
+      padding: 2px 5px;
       white-space: normal;
       text-align: center;
-      line-height: 1.05;
+      line-height: 1.1;
     }
-    .card.small { width: 30px; height: 44px; border-radius: 4px; }
-    .card.small .corner { font-size: 9px; }
-    .card.small .corner span { font-size: 8px; }
-    .card.small .corner.tl { top: 2px; left: 3px; }
-    .card.small .corner.br { bottom: 2px; right: 3px; }
-    .card.small .pip { font-size: 15px; }
-    .card.small .manilha-badge { font-size: 5px; padding: 0 2px; bottom: 1px; }
+    .card.small {
+      width: clamp(40px, 11vw, 46px);
+      height: clamp(58px, 16vw, 68px);
+      border-radius: 5px;
+    }
+    .card.small .corner { font-size: 11px; }
+    .card.small .corner span { font-size: 10px; }
+    .card.small .corner.tl { top: 3px; left: 3px; }
+    .card.small .corner.br { bottom: 3px; right: 3px; }
+    .card.small .pip { font-size: 20px; }
+    .card.small .manilha-badge { font-size: 7px; padding: 1px 3px; bottom: 2px; }
 
     .hand-zone {
       flex: 0 0 auto;
       margin-top: 0;
-      padding: 4px 6px;
-      gap: 4px;
-      border-radius: 10px;
+      padding: 6px 8px;
+      gap: 6px;
+      border-radius: 12px;
     }
-    .status { font-size: 10px; min-height: 0; line-height: 1.2; text-align: center; }
-    .hand { min-height: 0; gap: 5px; flex-wrap: nowrap; }
-    .card.big { width: 44px; height: 64px; border-radius: 5px; }
-    .card.big .corner { font-size: 11px; }
-    .card.big .corner span { font-size: 10px; }
-    .card.big .corner.tl { top: 3px; left: 4px; }
-    .card.big .corner.br { bottom: 3px; right: 4px; }
-    .card.big .pip { font-size: 22px; }
-    .card.big .manilha-badge { font-size: 6px; padding: 0 2px; bottom: 2px; }
-    .actions { gap: 5px; }
-    button { padding: 5px 10px; font-size: 10px; border-radius: 7px; }
+    .status { font-size: 12px; min-height: 0; line-height: 1.25; text-align: center; }
+    .hand { min-height: 0; gap: 8px; flex-wrap: nowrap; }
+    .card.big {
+      width: clamp(56px, 16.5vw, 68px);
+      height: clamp(82px, 24vw, 98px);
+      border-radius: 7px;
+    }
+    .card.big .corner { font-size: 14px; }
+    .card.big .corner span { font-size: 13px; }
+    .card.big .corner.tl { top: 4px; left: 5px; }
+    .card.big .corner.br { bottom: 4px; right: 5px; }
+    .card.big .pip { font-size: 28px; }
+    .card.big .manilha-badge { font-size: 8px; padding: 1px 4px; bottom: 3px; }
+    .actions { gap: 8px; }
+    button { padding: 8px 14px; font-size: 12px; border-radius: 9px; }
 
     .log {
       flex: 0 0 auto;
       margin-top: 0;
-      max-height: 32px;
-      padding: 2px 6px;
-      font-size: 8px;
-      line-height: 1.25;
-      border-radius: 8px;
+      max-height: 36px;
+      padding: 4px 8px;
+      font-size: 10px;
+      line-height: 1.3;
+      border-radius: 10px;
     }
-    .log div { padding: 0; }
-    details.rules { flex: 0 0 auto; margin-top: 0; font-size: 9px; line-height: 1.1; }
-    details.rules summary { padding: 1px 0; }
+    .log div { padding: 1px 0; }
+    details.rules { flex: 0 0 auto; margin-top: 0; font-size: 11px; line-height: 1.15; }
+    details.rules summary { padding: 2px 0; }
     details.rules .body {
       position: fixed;
       left: 8px;
@@ -453,8 +467,8 @@
       max-height: 60dvh;
       overflow: auto;
       margin: 0;
-      padding: 10px 12px;
-      font-size: 11px;
+      padding: 12px 14px;
+      font-size: 13px;
       background: #122a1d;
       border: 1px solid rgba(255,255,255,.2);
       box-shadow: 0 10px 30px rgba(0,0,0,.5);
@@ -468,7 +482,7 @@
       height: 100dvh;
       min-height: 0;
       overflow: hidden;
-      padding: 4px 6px;
+      padding: 5px 8px;
     }
     .wrap {
       height: 100%;
@@ -482,107 +496,115 @@
         "table hand"
         "log hand"
         "rules hand";
-      gap: 3px 6px;
+      gap: 4px 8px;
     }
     header {
       grid-area: header;
       flex-wrap: nowrap;
-      gap: 4px;
+      gap: 6px;
       margin-bottom: 0;
     }
-    h1 { font-size: 14px; gap: 4px; letter-spacing: 0; }
-    h1 .badge { font-size: 8px; padding: 2px 5px; }
-    .scoreboard { gap: 3px; padding: 2px 4px; border-radius: 7px; }
-    .team-score { padding: 2px 5px; border-radius: 5px; }
-    .team-score .lbl { font-size: 7px; white-space: nowrap; }
+    h1 { font-size: clamp(15px, 4.5vh, 20px); gap: 5px; letter-spacing: 0; }
+    h1 .badge { display: none; }
+    .scoreboard { gap: 4px; padding: 3px 5px; border-radius: 8px; }
+    .team-score { padding: 3px 7px; border-radius: 6px; }
+    .team-score .lbl { font-size: 9px; white-space: nowrap; }
     .team-score .lbl-full { display: none; }
     .team-score .lbl-short { display: inline; }
-    .team-score .pts { font-size: 14px; }
-    .scoreboard .bet { min-width: 0; padding: 2px 4px; border-radius: 5px; }
-    .scoreboard .bet .lbl { font-size: 7px; white-space: nowrap; }
-    .scoreboard .bet .val { font-size: 13px; }
+    .team-score .pts { font-size: 18px; }
+    .scoreboard .bet { min-width: 0; padding: 3px 6px; border-radius: 6px; }
+    .scoreboard .bet .lbl { font-size: 8px; white-space: nowrap; }
+    .scoreboard .bet .val { font-size: 17px; }
 
     .manilhas {
       grid-area: manilhas;
       margin-bottom: 0;
-      padding: 2px 6px;
-      gap: 2px 4px;
-      font-size: 8px;
-      border-radius: 7px;
-      line-height: 1.1;
+      padding: 3px 7px;
+      gap: 3px 5px;
+      font-size: 11px;
+      border-radius: 8px;
+      line-height: 1.15;
     }
     .manilhas .manilhas-hint,
     .manilhas .ordem { display: none; }
-    .manilhas .mini { padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
+    .manilhas .mini { padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
 
     .table {
       grid-area: table;
       min-height: 0;
-      border-width: 4px;
-      border-radius: 20px;
-      padding: 4px 6px;
-      gap: 2px 4px;
+      border-width: 5px;
+      border-radius: 22px;
+      padding: 5px 7px;
+      gap: 3px 5px;
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
-    .seat { gap: 1px; min-width: 0; }
-    .seat .name { font-size: 8px; padding: 1px 5px; }
-    .seat .name .tag { font-size: 7px; }
+    .seat { gap: 2px; min-width: 0; }
+    .seat .name { font-size: 11px; padding: 2px 6px; }
+    .seat .name .tag { font-size: 9px; }
     .backs { gap: 1px; }
-    .card.back { width: 14px; height: 20px; border-width: 1px; border-radius: 3px; }
+    .card.back { width: 20px; height: 28px; border-width: 1px; border-radius: 3px; }
 
-    .trick { gap: 2px; min-width: 0; }
-    .trick .msg { font-size: 8px; padding: 2px 6px; min-height: 0; line-height: 1.1; }
-    .trick .cards { gap: 3px; flex-wrap: nowrap; }
-    .trick-slot { padding: 2px 2px; gap: 2px; border-radius: 6px; }
+    .trick { gap: 3px; min-width: 0; }
+    .trick .msg { font-size: 11px; padding: 3px 8px; min-height: 0; line-height: 1.15; }
+    .trick .cards { gap: 4px; flex-wrap: nowrap; }
+    .trick-slot { flex: 0 0 auto; padding: 2px 2px; gap: 2px; border-radius: 6px; }
     .trick-slot .who {
-      font-size: 7px;
+      font-size: 9px;
       padding: 1px 3px;
       white-space: normal;
       text-align: center;
       line-height: 1.05;
-      max-width: 46px;
+      max-width: 48px;
     }
-    .card.small { width: 28px; height: 40px; border-radius: 4px; }
-    .card.small .corner { font-size: 8px; }
-    .card.small .corner span { font-size: 7px; }
+    .card.small {
+      width: clamp(34px, 9vh, 42px);
+      height: clamp(50px, 13.5vh, 62px);
+      border-radius: 4px;
+    }
+    .card.small .corner { font-size: 10px; }
+    .card.small .corner span { font-size: 9px; }
     .card.small .corner.tl { top: 2px; left: 2px; }
     .card.small .corner.br { bottom: 2px; right: 2px; }
-    .card.small .pip { font-size: 13px; }
+    .card.small .pip { font-size: 17px; }
     .card.small .manilha-badge { display: none; }
 
     .hand-zone {
       grid-area: hand;
       margin-top: 0;
-      padding: 4px 6px;
-      gap: 4px;
-      border-radius: 10px;
+      padding: 6px 8px;
+      gap: 6px;
+      border-radius: 12px;
       justify-content: center;
       align-self: stretch;
     }
-    .status { font-size: 9px; min-height: 0; line-height: 1.15; text-align: center; }
-    .hand { min-height: 0; gap: 4px; flex-wrap: nowrap; }
-    .card.big { width: 42px; height: 60px; border-radius: 5px; }
-    .card.big .corner { font-size: 10px; }
-    .card.big .corner span { font-size: 9px; }
-    .card.big .corner.tl { top: 3px; left: 3px; }
-    .card.big .corner.br { bottom: 3px; right: 3px; }
-    .card.big .pip { font-size: 20px; }
-    .card.big .manilha-badge { font-size: 5px; padding: 0 2px; bottom: 2px; }
-    .actions { gap: 4px; }
-    button { padding: 4px 8px; font-size: 9px; border-radius: 6px; }
+    .status { font-size: 12px; min-height: 0; line-height: 1.2; text-align: center; }
+    .hand { min-height: 0; gap: 6px; flex-wrap: nowrap; }
+    .card.big {
+      width: clamp(54px, 16vh, 64px);
+      height: clamp(78px, 23vh, 92px);
+      border-radius: 6px;
+    }
+    .card.big .corner { font-size: 12px; }
+    .card.big .corner span { font-size: 11px; }
+    .card.big .corner.tl { top: 3px; left: 4px; }
+    .card.big .corner.br { bottom: 3px; right: 4px; }
+    .card.big .pip { font-size: 26px; }
+    .card.big .manilha-badge { font-size: 7px; padding: 1px 3px; bottom: 2px; }
+    .actions { gap: 6px; }
+    button { padding: 6px 12px; font-size: 11px; border-radius: 8px; }
 
     .log {
       grid-area: log;
       margin-top: 0;
-      max-height: 26px;
-      padding: 2px 6px;
-      font-size: 7px;
-      line-height: 1.2;
-      border-radius: 7px;
+      max-height: 28px;
+      padding: 3px 7px;
+      font-size: 9px;
+      line-height: 1.25;
+      border-radius: 8px;
     }
-    .log div { padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    details.rules { grid-area: rules; margin-top: 0; font-size: 8px; line-height: 1.1; }
-    details.rules summary { padding: 0; }
+    .log div { padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    details.rules { grid-area: rules; margin-top: 0; font-size: 10px; line-height: 1.15; }
+    details.rules summary { padding: 1px 0; }
     details.rules .body {
       position: fixed;
       left: 8px;
@@ -592,12 +614,16 @@
       max-height: 70dvh;
       overflow: auto;
       margin: 0;
-      padding: 8px 10px;
-      font-size: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
       background: #122a1d;
       border: 1px solid rgba(255,255,255,.2);
       box-shadow: 0 10px 30px rgba(0,0,0,.5);
     }
+  }
+
+  @media (max-height: 540px) and (orientation: landscape) and (max-width: 620px) {
+    .trick-slot .who { font-size: 8px; max-width: 40px; }
   }
 </style>
 </head>
