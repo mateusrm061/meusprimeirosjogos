@@ -258,6 +258,23 @@
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
     g: '#2ecc71', j: '#ff8c1a', p: '#2c3e91',
   };
+  function criarQuadro(base, inicio, linhas) {
+    const quadro = base.slice();
+    linhas.forEach((linha, i) => { quadro[inicio + i] = linha; });
+    return quadro;
+  }
+  const ALEX_WALK_A = criarQuadro(ALEX, 18, ["..ss.ssss...ss.."]);
+  const ALEX_WALK_B = criarQuadro(ALEX, 18, ["..ss...ssss.ss.."]);
+  const SKATER_WALK_A = criarQuadro(SKATER, 16, [
+    "..pppp....pppp..",
+    "..wwww....ssss..",
+    "..........wwww..",
+  ]);
+  const SKATER_WALK_B = criarQuadro(SKATER, 16, [
+    "..pppp....pppp..",
+    "..ssss....wwww..",
+    "..wwww..........",
+  ]);
 
   // ===== Construção do nível =====
   function buildLevel() {
@@ -1348,7 +1365,18 @@
     const sprW = 16 * scale, sprH = 19 * scale;
     const sx = player.x + player.w / 2 - sprW / 2 - camX;
     const sy = player.y + player.h - sprH;
-    drawSprite(skinSkatista ? SKATER : ALEX, sx, sy, scale, player.facing < 0);
+    const andando = player.onGround && Math.abs(player.vx) > 20;
+    const passo = Math.floor(time * 10) % 2;
+    let spr = skinSkatista ? SKATER : ALEX;
+    if (andando) {
+      if (skinSkatista) {
+        spr = passo === 0 ? SKATER_WALK_A : SKATER_WALK_B;
+      } else {
+        spr = passo === 0 ? ALEX_WALK_A : ALEX_WALK_B;
+      }
+    }
+    const balanco = andando && passo === 0 ? -3 : 0;
+    drawSprite(spr, sx, sy + balanco, scale, player.facing < 0);
   }
 
   function drawGoal() {
