@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Alex Kid — Aventura na Praia</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -97,7 +100,7 @@
       <div class="tbtn" id="btn-crouch">▼</div>
     </div>
   </div>
-  <div id="hint">← → mover &nbsp;·&nbsp; ↓ agachar &nbsp;·&nbsp; ESPAÇO pular &nbsp;·&nbsp; X lançar prancha</div>
+  <div id="hint">← → mover &nbsp;·&nbsp; ↓ andar agachado &nbsp;·&nbsp; ESPAÇO pular &nbsp;·&nbsp; X lançar prancha</div>
   <div id="credit">by Mateus Miranda</div>
 
 <script>
@@ -561,7 +564,7 @@
     let targetVx = 0;
     if (keys.left) { targetVx = -260; player.facing = -1; }
     if (keys.right) { targetVx = 260; player.facing = 1; }
-    if (keys.down) targetVx *= 0.5;
+    if (keys.down) targetVx *= 0.6;
     player.vx = targetVx;
 
     // Pulo (com coyote time e buffer)
