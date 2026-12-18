@@ -36,6 +36,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_prancha_dourada',
     tipo: 'unico',
   },
+  {
+    id: 'skin_skatista',
+    icone: '🧢',
+    nome: 'Skin de Skatista',
+    descricao: 'Deixa o Alex Kid com visual de skatista e faz ele atirar skates.',
+    preco: 100,
+    chave: 'alexkid_skin_skatista',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

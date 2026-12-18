@@ -141,9 +141,11 @@
   const VIDAS_EXTRAS_KEY = 'alexkid_vidas_extras';
   const ESCUDO_INICIAL_KEY = 'alexkid_escudo_inicial';
   const PRANCHA_DOURADA_KEY = 'alexkid_prancha_dourada';
+  const SKIN_SKATISTA_KEY = 'alexkid_skin_skatista';
   let vidasExtras = 0;
   let escudoInicial = false;
   let pranchaDourada = false;
+  let skinSkatista = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -154,6 +156,7 @@
     vidasExtras = Math.min(5, Math.max(0, lerNumero(VIDAS_EXTRAS_KEY)));
     escudoInicial = lerFlag(ESCUDO_INICIAL_KEY);
     pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
+    skinSkatista = lerFlag(SKIN_SKATISTA_KEY);
   }
   let camX = 0;
   let shake = 0;
@@ -228,9 +231,32 @@
     "..rrrrrrrrrrrr..",
     "..ss..ssss..ss..",
   ];
+  // Skin de skatista: boné verde, camiseta laranja, bermuda azul e tênis branco
+  const SKATER = [
+    "......gggg......",
+    ".....gggggg.....",
+    "....gggggggg....",
+    "....gggggggg....",
+    "....ssssssss....",
+    "...ssssssssss...",
+    "...sossssssos...",
+    "...ssssssssss...",
+    "....ssssssss....",
+    ".....ssssss.....",
+    "....jjjjjjjj....",
+    "...jjjjjjjjjj...",
+    "..jjjjjjjjjjjj..",
+    "..jjwwjjjjwwjj..",
+    "..jjjjjjjjjjjj..",
+    "..pppppppppppp..",
+    "..pppp....pppp..",
+    "..ssss....ssss..",
+    "..wwww....wwww..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
+    g: '#2ecc71', j: '#ff8c1a', p: '#2c3e91',
   };
 
   // ===== Construção do nível =====
@@ -1245,7 +1271,45 @@
     ctx.restore();
   }
 
+  function drawSkateboard(x, y, dir, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    const nose = dir * 23;
+    const tail = -dir * 23;
+
+    // Shape do skate
+    ctx.fillStyle = pranchaDourada ? '#f5c542' : '#22c55e';
+    ctx.beginPath();
+    ctx.moveTo(nose, 0);
+    ctx.quadraticCurveTo(nose - dir * 6, -6, tail, -5);
+    ctx.quadraticCurveTo(tail - dir * 4, 0, tail, 5);
+    ctx.quadraticCurveTo(nose - dir * 6, 6, nose, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = pranchaDourada ? '#a66f00' : '#14532d';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Faixa central
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-12, -2, 24, 4);
+
+    // Rodinhas
+    ctx.fillStyle = '#fff7cc';
+    for (const wx of [-13, 13]) {
+      ctx.beginPath();
+      ctx.arc(wx, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinSkatista) {
+      drawSkateboard(x, y, dir, rot);
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
@@ -1284,7 +1348,7 @@
     const sprW = 16 * scale, sprH = 19 * scale;
     const sx = player.x + player.w / 2 - sprW / 2 - camX;
     const sy = player.y + player.h - sprH;
-    drawSprite(ALEX, sx, sy, scale, player.facing < 0);
+    drawSprite(skinSkatista ? SKATER : ALEX, sx, sy, scale, player.facing < 0);
   }
 
   function drawGoal() {
