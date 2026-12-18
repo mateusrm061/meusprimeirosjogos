@@ -19,7 +19,32 @@ const els = {
   tempo: document.querySelector('#tempo'),
   combo: document.querySelector('#combo'),
   precisao: document.querySelector('#precisao'),
+  trofeus: document.querySelector('#trofeus'),
 };
+
+const TROFEUS_KEY = 'tiro_sem_sangue_trofeus';
+
+function lerTrofeus() {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(TROFEUS_KEY), 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function salvarTrofeus() {
+  try {
+    localStorage.setItem(TROFEUS_KEY, String(estado.trofeus));
+  } catch {
+    // sem localStorage: mantém apenas nesta sessão
+  }
+}
+
+function somTrofeu() {
+  [660, 880, 1100].forEach((f, i) => {
+    setTimeout(() => tocar(f, 0.13, 'triangle', 0.08, 120), i * 90);
+  });
+}
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
 
@@ -83,6 +108,8 @@ const estado = {
   tempo: DURACAO,
   combo: 0,
   melhorCombo: 0,
+  trofeus: lerTrofeus(),
+  marcosTrofeu: 0,
   disparos: 0,
   acertos: 0,
   alvos: [],
@@ -107,6 +134,25 @@ function atualizarHUD() {
       : 100;
     els.precisao.textContent = `${precisao}%`;
   }
+  if (els.trofeus) els.trofeus.textContent = String(estado.trofeus);
+}
+
+function concederTrofeusSePreciso() {
+  const marcos = Math.floor(estado.pontos / 1000);
+  while (estado.marcosTrofeu < marcos) {
+    estado.marcosTrofeu += 1;
+    estado.trofeus += 5;
+    salvarTrofeus();
+    estado.textos.push({
+      x: LARGURA / 2,
+      y: 130 + (estado.marcosTrofeu - 1) * 8,
+      texto: '🏆 +5 troféus!',
+      cor: '#facc15',
+      idade: 0,
+      vida: 1.2,
+    });
+    somTrofeu();
+  }
 }
 
 function iniciarJogo() {
@@ -117,6 +163,7 @@ function iniciarJogo() {
   estado.tempo = DURACAO;
   estado.combo = 0;
   estado.melhorCombo = 0;
+  estado.marcosTrofeu = 0;
   estado.disparos = 0;
   estado.acertos = 0;
   estado.alvos = [];
@@ -292,6 +339,7 @@ function atirar() {
     const multiplicador = 1 + Math.min(4, estado.combo - 1) * 0.25;
     const ganho = Math.round(alvo.pontos * multiplicador);
     estado.pontos += ganho;
+    concederTrofeusSePreciso();
 
     estado.textos.push({
       x: alvo.x,
@@ -806,12 +854,14 @@ function desenhar(ctx, _delta, tempo) {
       desenharOverlay(ctx, '💀 PERDEU!', [
         'Você acertou o balão com caveira!',
         `Pontos: ${estado.pontos}`,
+        `Troféus: ${estado.trofeus}`,
         'Clique/toque para jogar de novo',
       ]);
     } else {
       desenharOverlay(ctx, 'FIM DE JOGO', [
         `Pontos: ${estado.pontos}`,
         `Precisão: ${precisao}% · Melhor combo: x${Math.max(1, estado.melhorCombo)}`,
+        `Troféus: ${estado.trofeus}`,
         'Clique/toque para jogar de novo',
       ]);
     }
