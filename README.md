@@ -25,6 +25,12 @@ compartilhando uma biblioteca genérica entre todos eles.
     └── <nome-do-jogo>/     # Uma pasta para cada jogo
 ```
 
+## Publicação
+
+O portal é publicado automaticamente pelo GitHub Pages a partir da branch `main`:
+
+<https://mateusrm061.github.io/meusprimeirosjoaogs/>
+
 ## Como rodar localmente
 
 Na pasta raiz do projeto:
