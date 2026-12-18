@@ -1,0 +1,39 @@
+.palco {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.9rem;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+.topo-jogo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, 960px);
+}
+
+.topo-jogo h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+#tela {
+  display: block;
+  width: min(100%, 960px);
+  height: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: #050914;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 40%);
+  touch-action: none;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}

@@ -1,0 +1,99 @@
+.cabecalho {
+  width: min(100% - 2rem, 1080px);
+  margin: 0 auto;
+  padding: 4rem 0 2rem;
+}
+
+.selo {
+  margin: 0 0 0.5rem;
+  color: var(--cor-destaque);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cabecalho h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.subtitulo {
+  max-width: 60ch;
+  margin: 1rem 0 0;
+  color: var(--cor-suave);
+  font-size: 1.05rem;
+}
+
+.conteudo {
+  width: min(100% - 2rem, 1080px);
+  margin: 0 auto;
+  padding: 1rem 0 4rem;
+}
+
+.conteudo h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
+  color: var(--cor-suave);
+  font-weight: 600;
+}
+
+.grade-jogos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.cartao-jogo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 150px;
+  padding: 1.25rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--cor-painel-claro), var(--cor-painel));
+  color: var(--cor-texto);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.cartao-jogo:hover {
+  transform: translateY(-2px);
+  border-color: var(--cor-destaque);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+  text-decoration: none;
+}
+
+.cartao-jogo h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--cor-texto);
+}
+
+.cartao-jogo p {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.95rem;
+}
+
+.cartao-jogo .jogar {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  color: var(--cor-destaque);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.vazio {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 2rem;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 16px;
+  color: var(--cor-suave);
+  text-align: center;
+}

@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truco Mineiro — 4 Jogadores</title>
+<style>
+  :root {
+    --felt: #1a6e3a;
+    --felt-dark: #14552c;
+    --felt-edge: #0d3d20;
+    --gold: #f5c542;
+    --cream: #fbf4e2;
+    --red: #d23b2e;
+    --card-bg: #ffffff;
+    --card-black: #232323;
+    --shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #2a8a4e, #12412a 70%, #0c3320);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 16px 24px;
+    user-select: none;
+  }
+
+  .wrap { width: 100%; max-width: 1060px; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: .5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h1 .badge {
+    background: var(--gold);
+    color: #5b3a00;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: 8px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px;
+    padding: 6px 8px;
+    align-items: center;
+  }
+  .team-score {
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .team-score .lbl { font-size: 11px; opacity: .85; }
+  .team-score .pts { font-size: 22px; }
+  .team-score.us { background: #1f8a4c; }
+  .team-score.them { background: #a33; }
+  .scoreboard .bet {
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: rgba(0,0,0,.3);
+    text-align: center;
+    min-width: 74px;
+  }
+  .scoreboard .bet .lbl { font-size: 10px; opacity: .85; }
+  .scoreboard .bet .val { font-size: 20px; font-weight: 800; color: var(--gold); }
+
+  .manilhas {
+    background: rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .manilhas .title { font-weight: 700; color: var(--gold); }
+  .manilhas .mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255,255,255,.08);
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-weight: 600;
+  }
+  .mini.red { color: #ffb0a8; }
+  .mini.black { color: #e8e8e8; }
+  .manilhas .gt { opacity: .5; font-weight: 800; }
+
+  /* ---- table ---- */
+  .table {
+    position: relative;
+    background:
+      radial-gradient(900px 500px at 50% 38%, var(--felt), var(--felt-dark) 75%);
+    border: 10px solid var(--felt-edge);
+    border-radius: 50%;
+    min-height: 460px;
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "north north north"
+      "west  trick east"
+      "south south south";
+    gap: 8px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .seat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+  }
+  .seat.north { grid-area: north; }
+  .seat.west  { grid-area: west; }
+  .seat.east  { grid-area: east; }
+  .seat.south { grid-area: south; }
+  .seat .name {
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(0,0,0,.32);
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .seat .name .tag { opacity: .7; font-weight: 500; font-size: 11px; }
+  .seat.active .name {
+    box-shadow: 0 0 0 2px var(--gold);
+    background: rgba(0,0,0,.5);
+  }
+
+  .backs {
+    display: flex;
+    gap: 4px;
+  }
+  .card.back {
+    width: 34px;
+    height: 50px;
+    background:
+      repeating-linear-gradient(45deg, #b23a2e 0 4px, #d8d3c4 4px 8px);
+    border: 2px solid #fff;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.3);
+  }
+
+  /* ---- trick / center ---- */
+  .trick { grid-area: trick; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .trick .cards {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .trick-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .trick-slot .who { font-size: 11px; opacity: .85; font-weight: 600; }
+  .trick .msg {
+    font-size: 15px;
+    font-weight: 700;
+    background: rgba(0,0,0,.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    text-align: center;
+    min-height: 32px;
+  }
+  .trick .msg.gold { background: #f5c542; color: #5b3a00; }
+
+  /* ---- cards ---- */
+  .card {
+    width: 64px;
+    height: 92px;
+    background: var(--card-bg);
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,.35);
+    display: inline-block;
+    color: var(--card-black);
+    font-weight: 800;
+  }
+  .card.red { color: var(--red); }
+  .card .corner { position: absolute; font-size: 15px; line-height: 1; display: flex; flex-direction: column; align-items: center; }
+  .card .corner span { font-size: 13px; }
+  .card .corner.tl { top: 5px; left: 6px; }
+  .card .corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+  .card .pip { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; }
+  .card.manilha { box-shadow: 0 0 0 2px var(--gold), 0 4px 10px rgba(0,0,0,.35); }
+  .card .manilha-badge {
+    position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+    font-size: 8px; font-weight: 800; letter-spacing: .3px;
+    background: var(--gold); color: #5b3a00; padding: 1px 4px; border-radius: 4px;
+    white-space: nowrap;
+  }
+  .card.big { width: 86px; height: 124px; }
+  .card.big .corner { font-size: 19px; }
+  .card.big .corner span { font-size: 16px; }
+  .card.big .pip { font-size: 40px; }
+  .card.small { width: 56px; height: 82px; }
+  .card.small .pip { font-size: 26px; }
+  .card.winner { box-shadow: 0 0 0 3px #7CFC00, 0 4px 10px rgba(0,0,0,.35); }
+
+  /* ---- hand / actions ---- */
+  .hand-zone {
+    margin-top: 14px;
+    background: rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+  .hand {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    min-height: 124px;
+    flex-wrap: wrap;
+  }
+  .card.clickable { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+  .card.clickable:hover { transform: translateY(-8px); box-shadow: 0 10px 20px rgba(0,0,0,.45); }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: #fff;
+    background: #3a3f46;
+    transition: transform .08s ease, filter .08s ease;
+  }
+  button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  button.primary { background: #c98a00; color: #2a1c00; }
+  button.truco { background: #c62828; }
+  button.accept { background: #1f8a4c; }
+  button.fold { background: #7a2a2a; }
+  button.raise { background: #c98a00; color: #2a1c00; }
+  button.ghost { background: rgba(255,255,255,.1); }
+
+  .status { font-size: 14px; font-weight: 700; color: var(--gold); min-height: 20px; }
+
+  .log {
+    margin-top: 12px;
+    max-height: 130px;
+    overflow-y: auto;
+    background: rgba(0,0,0,.28);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .log div { border-bottom: 1px dashed rgba(255,255,255,.08); padding: 2px 0; }
+  .log div:last-child { border-bottom: none; }
+  .log .me { color: #ffd76b; }
+  .log .opp { color: #ff9d94; }
+
+  details.rules { margin-top: 12px; font-size: 13px; }
+  details.rules summary { cursor: pointer; font-weight: 700; color: var(--gold); }
+  details.rules .body {
+    background: rgba(0,0,0,.28);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+  details.rules .body b { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>🃏 Truco Mineiro <span class="badge">4 jogadores</span></h1>
+    <div class="scoreboard">
+      <div class="team-score us">
+        <div class="lbl">Nós (Você + Bot Norte)</div>
+        <div class="pts" id="scoreUs">0</div>
+      </div>
+      <div class="bet">
+        <div class="lbl">Mão valendo</div>
+        <div class="val" id="betVal">2</div>
+      </div>
+      <div class="team-score them">
+        <div class="lbl">Eles (Leste + Oeste)</div>
+        <div class="pts" id="scoreThem">0</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="manilhas">
+    <span class="title">Manilhas fixas (mais forte → mais fraca):</span>
+    <span class="mini black">4♣ Zap</span><span class="gt">&gt;</span>
+    <span class="mini red">7♥ Copeta</span><span class="gt">&gt;</span>
+    <span class="mini black">A♠ Espadilha</span><span class="gt">&gt;</span>
+    <span class="mini red">7♦ Pica-Fumo</span>
+    <span style="opacity:.6"> · depois: 3 &gt; 2 &gt; A &gt; K &gt; J &gt; Q &gt; 7 &gt; 6 &gt; 5 &gt; 4</span>
+  </div>
+
+  <div class="table">
+    <div class="seat north" id="seat-2"></div>
+    <div class="seat west" id="seat-3"></div>
+    <div class="trick">
+      <div class="msg" id="trickMsg">Embaralhando…</div>
+      <div class="cards" id="trickCards"></div>
+    </div>
+    <div class="seat east" id="seat-1"></div>
+    <div class="seat south" id="seat-0"></div>
+  </div>
+
+  <div class="hand-zone">
+    <div class="status" id="status">&nbsp;</div>
+    <div class="hand" id="hand"></div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <details class="rules">
+    <summary>📜 Regras (Truco Mineiro)</summary>
+    <div class="body">
+      <p><b>Objetivo:</b> sua dupla (Você + Bot Norte) deve fazer <b>12 pontos</b> antes da dupla adversária (Bot Leste + Bot Oeste).</p>
+      <p><b>Mão:</b> cada mão vale <b>2</b> pontos. Você pode pedir <b>Truco (4)</b>, <b>Seis (6)</b>, <b>Nove (9)</b> e <b>Doze (12)</b>. Quem tem o pedido aceito joga a mão valendo o novo valor; se o adversário <b>correr</b>, você leva o valor anterior.</p>
+      <p><b>Rodadas:</b> são 3 rodadas por mão. Ganha a dupla que fizer <b>2 rodadas</b>. Se a <b>1ª empatar</b>, a <b>2ª decide</b> a mão. Empate na 3ª: vence quem ganhou a 1ª.</p>
+      <p><b>Manilhas fixas</b> (não há vira no mineiro): <b>4♣ (Zap) &gt; 7♥ (Copeta) &gt; A♠ (Espadilha) &gt; 7♦ (Pica-Fumo)</b>.</p>
+      <p><b>Ordem normal:</b> 3 &gt; 2 &gt; A &gt; K &gt; J &gt; Q &gt; 7 &gt; 6 &gt; 5 &gt; 4. (A Dama Q vale menos que o Valete J no truco.)</p>
+      <p>Clique numa carta para jogá-la. Use o botão <b>Truco</b> na sua vez para pedir aumento.</p>
+    </div>
+  </details>
+
+</div>
+
+<script>
+// ===================== CONSTANTES =====================
+const SUITS = [
+  { id: 'paus',    sym: '♣', red: false },
+  { id: 'copas',   sym: '♥', red: true  },
+  { id: 'espadas', sym: '♠', red: false },
+  { id: 'ouros',   sym: '♦', red: true  },
+];
+const RANKS = ['A','2','3','4','5','6','7','J','Q','K'];
+
+const MANILHAS = {
+  'paus:4':    { v: 17, nick: 'Zap' },
+  'copas:7':   { v: 16, nick: 'Copeta' },
+  'espadas:A': { v: 15, nick: 'Espadilha' },
+  'ouros:7':   { v: 14, nick: 'Pica-Fumo' },
+};
+
+const RANK_VALUE = { '4':4, '5':5, '6':6, '7':7, 'Q':8, 'J':9, 'K':10, 'A':11, '2':12, '3':13 };
+
+const LADDER = [
+  { name: 'Mão',   value: 2  },
+  { name: 'Truco', value: 4  },
+  { name: 'Seis',  value: 6  },
+  { name: 'Nove',  value: 9  },
+  { name: 'Doze',  value: 12 },
+];
+const TARGET = 12;
+
+const PLAYERS = [
+  { id: 0, name: 'Você',      team: 0, human: true  },
+  { id: 1, name: 'Bot Leste', team: 1, human: false },
+  { id: 2, name: 'Bot Norte', team: 0, human: false },
+  { id: 3, name: 'Bot Oeste', team: 1, human: false },
+];
+const TEAMS = [
+  { name: 'Nós'  },
+  { name: 'Eles' },
+];
+
+// ===================== ESTADO =====================
+const G = {
+  scores: [0, 0],
+  hands: [[], [], [], []],
+  betIndex: 0,
+  trickCards: [],     // { player, card } na ordem jogada
+  trickResults: [],   // 0 | 1 | null (empate)
+  leader: 0,
+  current: 0,
+  state: 'idle',      // idle | playing | awaitingResponse | resolving | roundEnd | gameOver
+  pendingRaise: null, // { fromTeam, byPlayer, betIndex }
+  lastTrickWinner: null, // player que venceu a última rodada (null = empate)
+  dealer: 3,
+  log: [],
+};
+
+// ===================== HELPERS =====================
+function cardValue(card) {
+  const k = card.suit.id + ':' + card.rank;
+  if (MANILHAS[k]) return MANILHAS[k].v;
+  return RANK_VALUE[card.rank];
+}
+function manilhaOf(card) { return MANILHAS[card.suit.id + ':' + card.rank] || null; }
+function makeDeck() {
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({ rank: r, suit: s });
+  return d;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function nextPlayer(p) { return (p + 1) % 4; }
+function addLog(text, cls) {
+  G.log.unshift({ text, cls: cls || '' });
+  if (G.log.length > 40) G.log.pop();
+}
+function handStrength(cards) {
+  let s = 0;
+  for (const c of cards) {
+    const v = cardValue(c);
+    if (v >= 14) s += 3;
+    else if (v === 13) s += 2;
+    else if (v >= 11) s += 1;
+  }
+  return s;
+}
+
+// ===================== FLUXO DE JOGO =====================
+function startRound() {
+  G.dealer = (G.dealer + 1) % 4;
+  const deck = shuffle(makeDeck());
+  G.hands = [[], [], [], []];
+  for (let p = 0; p < 4; p++) for (let c = 0; c < 3; c++) G.hands[p].push(deck.pop());
+  G.betIndex = 0;
+  G.trickCards = [];
+  G.trickResults = [];
+  G.pendingRaise = null;
+  G.lastTrickWinner = null;
+  G.state = 'playing';
+  G.leader = (G.dealer + 1) % 4;
+  G.current = G.leader;
+  addLog('——— Nova mão ———');
+  render();
+  maybeBotTurn();
+}
+
+function humanPlay(index) {
+  if (G.state !== 'playing' || G.current !== 0) return;
+  const card = G.hands[0][index];
+  playCard(0, index);
+}
+
+function playCard(playerIdx, cardIndex) {
+  if (G.state !== 'playing' || G.current !== playerIdx) return;
+  const card = G.hands[playerIdx].splice(cardIndex, 1)[0];
+  G.trickCards.push({ player: playerIdx, card });
+  render();
+  if (G.trickCards.length === 4) {
+    finishTrick();
+  } else {
+    G.current = nextPlayer(playerIdx);
+    render();
+    maybeBotTurn();
+  }
+}
+
+function highestPlayer() {
+  let best = -1, bp = null;
+  for (const p of G.trickCards) {
+    const v = cardValue(p.card);
+    if (v > best) { best = v; bp = p.player; }
+  }
+  return bp;
+}
+
+function trickWinnerTeam() {
+  let best = -1, bp = null, tie = false;
+  for (const p of G.trickCards) {
+    const v = cardValue(p.card);
+    if (v > best) { best = v; bp = p.player; tie = false; }
+    else if (v === best) { tie = true; }
+  }
+  if (tie) return null;
+  return PLAYERS[bp].team;
+}
+
+function finishTrick() {
+  const team = trickWinnerTeam();
+  G.trickResults.push(team);
+  G.state = 'resolving';
+  const wp = team !== null ? highestPlayer() : null;
+  G.lastTrickWinner = wp;
+
+  if (team === null) addLog('Rodada empatada!');
+  else addLog(`${PLAYERS[wp].name} venceu a rodada.`);
+
+  render();
+  setTimeout(() => {
+    const roundWinner = resolveRound();
+    if (roundWinner !== null) {
+      awardRound(roundWinner, LADDER[G.betIndex].value);
+      return;
+    }
+    // próxima rodada
+    G.trickCards = [];
+    G.lastTrickWinner = null;
+    G.leader = (wp !== null) ? wp : G.leader;
+    G.current = G.leader;
+    G.state = 'playing';
+    render();
+    maybeBotTurn();
+  }, 1500);
+}
+
+function resolveRound() {
+  const t = G.trickResults;
+  const w = [0, 0];
+  for (const r of t) if (r !== null) w[r]++;
+
+  // 2 vitórias → vence a mão
+  if (w[0] >= 2) return 0;
+  if (w[1] >= 2) return 1;
+
+  // 1ª rodada empatou → a 2ª decide (ou a 3ª, se a 2ª também empatar)
+  if (t[0] === null) {
+    if (t.length >= 2 && t[1] !== null) return t[1];
+    if (t.length >= 3 && t[2] !== null) return t[2];
+    if (t.length >= 3) return null; // três empates: ninguém pontua
+    return null; // ainda não decidido
+  }
+
+  // 1ª rodada teve vencedor (t[0] = 0 ou 1)
+  if (t.length >= 2) {
+    // 2ª empatou → a 3ª decide
+    if (t[1] === null) {
+      if (t.length >= 3 && t[2] !== null) return t[2];
+      if (t.length >= 3) return t[0]; // 3ª empatou → vence quem ganhou a 1ª
+      return null; // precisa da 3ª
+    }
+    if (t[1] === t[0]) return t[0]; // 2 a 0
+    // 1 a 1 após duas rodadas → a 3ª decide
+    if (t.length >= 3) {
+      if (t[2] !== null) return t[2];
+      return t[0]; // 3ª empatou → vence quem ganhou a 1ª
+    }
+    return null;
+  }
+  return null; // só 1 rodada jogada
+}
+
+function awardRound(team, value) {
+  G.scores[team] += value;
+  addLog(`${TEAMS[team].name} ganharam a mão (+${value} pontos)!`, team === 0 ? 'me' : 'opp');
+  render();
+  if (G.scores[team] >= TARGET) {
+    G.state = 'gameOver';
+    addLog(`🏆 ${TEAMS[team].name} VENCERAM O JOGO!`, team === 0 ? 'me' : 'opp');
+    render();
+  } else {
+    G.state = 'roundEnd';
+    render();
+    setTimeout(startRound, 2400);
+  }
+}
+
+function gameOver(team) {
+  G.state = 'gameOver';
+  addLog(`🏆 ${TEAMS[team].name} VENCERAM O JOGO!`, team === 0 ? 'me' : 'opp');
+  render();
+}
+
+// ===================== TRUCO =====================
+function humanCallTruco() {
+  if (G.state !== 'playing' || G.current !== 0) return;
+  if (G.betIndex >= LADDER.length - 1) return;
+  callTruco(0);
+}
+
+function callTruco(playerIdx) {
+  if (G.state !== 'playing') return;
+  if (G.betIndex >= LADDER.length - 1) return;
+  const team = PLAYERS[playerIdx].team;
+  const newIndex = G.betIndex + 1;
+  G.pendingRaise = { fromTeam: team, byPlayer: playerIdx, betIndex: newIndex };
+  G.state = 'awaitingResponse';
+  addLog(`${PLAYERS[playerIdx].name} pediu ${LADDER[newIndex].name.toUpperCase()}!`, team === 0 ? 'me' : 'opp');
+  render();
+  respondTeam(1 - team);
+}
+
+function respondTeam(team) {
+  if (team === 0) {
+    // o humano responde pela dupla
+    render();
+  } else {
+    const bots = PLAYERS.filter(p => p.team === 1);
+    const b = bots.reduce((a, c) => handStrength(G.hands[a.id]) >= handStrength(G.hands[c.id]) ? a : c);
+    setTimeout(() => botRespond(b.id), 850);
+  }
+}
+
+function respondAccept(playerIdx) {
+  const pr = G.pendingRaise;
+  if (!pr) return;
+  G.betIndex = pr.betIndex;
+  G.pendingRaise = null;
+  G.state = 'playing';
+  addLog(`${PLAYERS[playerIdx].name} aceitou. Vale ${LADDER[G.betIndex].value} pts.`, PLAYERS[playerIdx].team === 0 ? 'me' : 'opp');
+  render();
+  maybeBotTurn();
+}
+
+function respondFold(playerIdx) {
+  const pr = G.pendingRaise;
+  if (!pr) return;
+  const winnerTeam = pr.fromTeam;
+  const value = LADDER[G.betIndex].value;
+  G.pendingRaise = null;
+  addLog(`${PLAYERS[playerIdx].name} correu!`, PLAYERS[playerIdx].team === 0 ? 'me' : 'opp');
+  awardRound(winnerTeam, value);
+}
+
+function respondRaise(playerIdx) {
+  const pr = G.pendingRaise;
+  if (!pr) return;
+  if (pr.betIndex >= LADDER.length - 1) { respondAccept(playerIdx); return; }
+  const newIndex = pr.betIndex + 1;
+  G.pendingRaise = { fromTeam: PLAYERS[playerIdx].team, byPlayer: playerIdx, betIndex: newIndex };
+  addLog(`${PLAYERS[playerIdx].name} aumentou para ${LADDER[newIndex].name.toUpperCase()}!`, PLAYERS[playerIdx].team === 0 ? 'me' : 'opp');
+  render();
+  respondTeam(1 - PLAYERS[playerIdx].team);
+}
+
+// ===================== BOT IA =====================
+function maybeBotTurn() {
+  if (G.state !== 'playing') return;
+  const p = G.current;
+  if (PLAYERS[p].human) return;
+  setTimeout(() => botTurn(p), 800);
+}
+
+function botTurn(playerIdx) {
+  if (G.state !== 'playing' || G.current !== playerIdx) return;
+  // decidir pedir truco?
+  if (G.betIndex < LADDER.length - 1 && shouldBotCallTruco(playerIdx)) {
+    callTruco(playerIdx);
+    return;
+  }
+  const idx = chooseBotCard(playerIdx);
+  playCard(playerIdx, idx);
+}
+
+function shouldBotCallTruco(playerIdx) {
+  const s = handStrength(G.hands[playerIdx]);
+  const r = Math.random();
+  if (s >= 5) return r < 0.6;
+  if (s >= 3) return r < 0.3;
+  return false;
+}
+
+function chooseBotCard(playerIdx) {
+  const hand = G.hands[playerIdx];
+  const sorted = [...hand].sort((a, b) => cardValue(a) - cardValue(b));
+  let best = -1, bestPlayer = null;
+  for (const p of G.trickCards) {
+    const v = cardValue(p.card);
+    if (v > best) { best = v; bestPlayer = p.player; }
+  }
+  const partnerWinning = bestPlayer !== null && PLAYERS[bestPlayer].team === PLAYERS[playerIdx].team;
+  const opponentWinning = bestPlayer !== null && PLAYERS[bestPlayer].team !== PLAYERS[playerIdx].team;
+
+  if (G.trickCards.length === 0) {
+    return hand.indexOf(sorted[sorted.length - 1]); // lidera com a mais forte
+  } else if (partnerWinning) {
+    return hand.indexOf(sorted[0]); // joga a mais fraca
+  } else if (opponentWinning) {
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      if (cardValue(sorted[i]) > best) return hand.indexOf(sorted[i]);
+    }
+    return hand.indexOf(sorted[0]);
+  }
+  return hand.indexOf(sorted[sorted.length - 1]);
+}
+
+function botRespond(playerIdx) {
+  if (G.state !== 'awaitingResponse' || !G.pendingRaise) return;
+  const s = handStrength(G.hands[playerIdx]);
+  const canRaise = G.pendingRaise.betIndex < LADDER.length - 1;
+  if (s >= 5 && canRaise && Math.random() < 0.45) {
+    respondRaise(playerIdx);
+  } else if (s >= 2) {
+    respondAccept(playerIdx);
+  } else {
+    respondFold(playerIdx);
+  }
+}
+
+// ===================== RENDER =====================
+function cardEl(card, size) {
+  const el = document.createElement('div');
+  el.className = 'card ' + (card.suit.red ? 'red' : 'black');
+  if (size) el.classList.add(size);
+  const m = manilhaOf(card);
+  if (m) el.classList.add('manilha');
+  el.innerHTML =
+    '<div class="corner tl">' + card.rank + '<span>' + card.suit.sym + '</span></div>' +
+    '<div class="pip">' + card.suit.sym + '</div>' +
+    '<div class="corner br">' + card.rank + '<span>' + card.suit.sym + '</span></div>' +
+    (m ? '<div class="manilha-badge">' + m.nick + '</div>' : '');
+  return el;
+}
+function backEl() {
+  const el = document.createElement('div');
+  el.className = 'card back';
+  return el;
+}
+
+function renderSeat(pid) {
+  const seat = document.getElementById('seat-' + pid);
+  const p = PLAYERS[pid];
+  seat.innerHTML = '';
+  seat.classList.toggle('active', G.current === pid && (G.state === 'playing'));
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.innerHTML = p.name + ' <span class="tag">' + (p.team === 0 ? 'Nós' : 'Eles') + '</span>';
+  seat.appendChild(name);
+  const backs = document.createElement('div');
+  backs.className = 'backs';
+  for (let i = 0; i < G.hands[pid].length; i++) backs.appendChild(backEl());
+  seat.appendChild(backs);
+}
+
+function renderTrick() {
+  const box = document.getElementById('trickCards');
+  box.innerHTML = '';
+  if (G.trickCards.length === 0) return;
+  const winner = G.lastTrickWinner;
+  for (const p of G.trickCards) {
+    const slot = document.createElement('div');
+    slot.className = 'trick-slot';
+    const c = cardEl(p.card, 'small');
+    if (p.player === winner) c.classList.add('winner');
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = PLAYERS[p.player].name.split(' ')[0];
+    slot.appendChild(c);
+    slot.appendChild(who);
+    box.appendChild(slot);
+  }
+}
+
+function renderHand() {
+  const hand = document.getElementById('hand');
+  hand.innerHTML = '';
+  const myHand = G.hands[0].slice().sort((a, b) => cardValue(a) - cardValue(b));
+  const canPlay = G.state === 'playing' && G.current === 0;
+  myHand.forEach((card, i) => {
+    const el = cardEl(card, 'big');
+    if (canPlay) {
+      el.classList.add('clickable');
+      el.addEventListener('click', () => humanPlay(G.hands[0].indexOf(card)));
+    }
+    hand.appendChild(el);
+  });
+}
+
+function renderStatus() {
+  const st = document.getElementById('status');
+  const msg = document.getElementById('trickMsg');
+  if (G.state === 'idle') { st.textContent = 'Preparando…'; msg.textContent = 'Embaralhando…'; return; }
+  if (G.state === 'gameOver') {
+    st.textContent = 'Fim de jogo! Clique em "Nova partida" para jogar de novo.';
+    msg.textContent = '🏆 Fim de jogo';
+    return;
+  }
+  if (G.state === 'awaitingResponse' && G.pendingRaise) {
+    const pr = G.pendingRaise;
+    if (pr.fromTeam === 1) {
+      st.textContent = `${PLAYERS[pr.byPlayer].name} pediu ${LADDER[pr.betIndex].name.toUpperCase()}! Aceite, corra ou aumente.`;
+    } else {
+      st.textContent = `Você pediu ${LADDER[pr.betIndex].name.toUpperCase()}! Aguardando resposta…`;
+    }
+    msg.textContent = `Pedido: ${LADDER[pr.betIndex].name} (${LADDER[pr.betIndex].value} pts)`;
+    msg.className = 'msg gold';
+    return;
+  }
+  msg.className = 'msg';
+  if (G.state === 'playing') {
+    if (G.current === 0) { st.textContent = 'Sua vez — jogue uma carta ou peça Truco.'; }
+    else { st.textContent = `${PLAYERS[G.current].name} está pensando…`; }
+    msg.textContent = 'Mão valendo ' + LADDER[G.betIndex].value + ' pts · ' + (3 - G.trickCards.length) + ' carta(s) na mesa';
+  } else if (G.state === 'resolving') {
+    st.textContent = 'Resolvendo rodada…';
+    msg.textContent = 'Mão valendo ' + LADDER[G.betIndex].value + ' pts';
+  } else if (G.state === 'roundEnd') {
+    st.textContent = 'Fim da mão! Preparando próxima…';
+    msg.textContent = 'Mão valendo ' + LADDER[G.betIndex].value + ' pts';
+  }
+}
+
+function renderActions() {
+  const box = document.getElementById('actions');
+  box.innerHTML = '';
+  const btn = (label, cls, fn, disabled) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.className = cls;
+    b.disabled = !!disabled;
+    b.addEventListener('click', fn);
+    return b;
+  };
+
+  if (G.state === 'playing' && G.current === 0) {
+    const canTruco = G.betIndex < LADDER.length - 1;
+    box.appendChild(btn('🔺 Truco', 'truco', humanCallTruco, !canTruco));
+  } else if (G.state === 'awaitingResponse' && G.pendingRaise && G.pendingRaise.fromTeam === 1) {
+    const pr = G.pendingRaise;
+    box.appendChild(btn('✅ Aceitar', 'accept', () => respondAccept(0)));
+    box.appendChild(btn('🏳️ Correr', 'fold', () => respondFold(0)));
+    if (pr.betIndex < LADDER.length - 1) {
+      box.appendChild(btn('🔺 Aumentar (' + LADDER[pr.betIndex + 1].name + ')', 'raise', () => respondRaise(0)));
+    }
+  } else if (G.state === 'gameOver') {
+    box.appendChild(btn('🔄 Nova partida', 'primary', resetGame));
+  } else {
+    box.appendChild(btn('…', 'ghost', null, true));
+  }
+}
+
+function renderScore() {
+  document.getElementById('scoreUs').textContent = G.scores[0];
+  document.getElementById('scoreThem').textContent = G.scores[1];
+  document.getElementById('betVal').textContent = LADDER[G.betIndex].value;
+}
+
+function renderLog() {
+  const box = document.getElementById('log');
+  box.innerHTML = '';
+  for (const l of G.log) {
+    const d = document.createElement('div');
+    d.className = l.cls;
+    d.textContent = l.text;
+    box.appendChild(d);
+  }
+}
+
+function render() {
+  renderScore();
+  renderSeat(0);
+  renderSeat(1);
+  renderSeat(2);
+  renderSeat(3);
+  renderTrick();
+  renderHand();
+  renderStatus();
+  renderActions();
+  renderLog();
+}
+
+function resetGame() {
+  G.scores = [0, 0];
+  G.log = [];
+  G.dealer = 3;
+  startRound();
+}
+
+// ===================== INICIO =====================
+startRound();
+</script>
+</body>
+</html>
