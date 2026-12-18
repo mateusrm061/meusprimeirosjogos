@@ -271,7 +271,7 @@
       awake: false,
       charging: false, chargeT: 1.5, chargeTime: 0,
       attackCd: 0, attackT: 0, attackHit: false, attackDur: 0.6,
-      waveCd: 1.8,
+      waveCd: 1.8, jumpCd: 2.2,
     };
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
     bossWarn = 0; bossWarned = false;
@@ -582,6 +582,7 @@
         const playerInArena = player.x + player.w > 65 * TILE && player.x < COLS * TILE;
         boss.attackCd = Math.max(0, boss.attackCd - dt);
         boss.waveCd = Math.max(0, boss.waveCd - dt);
+        boss.jumpCd = Math.max(0, boss.jumpCd - dt);
 
         if (boss.attackT > 0) {
           // Golpe de braço
@@ -622,6 +623,13 @@
             if (boss.chargeTime <= 0) boss.charging = false;
           }
           boss.vx = toward * speed;
+          // Pula periodicamente enquanto persegue o jogador
+          if (boss.onGround && boss.jumpCd <= 0) {
+            boss.vy = -640;
+            boss.onGround = false;
+            boss.jumpCd = 2.3 + Math.random() * 1.2;
+            tone(220, 0.09, 'square', 0.07, 180);
+          }
           // Levanta areia enquanto se move
           if (Math.random() < 0.5) {
             particles.push({
@@ -637,6 +645,7 @@
         boss.charging = false;
       }
 
+      const estavaNoAr = !boss.onGround;
       moveEntity(boss, dt);
       // Mantém o chefão sobre a terra firme, sem cair nos buracos
       const minBossX = 65 * TILE;
@@ -644,6 +653,9 @@
       boss.x = Math.max(minBossX, Math.min(maxBossX, boss.x));
       const chaoBossY = 9 * TILE - boss.h;
       if (boss.y > chaoBossY) { boss.y = chaoBossY; boss.vy = 0; boss.onGround = true; }
+      if (estavaNoAr && boss.onGround) {
+        burst(boss.x + boss.w / 2, boss.y + boss.h, '#e8c97f', 8, 120);
+      }
       if (overlap(player, boss)) hurtPlayer();
     }
 
@@ -1042,6 +1054,7 @@
     const cx = x + b.w / 2;
     const footY = y + b.h;
     const moving = b.awake && Math.abs(b.vx) > 5;
+    const inAir = !b.onGround;
     const walkSwing = moving ? Math.sin(b.t * 11) * 7 : 0;
     const atkProgress = b.attackT > 0 ? 1 - b.attackT / b.attackDur : 0;
     const punch = b.attackT > 0
@@ -1063,17 +1076,19 @@
     ctx.strokeStyle = dark;
     ctx.lineWidth = 17;
     ctx.lineCap = 'round';
+    const legLift = inAir ? 12 : 0;
     for (const side of [-1, 1]) {
       const legTop = cx + side * 14;
       const legBottom = cx + side * 16 + side * walkSwing;
+      const legBottomY = footY - 9 - legLift + (inAir ? side * 3 : 0);
       ctx.beginPath();
       ctx.moveTo(legTop, hipY);
-      ctx.lineTo(legBottom, footY - 9);
+      ctx.lineTo(legBottom, legBottomY);
       ctx.stroke();
       // Botas
       ctx.fillStyle = extraDark;
       ctx.beginPath();
-      ctx.ellipse(legBottom + dir * 5, footY - 6, 13, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(legBottom + dir * 5, legBottomY + 3, 13, 7, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -1085,8 +1100,8 @@
     for (const side of [-1, 1]) {
       const isFront = side === dir;
       const shoulderX = cx + side * 25;
-      const idleHandX = shoulderX + side * 7;
-      const idleHandY = y + 76 + (moving ? -side * walkSwing * 0.6 : 0);
+      const idleHandX = shoulderX + side * 7 + (inAir ? side * 4 : 0);
+      const idleHandY = y + 76 - (inAir ? 10 : 0) + (moving ? -side * walkSwing * 0.6 : 0);
       const handX = isFront
         ? shoulderX + dir * (16 + punch * 42)
         : idleHandX - (punch > 0 ? dir * punch * 10 : 0);
