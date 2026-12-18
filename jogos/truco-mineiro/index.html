@@ -261,11 +261,11 @@
     background: var(--gold); color: #5b3a00; padding: 1px 4px; border-radius: 4px;
     white-space: nowrap;
   }
-  .card.big { width: 86px; height: 124px; }
+  .card.big { width: 92px; height: 132px; }
   .card.big .corner { font-size: 19px; }
   .card.big .corner span { font-size: 16px; }
   .card.big .pip { font-size: 40px; }
-  .card.small { width: 56px; height: 82px; }
+  .card.small { width: 60px; height: 88px; }
   .card.small .pip { font-size: 26px; }
   .card.winner { box-shadow: 0 0 0 3px #7CFC00, 0 4px 10px rgba(0,0,0,.35); }
 
@@ -422,8 +422,8 @@
     .trick-slot.slot-norte .who,
     .trick-slot.slot-sul .who { max-width: 90px; }
     .card.small {
-      width: clamp(40px, 11vw, 46px);
-      height: clamp(58px, 16vw, 68px);
+      width: clamp(44px, 12.5vw, 52px);
+      height: clamp(64px, 18vw, 76px);
       border-radius: 5px;
     }
     .card.small .corner { font-size: 11px; }
@@ -443,8 +443,8 @@
     .status { font-size: 12px; min-height: 0; line-height: 1.25; text-align: center; }
     .hand { min-height: 0; gap: 8px; flex-wrap: nowrap; }
     .card.big {
-      width: clamp(56px, 16.5vw, 68px);
-      height: clamp(82px, 24vw, 98px);
+      width: clamp(60px, 18vw, 74px);
+      height: clamp(88px, 26.2vw, 106px);
       border-radius: 7px;
     }
     .card.big .corner { font-size: 14px; }
@@ -498,7 +498,7 @@
       height: 100%;
       max-width: none;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(190px, 32%);
+      grid-template-columns: minmax(0, 1fr) minmax(205px, 34%);
       grid-template-rows: auto auto minmax(0, 1fr) auto auto;
       grid-template-areas:
         "header hand"
@@ -559,8 +559,8 @@
     .trick-slot { padding: 1px 2px; gap: 0; border-radius: 6px; }
     .trick-slot .who { display: none; }
     .card.small {
-      width: clamp(26px, 7.5vh, 32px);
-      height: clamp(36px, 11vh, 48px);
+      width: clamp(26px, 8.6vh, 36px);
+      height: clamp(38px, 12.5vh, 54px);
       border-radius: 4px;
     }
     .card.small .corner { font-size: 10px; }
@@ -582,8 +582,8 @@
     .status { font-size: 12px; min-height: 0; line-height: 1.2; text-align: center; }
     .hand { min-height: 0; gap: 6px; flex-wrap: nowrap; }
     .card.big {
-      width: clamp(54px, 16vh, 64px);
-      height: clamp(78px, 23vh, 92px);
+      width: clamp(56px, 17vh, 68px);
+      height: clamp(80px, 24.5vh, 98px);
       border-radius: 6px;
     }
     .card.big .corner { font-size: 12px; }
