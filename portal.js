@@ -32,7 +32,7 @@ const ITENS_LOJA = [
     icone: '🛹',
     nome: 'Prancha Dourada',
     descricao: 'Deixa a prancha do Alex Kid dourada para sempre.',
-    preco: 40,
+    preco: 70,
     chave: 'alexkid_prancha_dourada',
     tipo: 'unico',
   },
