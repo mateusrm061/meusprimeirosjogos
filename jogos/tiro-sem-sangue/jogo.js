@@ -236,15 +236,15 @@ function spawnAlvo() {
 
 function spawnBalaoCaveira() {
   if (estado.alvos.some((a) => a.tipo === 'balao-caveira')) return;
-  const x = realAleatorio(80, LARGURA - 80);
+  const x = realAleatorio(70, LARGURA - 70);
   estado.alvos.push({
     tipo: 'balao-caveira',
     x,
     xBase: x,
-    y: ALTURA + 55,
-    raio: 26,
+    y: ALTURA + 50,
+    raio: 24,
     vx: 0,
-    vy: -realAleatorio(58, 84),
+    vy: -realAleatorio(50, 78),
     fase: realAleatorio(0, Math.PI * 2),
     cor: escolher(CORES.filter((c) => c !== '#ffffff')),
     idade: 0,
@@ -557,79 +557,66 @@ function desenharBalaoCaveira(ctx, alvo) {
   ctx.save();
   ctx.translate(alvo.x, alvo.y);
   ctx.rotate(Math.sin(alvo.idade * 2 + alvo.fase) * 0.12);
-  const pulso = 1 + Math.sin(alvo.idade * 5 + alvo.fase) * 0.04;
 
-  ctx.fillStyle = 'rgba(192,132,252,0.2)';
-  ctx.beginPath();
-  ctx.arc(0, 0, alvo.raio * 1.45 * pulso, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  // Igual ao balão normal: corda, corpo, brilho e nó
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, 25);
-  ctx.quadraticCurveTo(Math.sin(alvo.idade * 4 + alvo.fase) * 10, 38, 0, 52);
+  ctx.moveTo(0, 23);
+  ctx.quadraticCurveTo(Math.sin(alvo.idade * 4 + alvo.fase) * 10, 36, 0, 50);
   ctx.stroke();
-
-  ctx.save();
-  ctx.scale(pulso, pulso);
 
   ctx.fillStyle = alvo.cor;
   ctx.beginPath();
-  ctx.ellipse(0, 0, 22, 28, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 21, 27, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#1f2937';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
   ctx.beginPath();
-  ctx.ellipse(-7, -11, 5, 9, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(-7, -10, 5, 9, -0.4, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = alvo.cor;
   ctx.beginPath();
-  ctx.moveTo(-5, 26);
-  ctx.lineTo(5, 26);
-  ctx.lineTo(0, 34);
+  ctx.moveTo(-5, 25);
+  ctx.lineTo(5, 25);
+  ctx.lineTo(0, 33);
   ctx.closePath();
   ctx.fill();
 
-  // Caveira
+  // Caveira no meio
   ctx.fillStyle = '#f8fafc';
-  ctx.strokeStyle = '#1f2937';
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(15,23,42,0.75)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(0, -4, 11, 0, Math.PI * 2);
+  ctx.arc(0, -3, 9, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillRect(-7, 3, 14, 7);
-  ctx.strokeRect(-7, 3, 14, 7);
+  ctx.fillRect(-5.5, 3, 11, 6);
 
   ctx.fillStyle = '#1f2937';
   ctx.beginPath();
-  ctx.arc(-4.2, -5, 3, 0, Math.PI * 2);
+  ctx.arc(-3.4, -4, 2.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(4.2, -5, 3, 0, Math.PI * 2);
+  ctx.arc(3.4, -4, 2.4, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.moveTo(0, -1);
-  ctx.lineTo(-2, 3);
-  ctx.lineTo(2, 3);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-1.7, 3);
+  ctx.lineTo(1.7, 3);
   ctx.closePath();
   ctx.fill();
 
   ctx.strokeStyle = '#1f2937';
-  ctx.lineWidth = 1.4;
-  for (const x of [-4, 0, 4]) {
+  ctx.lineWidth = 1.2;
+  for (const x of [-3, 0, 3]) {
     ctx.beginPath();
-    ctx.moveTo(x, 5);
-    ctx.lineTo(x, 10);
+    ctx.moveTo(x, 4.5);
+    ctx.lineTo(x, 9);
     ctx.stroke();
   }
-  ctx.restore();
   ctx.restore();
 }
 
