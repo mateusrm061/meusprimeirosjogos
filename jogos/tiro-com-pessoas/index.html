@@ -93,6 +93,43 @@
         text-align: center;
       }
 
+      .controles-toque {
+        display: none;
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        z-index: 30;
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 48px);
+        gap: 4px;
+      }
+
+      body.touch .controles-toque {
+        display: grid;
+      }
+
+      .btn-mover {
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.5);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .btn-mover:active { background: rgba(56, 189, 248, 0.55); }
+      .btn-mover.cima { grid-column: 2; grid-row: 1; }
+      .btn-mover.esq { grid-column: 1; grid-row: 2; }
+      .btn-mover.dir { grid-column: 3; grid-row: 2; }
+      .btn-mover.baixo { grid-column: 2; grid-row: 3; }
+
       @media (max-width: 520px) {
         .pagina {
           padding: 8px 10px 14px;
@@ -130,9 +167,16 @@
       </div>
 
       <p class="ajuda">
-        Paintball em primeira pessoa, sem sangue: cuidado com os vilões mascarados, eles atiram de volta! Mire com o mouse/dedo e clique ou toque para atirar · Setas/WASD movem a mira · Espaço atira
+        Você está dentro do campo: WASD ou os botões movem você · Mouse/dedo ou setas miram · Clique/toque ou Espaço atira. Cuidado com os vilões mascarados!
       </p>
     </main>
+
+    <div id="controles-toque" class="controles-toque" aria-label="Mover pelo campo">
+      <button type="button" class="btn-mover cima" id="btn-move-up" aria-label="Avançar">▲</button>
+      <button type="button" class="btn-mover esq" id="btn-move-left" aria-label="Esquerda">◀</button>
+      <button type="button" class="btn-mover dir" id="btn-move-right" aria-label="Direita">▶</button>
+      <button type="button" class="btn-mover baixo" id="btn-move-down" aria-label="Voltar">▼</button>
+    </div>
 
     <script type="module" src="./jogo.js"></script>
   </body>

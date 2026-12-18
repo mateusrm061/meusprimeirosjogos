@@ -28,6 +28,28 @@ const els = {
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
 
+const comandos = { esquerda: false, direita: false, frente: false, tras: false };
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.body.classList.add('touch');
+
+function bindBotao(id, onStart, onEnd) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = (e) => { e.preventDefault(); initAudio(); onStart(); };
+  const end = (e) => { e.preventDefault(); onEnd(); };
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', end);
+}
+
+bindBotao('btn-move-left', () => { comandos.esquerda = true; }, () => { comandos.esquerda = false; });
+bindBotao('btn-move-right', () => { comandos.direita = true; }, () => { comandos.direita = false; });
+bindBotao('btn-move-up', () => { comandos.frente = true; }, () => { comandos.frente = false; });
+bindBotao('btn-move-down', () => { comandos.tras = true; }, () => { comandos.tras = false; });
+
 let audioCtx = null;
 
 function initAudio() {
@@ -105,6 +127,7 @@ const estado = {
   tremor: 0,
   recuo: 0,
   mira: { x: LARGURA / 2, y: ALTURA / 2 },
+  cam: { x: 0, y: 0, passo: 0, andando: false },
 };
 
 function atualizarHUD() {
@@ -142,6 +165,10 @@ function iniciarJogo() {
   estado.recuo = 0;
   estado.mira.x = LARGURA / 2;
   estado.mira.y = ALTURA / 2;
+  estado.cam.x = 0;
+  estado.cam.y = 0;
+  estado.cam.passo = 0;
+  estado.cam.andando = false;
   for (let i = 0; i < 2; i += 1) spawnPessoa();
   atualizarHUD();
 }
@@ -157,7 +184,7 @@ function spawnPessoa() {
   const velocidade = realAleatorio(44, 82) * (0.85 + progresso * 0.55) * (vilao ? 1.08 : 1);
 
   estado.pessoas.push({
-    x: daEsquerda ? -80 : LARGURA + 80,
+    x: daEsquerda ? estado.cam.x - 80 : estado.cam.x + LARGURA + 80,
     yBase,
     escala,
     dir: direcao,
@@ -187,8 +214,11 @@ function spawnPessoa() {
 const ESCALA_ARMA_JOGADOR = 2.4;
 
 function geometriaArmaJogador() {
-  const baseX = LARGURA / 2;
-  const baseY = ALTURA - 26;
+  const cam = estado.cam;
+  const bobX = cam.andando ? Math.sin(cam.passo) * 9 : 0;
+  const bobY = cam.andando ? Math.abs(Math.cos(cam.passo)) * 8 : 0;
+  const baseX = LARGURA / 2 + bobX;
+  const baseY = ALTURA - 26 + bobY;
   const dx = estado.mira.x - baseX;
   const dy = estado.mira.y - baseY;
   let ang = Math.atan2(dy, dx);
@@ -419,7 +449,8 @@ function atirar() {
   estado.recuo = 1;
   somTiro();
 
-  const { x: mx, y: my } = estado.mira;
+  const mx = estado.mira.x + estado.cam.x;
+  const my = estado.mira.y + estado.cam.y;
   let alvo = null;
   let melhorDistancia = Infinity;
 
@@ -440,8 +471,8 @@ function atirar() {
   estado.tiros.push({
     x1: geo.muzzleX,
     y1: geo.muzzleY,
-    x2: alvo ? alvo.x : mx,
-    y2: alvo ? alvo.yBase - 68 * alvo.escala : my,
+    x2: alvo ? alvo.x - estado.cam.x : estado.mira.x,
+    y2: alvo ? alvo.yBase - 68 * alvo.escala - estado.cam.y : estado.mira.y,
     cor: escolher(CORES_TINTA),
     idade: 0,
     vida: 0.13,
@@ -539,8 +570,8 @@ function atualizarEfeitos(dt) {
     if (ataque.idade >= ataque.vida) {
       if (estado.rodando) {
         estado.tintaTela.push({
-          x: ataque.x2,
-          y: ataque.y2,
+          x: ataque.x2 - estado.cam.x,
+          y: ataque.y2 - estado.cam.y,
           cor: ataque.cor,
           raio: realAleatorio(42, 64),
           idade: 0,
@@ -571,6 +602,25 @@ function atualizar(dt) {
 
   estado.tempo = Math.max(0, estado.tempo - dt);
   estado.cooldown = Math.max(0, estado.cooldown - dt);
+
+  const cam = estado.cam;
+  let movX = 0;
+  let movY = 0;
+  if (entrada.pressionada('KeyA') || comandos.esquerda) movX -= 1;
+  if (entrada.pressionada('KeyD') || comandos.direita) movX += 1;
+  if (entrada.pressionada('KeyW') || comandos.frente) movY -= 1;
+  if (entrada.pressionada('KeyS') || comandos.tras) movY += 1;
+  if (movX !== 0 || movY !== 0) {
+    const fator = Math.hypot(movX, movY);
+    movX /= fator;
+    movY /= fator;
+    cam.x = limitar(cam.x + movX * 270 * dt, -160, 160);
+    cam.y = limitar(cam.y + movY * 190 * dt, -42, 42);
+    cam.passo += dt * 10;
+    cam.andando = true;
+  } else {
+    cam.andando = false;
+  }
 
   const ponteiro = entrada.ponteiro;
   if (ponteiro.dentro || ponteiro.pressionado) {
@@ -611,7 +661,7 @@ function atualizar(dt) {
     pessoa.x += pessoa.vx * dt;
     if (pessoa.tiroRecuo > 0) pessoa.tiroRecuo = Math.max(0, pessoa.tiroRecuo - dt * 4);
 
-    if (pessoa.vilao && !pessoa.atingido && pessoa.x > 80 && pessoa.x < LARGURA - 80) {
+    if (pessoa.vilao && !pessoa.atingido && pessoa.x > estado.cam.x + 80 && pessoa.x < estado.cam.x + LARGURA - 80) {
       pessoa.tempoTiro -= dt;
       if (pessoa.tempoTiro <= 0) {
         pessoa.tempoTiro = realAleatorio(2.4, 4.2);
@@ -620,8 +670,8 @@ function atualizar(dt) {
           pessoa,
           x1: pessoa.x + pessoa.dir * 56 * pessoa.escala,
           y1: pessoa.yBase - 88 * pessoa.escala,
-          x2: LARGURA / 2 + realAleatorio(-190, 190),
-          y2: ALTURA * 0.58 + realAleatorio(-80, 80),
+          x2: estado.cam.x + LARGURA / 2 + realAleatorio(-190, 190),
+          y2: estado.cam.y + ALTURA * 0.58 + realAleatorio(-80, 80),
           cor: escolher(CORES_TINTA),
           idade: 0,
           vida: 0.75,
@@ -630,7 +680,7 @@ function atualizar(dt) {
       }
     }
 
-    if (pessoa.x < -120 || pessoa.x > LARGURA + 120) {
+    if (pessoa.x < estado.cam.x - 120 || pessoa.x > estado.cam.x + LARGURA + 120) {
       estado.pessoas.splice(i, 1);
     }
   }
@@ -652,7 +702,7 @@ function desenharFundo(ctx, tempo) {
   ceu.addColorStop(0.55, '#7dd3fc');
   ceu.addColorStop(1, '#e0f2fe');
   ctx.fillStyle = ceu;
-  ctx.fillRect(0, 0, LARGURA, 440);
+  ctx.fillRect(-240, -120, LARGURA + 480, 560);
 
   // Sol com brilho
   const solX = 790;
@@ -721,8 +771,8 @@ function desenharFundo(ctx, tempo) {
   ctx.fill();
 
   // Árvores no horizonte
-  for (let i = 0; i < 14; i += 1) {
-    const tx = (i * 79 + 35) % LARGURA;
+  for (let i = -3; i < 17; i += 1) {
+    const tx = i * 79 + 35;
     const th = 26 + (i % 4) * 7;
     ctx.fillStyle = '#166534';
     ctx.fillRect(tx - 3, 432 - th * 0.45, 6, th * 0.45);
@@ -740,7 +790,7 @@ function desenharFundo(ctx, tempo) {
   campo.addColorStop(0, '#4ade80');
   campo.addColorStop(1, '#15803d');
   ctx.fillStyle = campo;
-  ctx.fillRect(0, 420, LARGURA, ALTURA - 420);
+  ctx.fillRect(-240, 420, LARGURA + 480, ALTURA - 420 + 160);
 
   ctx.save();
   ctx.globalAlpha = 0.13;
@@ -761,8 +811,8 @@ function desenharFundo(ctx, tempo) {
   ctx.strokeStyle = 'rgba(255,255,255,0.35)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(0, 420);
-  ctx.lineTo(LARGURA, 420);
+  ctx.moveTo(-240, 420);
+  ctx.lineTo(LARGURA + 240, 420);
   ctx.stroke();
 
   // Bunkers de paintball ao fundo
@@ -1106,33 +1156,6 @@ function desenharEfeitos(ctx) {
     ctx.restore();
   }
 
-  for (const tiro of estado.tiros) {
-    const progresso = Math.min(1, tiro.idade / tiro.vida);
-    const x = tiro.x1 + (tiro.x2 - tiro.x1) * progresso;
-    const y = tiro.y1 + (tiro.y2 - tiro.y1) * progresso;
-
-    ctx.save();
-    ctx.globalAlpha = 0.35 * (1 - progresso);
-    ctx.strokeStyle = tiro.cor;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(tiro.x1, tiro.y1);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-
-    ctx.globalAlpha = 1 - progresso * 0.25;
-    ctx.fillStyle = tiro.cor;
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5 + progresso * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.beginPath();
-    ctx.arc(x - 1.5, y - 1.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
   for (const onda of estado.ondas) {
     const progresso = onda.idade / onda.vida;
     const raio = onda.raio + (onda.maxRaio - onda.raio) * progresso;
@@ -1182,6 +1205,35 @@ function desenharEfeitos(ctx) {
     ctx.strokeText(texto.texto, texto.x, texto.y - progresso * 42);
     ctx.fillStyle = texto.cor;
     ctx.fillText(texto.texto, texto.x, texto.y - progresso * 42);
+    ctx.restore();
+  }
+}
+
+function desenharTiros(ctx) {
+  for (const tiro of estado.tiros) {
+    const progresso = Math.min(1, tiro.idade / tiro.vida);
+    const x = tiro.x1 + (tiro.x2 - tiro.x1) * progresso;
+    const y = tiro.y1 + (tiro.y2 - tiro.y1) * progresso;
+
+    ctx.save();
+    ctx.globalAlpha = 0.35 * (1 - progresso);
+    ctx.strokeStyle = tiro.cor;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tiro.x1, tiro.y1);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1 - progresso * 0.25;
+    ctx.fillStyle = tiro.cor;
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5 + progresso * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(x - 1.5, y - 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -1284,11 +1336,22 @@ function desenhar(ctx, _delta, tempo) {
     );
   }
 
+  // Fundo com parallax leve
+  ctx.save();
+  ctx.translate(-estado.cam.x * 0.28, -estado.cam.y * 0.22);
   desenharFundo(ctx, tempo);
+  ctx.restore();
+
+  // Mundo (desloca conforme você anda pelo campo)
+  ctx.save();
+  ctx.translate(-estado.cam.x, -estado.cam.y);
   desenharRespingos(ctx);
   desenharPessoas(ctx);
   desenharEfeitos(ctx);
+  ctx.restore();
+
   if (estado.rodando) {
+    desenharTiros(ctx);
     desenharArmaJogador(ctx);
     desenharMira(ctx);
   }
@@ -1311,9 +1374,9 @@ function desenhar(ctx, _delta, tempo) {
 
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'TIRO COM PESSOAS', [
-      'Paintball em primeira pessoa com pessoas e vilões!',
-      'Vilões mascarados atiram de volta — acerte-os primeiro!',
-      'Mire com mouse/dedo e clique/toque · Setas/WASD + Espaço',
+      'Você está dentro do campo de paintball!',
+      'WASD ou botões movem você · Mouse/dedo ou setas miram',
+      'Clique/toque ou Espaço atira · cuidado com os vilões!',
       'Clique/toque para começar',
     ]);
   } else if (estado.acabou) {
