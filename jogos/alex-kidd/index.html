@@ -561,7 +561,7 @@
     let targetVx = 0;
     if (keys.left) { targetVx = -260; player.facing = -1; }
     if (keys.right) { targetVx = 260; player.facing = 1; }
-    if (keys.down) targetVx = 0;
+    if (keys.down) targetVx *= 0.5;
     player.vx = targetVx;
 
     // Pulo (com coyote time e buffer)
@@ -1387,7 +1387,7 @@
       ctx.save();
       ctx.translate(sx, baseY);
       ctx.scale(1, 0.65);
-      drawSprite(skinSkatista ? SKATER : ALEX, 0, -sprH, scale, player.facing < 0);
+      drawSprite(spr, 0, -sprH, scale, player.facing < 0);
       ctx.restore();
       return;
     }
