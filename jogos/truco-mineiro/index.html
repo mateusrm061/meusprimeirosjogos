@@ -174,13 +174,22 @@
   }
 
   /* ---- trick / center ---- */
-  .trick { grid-area: trick; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-  .trick .cards {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
+  .trick {
+    grid-area: trick;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      ". norte ."
+      "oeste centro leste"
+      ". sul .";
+    align-items: center;
+    justify-items: center;
+    gap: 4px 10px;
+    min-width: 0;
+    min-height: 0;
   }
+  .trick .cards { display: contents; }
   .trick-slot {
     display: flex;
     flex-direction: column;
@@ -191,6 +200,10 @@
     border-radius: 10px;
     background: rgba(0,0,0,.14);
   }
+  .trick-slot.slot-norte { grid-area: norte; }
+  .trick-slot.slot-sul { grid-area: sul; }
+  .trick-slot.slot-oeste { grid-area: oeste; }
+  .trick-slot.slot-leste { grid-area: leste; }
   .trick-slot.team-us {
     border-color: rgba(124,252,0,.5);
     background: rgba(31,138,76,.22);
@@ -210,6 +223,9 @@
   .trick-slot.team-us .who { color: #d9ffd0; }
   .trick-slot.team-them .who { color: #ffd1cc; }
   .trick .msg {
+    grid-area: centro;
+    z-index: 1;
+    max-width: 100%;
     font-size: 15px;
     font-weight: 700;
     background: rgba(0,0,0,.3);
@@ -387,30 +403,24 @@
     .backs { gap: 2px; }
     .card.back { width: 22px; height: 32px; border-width: 2px; border-radius: 4px; }
 
-    .trick { gap: 6px; min-width: 0; }
-    .trick .msg { font-size: 11px; padding: 4px 10px; min-height: 0; line-height: 1.2; }
-    .trick .cards {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-content: center;
-      gap: 4px;
-      width: 100%;
-    }
+    .trick { gap: 4px 6px; min-width: 0; }
+    .trick .msg { font-size: 10px; padding: 3px 7px; min-height: 0; line-height: 1.15; }
     .trick-slot {
-      flex: 0 0 calc(50% - 2px);
-      padding: 3px 4px;
-      gap: 3px;
-      border-radius: 8px;
+      padding: 2px 3px;
+      gap: 2px;
+      border-radius: 7px;
       min-width: 0;
     }
     .trick-slot .who {
-      font-size: 10px;
-      padding: 2px 5px;
+      font-size: 9px;
+      padding: 1px 4px;
       white-space: normal;
       text-align: center;
-      line-height: 1.1;
+      line-height: 1.05;
+      max-width: 62px;
     }
+    .trick-slot.slot-norte .who,
+    .trick-slot.slot-sul .who { max-width: 90px; }
     .card.small {
       width: clamp(40px, 11vw, 46px);
       height: clamp(58px, 16vw, 68px);
@@ -544,21 +554,13 @@
     .backs { gap: 1px; }
     .card.back { width: 20px; height: 28px; border-width: 1px; border-radius: 3px; }
 
-    .trick { gap: 3px; min-width: 0; }
-    .trick .msg { font-size: 11px; padding: 3px 8px; min-height: 0; line-height: 1.15; }
-    .trick .cards { gap: 4px; flex-wrap: nowrap; }
-    .trick-slot { flex: 0 0 auto; padding: 2px 2px; gap: 2px; border-radius: 6px; }
-    .trick-slot .who {
-      font-size: 9px;
-      padding: 1px 3px;
-      white-space: normal;
-      text-align: center;
-      line-height: 1.05;
-      max-width: 48px;
-    }
+    .trick { gap: 1px 4px; min-width: 0; }
+    .trick .msg { display: none; }
+    .trick-slot { padding: 1px 2px; gap: 0; border-radius: 6px; }
+    .trick-slot .who { display: none; }
     .card.small {
-      width: clamp(34px, 9vh, 42px);
-      height: clamp(50px, 13.5vh, 62px);
+      width: clamp(26px, 7.5vh, 32px);
+      height: clamp(36px, 11vh, 48px);
       border-radius: 4px;
     }
     .card.small .corner { font-size: 10px; }
@@ -622,9 +624,7 @@
     }
   }
 
-  @media (max-height: 540px) and (orientation: landscape) and (max-width: 620px) {
-    .trick-slot .who { font-size: 8px; max-width: 40px; }
-  }
+
 </style>
 </head>
 <body>
@@ -724,6 +724,7 @@ const PLAYERS = [
   { id: 2, name: 'Maria', team: 0, human: false },
   { id: 3, name: 'Pedro', team: 1, human: false },
 ];
+const TRICK_POSITIONS = { 0: 'sul', 1: 'leste', 2: 'norte', 3: 'oeste' };
 const TEAMS = [
   { name: 'Nós'  },
   { name: 'Eles' },
@@ -1093,7 +1094,7 @@ function renderTrick() {
   for (const p of G.trickCards) {
     const player = PLAYERS[p.player];
     const slot = document.createElement('div');
-    slot.className = 'trick-slot ' + (player.team === 0 ? 'team-us' : 'team-them');
+    slot.className = 'trick-slot slot-' + TRICK_POSITIONS[p.player] + ' ' + (player.team === 0 ? 'team-us' : 'team-them');
     const c = cardEl(p.card, 'small');
     if (p.player === winner) c.classList.add('winner');
     const who = document.createElement('div');
