@@ -32,7 +32,7 @@ export const jogos = [
     id: 'tiro-com-pessoas',
     titulo: 'Tiro com Pessoas',
     descricao:
-      'Paintball em primeira pessoa com pessoas e vilões mascarados que atiram de volta. Sem sangue!',
+      'Paintball em primeira pessoa: ande pelo campo enfrentando pessoas e vilões mascarados que atiram de volta. Sem sangue!',
     pasta: 'tiro-com-pessoas',
   },
 ];

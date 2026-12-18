@@ -171,11 +171,11 @@ function iniciarJogo() {
   estado.cam.y = 0;
   estado.cam.passo = 0;
   estado.cam.andando = false;
-  for (let i = 0; i < 2; i += 1) spawnPessoa();
+  for (let i = 0; i < 3; i += 1) spawnPessoa(true);
   atualizarHUD();
 }
 
-function spawnPessoa() {
+function spawnPessoa(inicial = false) {
   if (estado.pessoas.length >= 9) return;
   const progresso = 1 - estado.tempo / DURACAO;
   const escala = realAleatorio(0.72, 0.98);
@@ -183,10 +183,12 @@ function spawnPessoa() {
   const daEsquerda = Math.random() < 0.5;
   const direcao = daEsquerda ? 1 : -1;
   const vilao = Math.random() < 0.42;
-  const velocidade = realAleatorio(44, 82) * (0.85 + progresso * 0.55) * (vilao ? 1.08 : 1);
+  const velocidade = realAleatorio(62, 110) * (0.85 + progresso * 0.5) * (vilao ? 1.08 : 1);
 
   estado.pessoas.push({
-    x: daEsquerda ? estado.cam.x - 80 : estado.cam.x + LARGURA + 80,
+    x: inicial
+      ? realAleatorio(120, LARGURA - 120)
+      : (daEsquerda ? estado.cam.x - 80 : estado.cam.x + LARGURA + 80),
     yBase,
     escala,
     dir: direcao,
@@ -217,8 +219,8 @@ const ESCALA_ARMA_JOGADOR = 2.4;
 
 function geometriaArmaJogador() {
   const cam = estado.cam;
-  const bobX = cam.andando ? Math.sin(cam.passo) * 9 : 0;
-  const bobY = cam.andando ? Math.abs(Math.cos(cam.passo)) * 8 : 0;
+  const bobX = cam.andando ? Math.sin(cam.passo) * 12 : 0;
+  const bobY = cam.andando ? Math.abs(Math.cos(cam.passo)) * 10 : 0;
   const subidaEntrada = estado.entradaT > 0 ? (estado.entradaT / 0.9) * 130 : 0;
   const baseX = LARGURA / 2 + bobX;
   const baseY = ALTURA - 26 + bobY + subidaEntrada;
@@ -610,17 +612,17 @@ function atualizar(dt) {
   const cam = estado.cam;
   let movX = 0;
   let movY = 0;
-  if (entrada.pressionada('KeyA') || comandos.esquerda) movX -= 1;
-  if (entrada.pressionada('KeyD') || comandos.direita) movX += 1;
-  if (entrada.pressionada('KeyW') || comandos.frente) movY -= 1;
-  if (entrada.pressionada('KeyS') || comandos.tras) movY += 1;
+  if (entrada.pressionada('KeyA') || entrada.pressionada('ArrowLeft') || comandos.esquerda) movX -= 1;
+  if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight') || comandos.direita) movX += 1;
+  if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp') || comandos.frente) movY -= 1;
+  if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown') || comandos.tras) movY += 1;
   if (movX !== 0 || movY !== 0) {
     const fator = Math.hypot(movX, movY);
     movX /= fator;
     movY /= fator;
-    cam.x = limitar(cam.x + movX * 270 * dt, -160, 160);
-    cam.y = limitar(cam.y + movY * 190 * dt, -42, 42);
-    cam.passo += dt * 10;
+    cam.x = limitar(cam.x + movX * 300 * dt, -170, 170);
+    cam.y = limitar(cam.y + movY * 210 * dt, -45, 45);
+    cam.passo += dt * 11;
     cam.andando = true;
   } else {
     cam.andando = false;
@@ -630,20 +632,6 @@ function atualizar(dt) {
   if (ponteiro.dentro || ponteiro.pressionado) {
     estado.mira.x = ponteiro.x;
     estado.mira.y = ponteiro.y;
-  }
-
-  const velocidadeMira = 460;
-  if (entrada.pressionada('ArrowLeft') || entrada.pressionada('KeyA')) {
-    estado.mira.x -= velocidadeMira * dt;
-  }
-  if (entrada.pressionada('ArrowRight') || entrada.pressionada('KeyD')) {
-    estado.mira.x += velocidadeMira * dt;
-  }
-  if (entrada.pressionada('ArrowUp') || entrada.pressionada('KeyW')) {
-    estado.mira.y -= velocidadeMira * dt;
-  }
-  if (entrada.pressionada('ArrowDown') || entrada.pressionada('KeyS')) {
-    estado.mira.y += velocidadeMira * dt;
   }
   estado.mira.x = limitar(estado.mira.x, 0, LARGURA);
   estado.mira.y = limitar(estado.mira.y, 0, ALTURA);
@@ -908,6 +896,7 @@ function desenharPessoa(ctx, p) {
 
   const correndo = p.atingido;
   const fase = p.idade * (correndo ? 15 : 9.5) + p.fase;
+  ctx.translate(0, -(correndo ? 0 : Math.abs(Math.sin(fase)) * 2.4));
 
   // Pernas com articulação nos joelhos
   for (const [lado, offset] of [[-1, 0], [1, Math.PI]]) {
@@ -1395,7 +1384,7 @@ function desenhar(ctx, _delta, tempo) {
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'TIRO COM PESSOAS', [
       'Você está dentro do campo de paintball!',
-      'WASD ou botões movem você · Mouse/dedo ou setas miram',
+      'WASD, setas ou botões movem você · Mouse/dedo miram',
       'Clique/toque ou Espaço atira · cuidado com os vilões!',
       'Clique/toque para começar',
     ]);
