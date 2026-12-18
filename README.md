@@ -29,7 +29,7 @@ compartilhando uma biblioteca genérica entre todos eles.
 
 O portal é publicado automaticamente pelo GitHub Pages a partir da branch `main`:
 
-<https://mateusrm061.github.io/meusprimeirosjoaogs/>
+<https://mateusrm061.github.io/meusprimeirosjogos/>
 
 ## Como rodar localmente
 
