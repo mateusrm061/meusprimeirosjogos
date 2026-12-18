@@ -68,6 +68,15 @@ function somErro() {
   tocar(200, 0.05, 'square', 0.035, -60);
 }
 
+function somTiroInimigo() {
+  tocar(360, 0.1, 'sawtooth', 0.05, -140);
+}
+
+function somImpactoInimigo() {
+  tocar(180, 0.2, 'square', 0.08, -80);
+  setTimeout(() => tocar(120, 0.25, 'sawtooth', 0.07, -40), 70);
+}
+
 function somFim() {
   [520, 440, 330, 220].forEach((f, i) => {
     setTimeout(() => tocar(f, 0.18, 'triangle', 0.08), i * 130);
@@ -89,6 +98,8 @@ const estado = {
   ondas: [],
   textos: [],
   tiros: [],
+  ataques: [],
+  tintaTela: [],
   cooldown: 0,
   spawnT: 0.4,
   tremor: 0,
@@ -123,6 +134,8 @@ function iniciarJogo() {
   estado.ondas = [];
   estado.textos = [];
   estado.tiros = [];
+  estado.ataques = [];
+  estado.tintaTela = [];
   estado.cooldown = 0.25;
   estado.spawnT = 0.35;
   estado.tremor = 0;
@@ -140,42 +153,34 @@ function spawnPessoa() {
   const yBase = 478 + (escala - 0.72) * 300;
   const daEsquerda = Math.random() < 0.5;
   const direcao = daEsquerda ? 1 : -1;
-  const velocidade = realAleatorio(44, 82) * (0.85 + progresso * 0.55);
+  const vilao = Math.random() < 0.42;
+  const velocidade = realAleatorio(44, 82) * (0.85 + progresso * 0.55) * (vilao ? 1.08 : 1);
 
   estado.pessoas.push({
-    x: daEsquerda ? -70 : LARGURA + 70,
+    x: daEsquerda ? -80 : LARGURA + 80,
     yBase,
     escala,
     dir: direcao,
     vx: direcao * velocidade,
     fase: realAleatorio(0, Math.PI * 2),
-    corCamisa: escolher(CORES_CAMISA),
-    corCalca: escolher(CORES_CALCA),
+    corCamisa: vilao
+      ? escolher(['#1f2937', '#111827', '#312e81', '#3f3f46', '#4c1d95'])
+      : escolher(CORES_CAMISA),
+    corCalca: vilao
+      ? escolher(['#09090b', '#1e1b4b', '#27272a', '#3f3f46'])
+      : escolher(CORES_CALCA),
     corPele: escolher(CORES_PELE),
-    corCabelo: escolher(CORES_CABELO),
+    corCabelo: vilao ? escolher(['#111827', '#1c1917']) : escolher(CORES_CABELO),
+    temCap: !vilao && Math.random() < 0.32,
+    corCap: escolher(['#111827', '#1d4ed8', '#065f46', '#7c3aed']),
+    vilao,
+    corMascara: escolher(['#111827', '#312e81', '#7f1d1d', '#0f766e']),
+    tempoTiro: realAleatorio(1.8, 3.4),
+    tiroRecuo: 0,
     corTinta: null,
     atingido: false,
     idade: 0,
-    pontos: Math.round(90 * escala),
-  });
-}
-
-function criarParticula(x, y, cor, forca = 1) {
-  const angulo = realAleatorio(0, Math.PI * 2);
-  const velocidade = realAleatorio(65, 290) * forca;
-  estado.particulas.push({
-    x,
-    y,
-    vx: Math.cos(angulo) * velocidade,
-    vy: Math.sin(angulo) * velocidade - 40,
-    grav: realAleatorio(320, 540),
-    vida: realAleatorio(0.45, 0.9),
-    idade: 0,
-    cor,
-    tamanho: realAleatorio(4, 9),
-    tipo: escolher(['quad', 'circ', 'estrela']),
-    rot: realAleatorio(0, Math.PI * 2),
-    giro: realAleatorio(-9, 9),
+    pontos: Math.round((vilao ? 150 : 90) * escala),
   });
 }
 
@@ -183,73 +188,124 @@ const ESCALA_ARMA_JOGADOR = 2.4;
 
 function geometriaArmaJogador() {
   const baseX = LARGURA / 2;
-  const baseY = ALTURA - 28;
+  const baseY = ALTURA - 26;
   const dx = estado.mira.x - baseX;
   const dy = estado.mira.y - baseY;
   let ang = Math.atan2(dy, dx);
-  const minAng = -Math.PI + 0.22;
-  const maxAng = -0.22;
+  const minAng = -Math.PI + 0.24;
+  const maxAng = -0.24;
   if (ang > maxAng || ang < minAng) {
     ang = dx < 0 ? minAng : maxAng;
   }
   const c = Math.cos(ang);
   const s = Math.sin(ang);
   const E = ESCALA_ARMA_JOGADOR;
+  const ponto = (lx, ly) => ({
+    x: baseX + c * lx * E - s * ly * E,
+    y: baseY + s * lx * E + c * ly * E,
+  });
+  const grip = ponto(8, 15);
+  const fore = ponto(29, 7);
+  const muzzle = ponto(48, 0);
   return {
     baseX,
     baseY,
     ang,
-    gripX: baseX + c * 8 * E - s * 14 * E,
-    gripY: baseY + s * 8 * E + c * 14 * E,
-    muzzleX: baseX + c * 48 * E,
-    muzzleY: baseY + s * 48 * E,
+    grip,
+    fore,
+    muzzle,
+    muzzleX: muzzle.x,
+    muzzleY: muzzle.y,
   };
 }
 
 function desenharMarcadorPaintball(ctx, corDestaque, escala = 1) {
   ctx.save();
   ctx.scale(escala, escala);
-  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
   ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.6;
 
-  // Cilindro de ar
-  ctx.fillStyle = '#64748b';
+  // Cilindro de ar comprimido
+  ctx.fillStyle = '#475569';
   ctx.beginPath();
-  ctx.ellipse(-16, 0, 10, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(-17, 2, 11, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(-19, 0, 6, 2, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Corpo / culatra
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(-7, -7);
+  ctx.lineTo(27, -7);
+  ctx.lineTo(30, -4);
+  ctx.lineTo(30, 5);
+  ctx.lineTo(25, 8);
+  ctx.lineTo(-7, 8);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Corpo
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(-4, -7, 32, 14);
-  ctx.strokeRect(-4, -7, 32, 14);
+  // Painel colorido
   ctx.fillStyle = corDestaque;
-  ctx.fillRect(3, -4, 15, 8);
+  ctx.beginPath();
+  ctx.moveTo(1, -5);
+  ctx.lineTo(19, -5);
+  ctx.lineTo(19, 5);
+  ctx.lineTo(1, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Trilho e mira
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(8, -10, 24, 3);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(26, -13, 4, 4);
 
   // Cano
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(28, -3, 17, 6);
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillRect(42, -4, 6, 8);
+  ctx.fillRect(30, -3.5, 18, 7);
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(31, -1.2, 14, 2.4);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(44, -4.5, 5, 9);
 
-  // Reservatório de tinta
-  ctx.fillStyle = corDestaque;
+  // Hopper com bolinhas de tinta
+  ctx.fillStyle = 'rgba(226,232,240,0.75)';
   ctx.beginPath();
-  ctx.ellipse(8, -12, 10, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(10, -16, 11, 8.5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  const coresBolinhas = ['#facc15', '#38bdf8', '#f472b6', '#a3e635'];
+  for (let i = 0; i < 4; i += 1) {
+    ctx.fillStyle = coresBolinhas[i];
+    ctx.beginPath();
+    ctx.arc(3 + i * 4.6, -16 + (i % 2) * 2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = corDestaque;
   ctx.beginPath();
-  ctx.ellipse(5, -14, 3.5, 2, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(10, -23, 5, 3, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  // Gatilho / cabo
-  ctx.fillStyle = '#1f2937';
+  // Gatilho e cabo
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(4, 7);
-  ctx.lineTo(13, 7);
-  ctx.lineTo(10, 21);
-  ctx.lineTo(1, 21);
+  ctx.moveTo(14, 8);
+  ctx.quadraticCurveTo(18, 16, 23, 8);
+  ctx.stroke();
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.moveTo(4, 8);
+  ctx.lineTo(13, 8);
+  ctx.lineTo(10, 22);
+  ctx.lineTo(1, 22);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -259,56 +315,79 @@ function desenharMarcadorPaintball(ctx, corDestaque, escala = 1) {
 function desenharArmaJogador(ctx) {
   const geo = geometriaArmaJogador();
   const recuo = estado.recuo;
-  const origemX = LARGURA / 2 + 130;
-  const origemY = ALTURA + 45;
-  const dirX = geo.gripX - origemX;
-  const dirY = geo.gripY - origemY;
+
+  const ombroEsq = { x: LARGURA / 2 - 155, y: ALTURA + 65 };
+  const cotovEsq = {
+    x: ombroEsq.x + (geo.fore.x - ombroEsq.x) * 0.52,
+    y: ombroEsq.y + (geo.fore.y - ombroEsq.y) * 0.52 + 24,
+  };
+  const ombroDir = { x: LARGURA / 2 + 145, y: ALTURA + 65 };
+  const cotovDir = {
+    x: ombroDir.x + (geo.grip.x - ombroDir.x) * 0.52,
+    y: ombroDir.y + (geo.grip.y - ombroDir.y) * 0.52 + 24,
+  };
 
   ctx.save();
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
-  // Manga
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 38;
+  // Braço de apoio (esquerdo)
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 42;
   ctx.beginPath();
-  ctx.moveTo(origemX, origemY);
-  ctx.lineTo(origemX + dirX * 0.38, origemY + dirY * 0.38);
+  ctx.moveTo(ombroEsq.x, ombroEsq.y);
+  ctx.lineTo(cotovEsq.x, cotovEsq.y);
   ctx.stroke();
-
-  // Braço
-  ctx.strokeStyle = '#f2c6a0';
-  ctx.lineWidth = 24;
+  ctx.strokeStyle = '#d99a6c';
+  ctx.lineWidth = 25;
   ctx.beginPath();
-  ctx.moveTo(origemX + dirX * 0.28, origemY + dirY * 0.28);
-  ctx.lineTo(geo.gripX, geo.gripY);
+  ctx.moveTo(cotovEsq.x, cotovEsq.y);
+  ctx.lineTo(geo.fore.x, geo.fore.y);
   ctx.stroke();
-
-  // Mão
-  ctx.fillStyle = '#f2c6a0';
+  ctx.fillStyle = '#111827';
   ctx.beginPath();
-  ctx.arc(geo.gripX, geo.gripY, 15, 0, Math.PI * 2);
+  ctx.arc(geo.fore.x, geo.fore.y, 16, 0, Math.PI * 2);
   ctx.fill();
 
-  // Arma
+  // Braço do gatilho (direito)
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 44;
+  ctx.beginPath();
+  ctx.moveTo(ombroDir.x, ombroDir.y);
+  ctx.lineTo(cotovDir.x, cotovDir.y);
+  ctx.stroke();
+  ctx.strokeStyle = '#f2c6a0';
+  ctx.lineWidth = 26;
+  ctx.beginPath();
+  ctx.moveTo(cotovDir.x, cotovDir.y);
+  ctx.lineTo(geo.grip.x, geo.grip.y);
+  ctx.stroke();
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(geo.grip.x, geo.grip.y, 17, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Marcador
   ctx.translate(
-    geo.baseX - Math.cos(geo.ang) * recuo * 8,
-    geo.baseY - Math.sin(geo.ang) * recuo * 8,
+    geo.baseX - Math.cos(geo.ang) * recuo * 9,
+    geo.baseY - Math.sin(geo.ang) * recuo * 9,
   );
   ctx.rotate(geo.ang);
   desenharMarcadorPaintball(ctx, '#fb923c', ESCALA_ARMA_JOGADOR);
 
   if (recuo > 0) {
+    ctx.save();
     ctx.globalAlpha = recuo;
-    ctx.fillStyle = '#facc15';
+    const bocaX = 50 * ESCALA_ARMA_JOGADOR + recuo * 12;
+    const brilho = ctx.createRadialGradient(bocaX, 0, 2, bocaX, 0, 26 + recuo * 18);
+    brilho.addColorStop(0, '#fff7cc');
+    brilho.addColorStop(0.35, 'rgba(250,204,21,0.85)');
+    brilho.addColorStop(1, 'rgba(250,204,21,0)');
+    ctx.fillStyle = brilho;
     ctx.beginPath();
-    ctx.arc(
-      50 * ESCALA_ARMA_JOGADOR + recuo * 12,
-      0,
-      8 + recuo * 14,
-      0,
-      Math.PI * 2,
-    );
+    ctx.arc(bocaX, 0, 26 + recuo * 18, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -380,7 +459,7 @@ function atirar() {
     estado.textos.push({
       x: alvo.x,
       y: alvo.yBase - 130 * alvo.escala,
-      texto: `+${ganho}`,
+      texto: `${alvo.vilao ? 'VILÃO ' : ''}+${ganho}`,
       cor: alvo.corTinta,
       idade: 0,
       vida: 0.8,
@@ -449,6 +528,38 @@ function atualizarEfeitos(dt) {
     tiro.idade += dt;
     if (tiro.idade >= tiro.vida) estado.tiros.splice(i, 1);
   }
+
+  for (let i = estado.ataques.length - 1; i >= 0; i -= 1) {
+    const ataque = estado.ataques[i];
+    if (ataque.pessoa.atingido) {
+      estado.ataques.splice(i, 1);
+      continue;
+    }
+    ataque.idade += dt;
+    if (ataque.idade >= ataque.vida) {
+      if (estado.rodando) {
+        estado.tintaTela.push({
+          x: ataque.x2,
+          y: ataque.y2,
+          cor: ataque.cor,
+          raio: realAleatorio(42, 64),
+          idade: 0,
+          vida: 1.05,
+        });
+        estado.tempo = Math.max(0, estado.tempo - 3);
+        estado.combo = 0;
+        estado.tremor = 1;
+        somImpactoInimigo();
+      }
+      estado.ataques.splice(i, 1);
+    }
+  }
+
+  for (let i = estado.tintaTela.length - 1; i >= 0; i -= 1) {
+    const tinta = estado.tintaTela[i];
+    tinta.idade += dt;
+    if (tinta.idade >= tinta.vida) estado.tintaTela.splice(i, 1);
+  }
 }
 
 function atualizar(dt) {
@@ -498,7 +609,28 @@ function atualizar(dt) {
     const pessoa = estado.pessoas[i];
     pessoa.idade += dt;
     pessoa.x += pessoa.vx * dt;
-    if (pessoa.x < -110 || pessoa.x > LARGURA + 110) {
+    if (pessoa.tiroRecuo > 0) pessoa.tiroRecuo = Math.max(0, pessoa.tiroRecuo - dt * 4);
+
+    if (pessoa.vilao && !pessoa.atingido && pessoa.x > 80 && pessoa.x < LARGURA - 80) {
+      pessoa.tempoTiro -= dt;
+      if (pessoa.tempoTiro <= 0) {
+        pessoa.tempoTiro = realAleatorio(2.4, 4.2);
+        pessoa.tiroRecuo = 1;
+        estado.ataques.push({
+          pessoa,
+          x1: pessoa.x + pessoa.dir * 56 * pessoa.escala,
+          y1: pessoa.yBase - 88 * pessoa.escala,
+          x2: LARGURA / 2 + realAleatorio(-190, 190),
+          y2: ALTURA * 0.58 + realAleatorio(-80, 80),
+          cor: escolher(CORES_TINTA),
+          idade: 0,
+          vida: 0.75,
+        });
+        somTiroInimigo();
+      }
+    }
+
+    if (pessoa.x < -120 || pessoa.x > LARGURA + 120) {
       estado.pessoas.splice(i, 1);
     }
   }
@@ -514,58 +646,145 @@ function atualizar(dt) {
 }
 
 function desenharFundo(ctx, tempo) {
-  const ceu = ctx.createLinearGradient(0, 0, 0, 430);
-  ceu.addColorStop(0, '#38bdf8');
+  // Céu
+  const ceu = ctx.createLinearGradient(0, 0, 0, 440);
+  ceu.addColorStop(0, '#2563eb');
+  ceu.addColorStop(0.55, '#7dd3fc');
   ceu.addColorStop(1, '#e0f2fe');
   ctx.fillStyle = ceu;
-  ctx.fillRect(0, 0, LARGURA, 430);
+  ctx.fillRect(0, 0, LARGURA, 440);
 
-  // Sol
-  ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+  // Sol com brilho
+  const solX = 790;
+  const solY = 105;
+  const brilho = ctx.createRadialGradient(solX, solY, 10, solX, solY, 160);
+  brilho.addColorStop(0, 'rgba(255,247,200,0.95)');
+  brilho.addColorStop(0.28, 'rgba(253,224,71,0.52)');
+  brilho.addColorStop(1, 'rgba(253,224,71,0)');
+  ctx.fillStyle = brilho;
   ctx.beginPath();
-  ctx.arc(820, 105, 76, 0, Math.PI * 2);
+  ctx.arc(solX, solY, 160, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#fde047';
+  ctx.fillStyle = '#fef9c3';
   ctx.beginPath();
-  ctx.arc(820, 105, 46, 0, Math.PI * 2);
+  ctx.arc(solX, solY, 38, 0, Math.PI * 2);
   ctx.fill();
 
-  // Nuvens
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (let i = 0; i < 5; i += 1) {
-    const cx = ((i * 230 - tempo * 8) % (LARGURA + 260)) - 130;
-    const cy = 76 + (i % 3) * 48;
+  // Nuvens em camadas
+  for (let i = 0; i < 7; i += 1) {
+    const cx = ((i * 190 - tempo * (6 + (i % 3) * 2)) % (LARGURA + 300)) - 150;
+    const cy = 58 + (i % 4) * 38;
+    const alpha = 0.32 + (i % 3) * 0.12;
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
     ctx.beginPath();
-    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-    ctx.arc(cx + 28, cy - 10, 30, 0, Math.PI * 2);
-    ctx.arc(cx + 58, cy, 24, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, 42, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + 30, cy - 10, 34, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx - 28, cy + 2, 28, 13, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Morros ao fundo
-  ctx.fillStyle = '#86efac';
+  // Montanhas distantes
+  ctx.fillStyle = 'rgba(100,116,139,0.28)';
   ctx.beginPath();
   ctx.moveTo(0, 430);
-  ctx.quadraticCurveTo(180, 320, 360, 430);
-  ctx.quadraticCurveTo(590, 310, 780, 430);
-  ctx.quadraticCurveTo(890, 360, 960, 430);
+  ctx.lineTo(120, 300);
+  ctx.lineTo(240, 390);
+  ctx.lineTo(390, 260);
+  ctx.lineTo(540, 390);
+  ctx.lineTo(700, 290);
+  ctx.lineTo(850, 390);
+  ctx.lineTo(960, 330);
+  ctx.lineTo(960, 430);
   ctx.closePath();
   ctx.fill();
 
-  // Gramado
-  const grama = ctx.createLinearGradient(0, 420, 0, ALTURA);
-  grama.addColorStop(0, '#4ade80');
-  grama.addColorStop(1, '#15803d');
-  ctx.fillStyle = grama;
+  // Morros verdes
+  ctx.fillStyle = '#4ade80';
+  ctx.beginPath();
+  ctx.moveTo(0, 430);
+  ctx.quadraticCurveTo(180, 330, 360, 430);
+  ctx.quadraticCurveTo(590, 320, 780, 430);
+  ctx.quadraticCurveTo(890, 365, 960, 430);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(22,101,52,0.22)';
+  ctx.beginPath();
+  ctx.moveTo(0, 430);
+  ctx.quadraticCurveTo(240, 350, 480, 430);
+  ctx.quadraticCurveTo(720, 345, 960, 430);
+  ctx.lineTo(960, 430);
+  ctx.closePath();
+  ctx.fill();
+
+  // Árvores no horizonte
+  for (let i = 0; i < 14; i += 1) {
+    const tx = (i * 79 + 35) % LARGURA;
+    const th = 26 + (i % 4) * 7;
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(tx - 3, 432 - th * 0.45, 6, th * 0.45);
+    ctx.fillStyle = i % 2 ? '#15803d' : '#166534';
+    ctx.beginPath();
+    ctx.moveTo(tx, 432 - th);
+    ctx.lineTo(tx - 16, 432 - th * 0.35);
+    ctx.lineTo(tx + 16, 432 - th * 0.35);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Campo de paintball com faixas em perspectiva
+  const campo = ctx.createLinearGradient(0, 420, 0, ALTURA);
+  campo.addColorStop(0, '#4ade80');
+  campo.addColorStop(1, '#15803d');
+  ctx.fillStyle = campo;
   ctx.fillRect(0, 420, LARGURA, ALTURA - 420);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = 3;
-  for (let x = -80; x < LARGURA + 100; x += 120) {
+  ctx.save();
+  ctx.globalAlpha = 0.13;
+  for (let i = -8; i <= 8; i += 1) {
+    ctx.fillStyle = i % 2 ? '#052e16' : '#bbf7d0';
+    const xTop = LARGURA / 2 + i * 70;
+    const xBottom = LARGURA / 2 + i * 190;
     ctx.beginPath();
-    ctx.moveTo(x, 430);
-    ctx.lineTo(x + 60, ALTURA);
-    ctx.stroke();
+    ctx.moveTo(xTop - 18, 420);
+    ctx.lineTo(xTop + 18, 420);
+    ctx.lineTo(xBottom + 60, ALTURA);
+    ctx.lineTo(xBottom - 60, ALTURA);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 420);
+  ctx.lineTo(LARGURA, 420);
+  ctx.stroke();
+
+  // Bunkers de paintball ao fundo
+  const bunkers = [
+    { x: 150, y: 438, r: 42, cor: '#f97316' },
+    { x: 420, y: 432, r: 34, cor: '#38bdf8' },
+    { x: 700, y: 440, r: 46, cor: '#a3e635' },
+    { x: 880, y: 434, r: 30, cor: '#c084fc' },
+  ];
+  for (const b of bunkers) {
+    ctx.fillStyle = 'rgba(15,23,42,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + 4, b.r, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.cor;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y, b.r, b.r * 0.55, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(b.x - b.r * 0.25, b.y - b.r * 0.22, b.r * 0.35, b.r * 0.15, -0.3, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -594,193 +813,259 @@ function desenharRespingos(ctx) {
   }
 }
 
+function desenharFormaArredondada(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function desenharBracoPerfil(ctx, ombroX, ombroY, cotoveloX, cotoveloY, maoX, maoY, corPele, corCamisa) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = corCamisa;
+  ctx.lineWidth = 13;
+  ctx.beginPath();
+  ctx.moveTo(ombroX, ombroY);
+  ctx.lineTo(cotoveloX, cotoveloY);
+  ctx.stroke();
+
+  ctx.strokeStyle = corPele;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(cotoveloX, cotoveloY);
+  ctx.lineTo(maoX, maoY);
+  ctx.stroke();
+}
+
 function desenharPessoa(ctx, p) {
   const s = p.escala;
   ctx.save();
   ctx.translate(p.x, p.yBase);
-  ctx.scale(s, s);
+  ctx.scale(p.dir * s, s);
 
-  // Sombra
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  // Sombra no chão
+  ctx.fillStyle = 'rgba(15,23,42,0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 28, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 30, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const passo = Math.sin(p.idade * (p.atingido ? 15 : 10) + p.fase);
+  const correndo = p.atingido;
+  const fase = p.idade * (correndo ? 15 : 9.5) + p.fase;
 
-  // Pernas
-  ctx.strokeStyle = p.corCalca;
-  ctx.lineWidth = 13;
-  ctx.lineCap = 'round';
-  const peEsquerdoX = -9 + passo * 8;
-  const peDireitoX = 9 - passo * 8;
-  ctx.beginPath();
-  ctx.moveTo(-9, -44);
-  ctx.lineTo(peEsquerdoX, -6);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(9, -44);
-  ctx.lineTo(peDireitoX, -6);
-  ctx.stroke();
+  // Pernas com articulação nos joelhos
+  for (const [lado, offset] of [[-1, 0], [1, Math.PI]]) {
+    const swing = Math.sin(fase + offset);
+    const lift = Math.max(0, Math.cos(fase + offset)) * (correndo ? 11 : 6);
+    const quadrilX = -2;
+    const quadrilY = -58;
+    const peX = quadrilX + swing * (correndo ? 20 : 14) + 2;
+    const peY = -3 - lift;
+    const joelhoX = (quadrilX + peX) / 2 + (swing > 0 ? 6 : -2);
+    const joelhoY = (quadrilY + peY) / 2 - 2;
 
-  // Sapatos
-  ctx.fillStyle = '#1f2937';
-  ctx.beginPath();
-  ctx.ellipse(peEsquerdoX, -3, 10, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(peDireitoX, -3, 10, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+    ctx.strokeStyle = p.corCalca;
+    ctx.lineWidth = lado === -1 ? 13 : 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(quadrilX, quadrilY);
+    ctx.lineTo(joelhoX, joelhoY);
+    ctx.lineTo(peX, peY);
+    ctx.stroke();
 
-  // Corpo / camiseta
+    ctx.fillStyle = lado === -1 ? '#111827' : '#1f2937';
+    ctx.beginPath();
+    ctx.ellipse(peX + 5, peY + 1, 11, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(peX + 7, peY - 1, 5, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Tronco / camiseta
   ctx.fillStyle = p.corCamisa;
-  ctx.beginPath();
-  ctx.ellipse(0, -68, 24, 32, 0, 0, Math.PI * 2);
+  desenharFormaArredondada(ctx, -15, -110, 31, 56, 13);
   ctx.fill();
+  ctx.fillStyle = 'rgba(15,23,42,0.18)';
+  desenharFormaArredondada(ctx, -15, -110, 12, 56, 10);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(-9, -96, 19, 4);
 
-  // Marca de tinta quando atingido
+  // Tinta no corpo quando atingido
   if (p.atingido && p.corTinta) {
     ctx.fillStyle = p.corTinta;
     ctx.beginPath();
-    ctx.ellipse(-5, -72, 11, 9, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(-1, -86, 11, 9, 0.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(9, -62, 5, 0, Math.PI * 2);
+    ctx.arc(8, -74, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(-12, -58, 3.5, 0, Math.PI * 2);
+    ctx.arc(-8, -113, 4, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Braços e arma de paintball
+  // Braços e arma
   if (p.atingido) {
-    for (const lado of [-1, 1]) {
-      const ombroX = lado * 20;
-      const ombroY = -88;
-      const maoX = lado * 31;
-      const maoY = -130 + Math.sin(p.idade * 15 + lado) * 4;
+    desenharBracoPerfil(ctx, -4, -100, -12, -120, -8, -138, p.corPele, p.corCamisa);
+    desenharBracoPerfil(ctx, 8, -100, 18, -122, 12, -142, p.corPele, p.corCamisa);
+    ctx.fillStyle = p.corPele;
+    ctx.beginPath();
+    ctx.arc(-8, -138, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(12, -142, 6, 0, Math.PI * 2);
+    ctx.fill();
 
-      ctx.strokeStyle = p.corPele;
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(ombroX, ombroY);
-      ctx.lineTo(maoX, maoY);
-      ctx.stroke();
-
-      ctx.strokeStyle = p.corCamisa;
-      ctx.lineWidth = 13;
-      ctx.beginPath();
-      ctx.moveTo(ombroX, ombroY);
-      ctx.lineTo(
-        ombroX + (maoX - ombroX) * 0.35,
-        ombroY + (maoY - ombroY) * 0.35,
-      );
-      ctx.stroke();
-
-      ctx.fillStyle = p.corPele;
-      ctx.beginPath();
-      ctx.arc(maoX, maoY, 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
     // Arma derrubada no chão
     ctx.save();
-    ctx.translate(-p.dir * 38, -2);
-    ctx.rotate(p.dir * 0.18);
-    desenharMarcadorPaintball(ctx, p.corCamisa, 0.65);
-    ctx.restore();
-  } else {
-    const bracos = [
-      {
-        ombroX: p.dir * 20,
-        ombroY: -88,
-        maoX: p.dir * 34,
-        maoY: -82,
-      },
-      {
-        ombroX: -p.dir * 20,
-        ombroY: -88,
-        maoX: p.dir * 7,
-        maoY: -70,
-      },
-    ];
-
-    for (const braco of bracos) {
-      ctx.strokeStyle = p.corPele;
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(braco.ombroX, braco.ombroY);
-      ctx.lineTo(braco.maoX, braco.maoY);
-      ctx.stroke();
-
-      ctx.strokeStyle = p.corCamisa;
-      ctx.lineWidth = 13;
-      ctx.beginPath();
-      ctx.moveTo(braco.ombroX, braco.ombroY);
-      ctx.lineTo(
-        braco.ombroX + (braco.maoX - braco.ombroX) * 0.35,
-        braco.ombroY + (braco.maoY - braco.ombroY) * 0.35,
-      );
-      ctx.stroke();
-    }
-
-    // Arma na mão
-    ctx.save();
-    ctx.translate(p.dir * 10, -80);
-    if (p.dir < 0) ctx.scale(-1, 1);
+    ctx.translate(-24, -2);
+    ctx.rotate(0.12);
     desenharMarcadorPaintball(ctx, p.corCamisa, 0.72);
     ctx.restore();
+  } else {
+    const maoGripX = 28;
+    const maoGripY = -77;
+    const maoForeX = 45;
+    const maoForeY = -83;
 
-    // Mãos segurando a arma
+    desenharBracoPerfil(ctx, -4, -101, 9, -84, maoGripX, maoGripY, p.corPele, p.corCamisa);
+    desenharBracoPerfil(ctx, 6, -100, 25, -98, maoForeX, maoForeY, p.corPele, p.corCamisa);
+
+    ctx.save();
+    ctx.translate(22, -88);
+    desenharMarcadorPaintball(ctx, p.corCamisa, 0.78);
+    ctx.restore();
+
     ctx.fillStyle = p.corPele;
-    for (const braco of bracos) {
+    ctx.beginPath();
+    ctx.arc(maoGripX, maoGripY, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(maoForeX, maoForeY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (p.tiroRecuo > 0) {
+      ctx.save();
+      ctx.globalAlpha = p.tiroRecuo;
+      ctx.fillStyle = '#fde047';
       ctx.beginPath();
-      ctx.arc(braco.maoX, braco.maoY, 6, 0, Math.PI * 2);
+      ctx.arc(60, -88, 8 + p.tiroRecuo * 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
   }
 
-  // Cabeça
+  // Pescoço
+  ctx.fillStyle = p.corPele;
+  ctx.fillRect(-4, -116, 13, 11);
+
+  // Cabeça em perfil
+  const hx = 2;
+  const hy = -127;
   ctx.fillStyle = p.corPele;
   ctx.beginPath();
-  ctx.arc(0, -115, 20, 0, Math.PI * 2);
+  ctx.arc(hx, hy, 18, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cabelo
-  ctx.fillStyle = p.corCabelo;
+  // Nariz e orelha
   ctx.beginPath();
-  ctx.arc(0, -117, 20.5, Math.PI * 1.04, Math.PI * 1.96);
+  ctx.ellipse(hx + 17, hy + 3, 5, 4.3, 0.25, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(-13, -115, 6, 11, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(hx - 8, hy + 2, 4.2, 6, 0, 0, Math.PI * 2);
   ctx.fill();
-
-  // Olhos
-  ctx.fillStyle = '#1f2937';
+  ctx.strokeStyle = 'rgba(120,53,15,0.35)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(-7, -114, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(7, -114, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Boca
-  ctx.strokeStyle = '#7c2d12';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  if (p.atingido) {
-    ctx.arc(0, -104, 4, 0, Math.PI * 2);
-  } else {
-    ctx.arc(0, -107, 5, 0.15 * Math.PI, 0.85 * Math.PI);
-  }
+  ctx.arc(hx - 8, hy + 2, 2.5, -1, 1.8);
   ctx.stroke();
+
+  // Cabelo ou boné
+  if (p.temCap) {
+    ctx.fillStyle = p.corCap;
+    ctx.beginPath();
+    ctx.arc(hx, hy - 3, 18.5, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(hx + 4, hy - 6, 21, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(hx + 2, hy - 11, 8, 3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = p.corCabelo;
+    ctx.beginPath();
+    ctx.arc(hx, hy - 3, 18.5, Math.PI * 1.04, Math.PI * 1.96);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(hx - 10, hy - 1, 10, 13, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rosto: vilão mascarado ou pessoa normal
+  if (p.vilao) {
+    ctx.fillStyle = p.corMascara;
+    ctx.beginPath();
+    ctx.moveTo(hx - 13, hy + 4);
+    ctx.quadraticCurveTo(hx + 2, hy + 18, hx + 17, hy + 4);
+    ctx.lineTo(hx + 15, hy - 1);
+    ctx.quadraticCurveTo(hx + 2, hy + 7, hx - 11, hy - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(hx + 8, hy - 4, 7, 4, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(hx + 6, hy - 6, 3, 1.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(hx + 2, hy - 10);
+    ctx.lineTo(hx + 14, hy - 7);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(hx + 8, hy - 3, 4.2, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(hx + 9.5, hy - 3, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = p.corCabelo;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(hx + 3, hy - 9);
+    ctx.lineTo(hx + 13, hy - 7.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 2;
+    if (p.atingido) {
+      ctx.beginPath();
+      ctx.arc(hx + 9, hy + 9, 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(hx + 8, hy + 7, 4, 0.1 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+    }
+  }
 
   // Tinta no rosto quando atingido
   if (p.atingido && p.corTinta) {
     ctx.fillStyle = p.corTinta;
     ctx.beginPath();
-    ctx.arc(11, -119, 4.5, 0, Math.PI * 2);
+    ctx.arc(hx + 10, hy - 12, 4.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -793,17 +1078,58 @@ function desenharPessoas(ctx) {
 }
 
 function desenharEfeitos(ctx) {
-  for (const tiro of estado.tiros) {
-    const progresso = tiro.idade / tiro.vida;
+  for (const ataque of estado.ataques) {
+    const progresso = Math.min(1, ataque.idade / ataque.vida);
+    const x = ataque.x1 + (ataque.x2 - ataque.x1) * progresso;
+    const y = ataque.y1 + (ataque.y2 - ataque.y1) * progresso;
+    const raio = 4 + progresso * 10;
+
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - progresso);
+    ctx.strokeStyle = ataque.cor;
+    ctx.globalAlpha = 0.28 * (1 - progresso * 0.5);
+    ctx.lineWidth = 2 + progresso * 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ataque.x1, ataque.y1);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = ataque.cor;
+    ctx.beginPath();
+    ctx.arc(x, y, raio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath();
+    ctx.arc(x - raio * 0.3, y - raio * 0.3, raio * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const tiro of estado.tiros) {
+    const progresso = Math.min(1, tiro.idade / tiro.vida);
+    const x = tiro.x1 + (tiro.x2 - tiro.x1) * progresso;
+    const y = tiro.y1 + (tiro.y2 - tiro.y1) * progresso;
+
+    ctx.save();
+    ctx.globalAlpha = 0.35 * (1 - progresso);
     ctx.strokeStyle = tiro.cor;
-    ctx.lineWidth = 4 * (1 - progresso) + 1.5;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(tiro.x1, tiro.y1);
-    ctx.lineTo(tiro.x2, tiro.y2);
+    ctx.lineTo(x, y);
     ctx.stroke();
+
+    ctx.globalAlpha = 1 - progresso * 0.25;
+    ctx.fillStyle = tiro.cor;
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5 + progresso * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(x - 1.5, y - 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -902,6 +1228,37 @@ function desenharMira(ctx) {
   ctx.restore();
 }
 
+function desenharTintaTela(ctx) {
+  for (const tinta of estado.tintaTela) {
+    const progresso = tinta.idade / tinta.vida;
+    const alfa = Math.max(0, (1 - progresso) * 0.7);
+    const raio = tinta.raio * (0.85 + progresso * 0.35);
+
+    ctx.save();
+    ctx.globalAlpha = alfa;
+    ctx.fillStyle = tinta.cor;
+    ctx.beginPath();
+    ctx.arc(tinta.x, tinta.y, raio, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 7; i += 1) {
+      const ang = (Math.PI * 2 * i) / 7 + tinta.x * 0.01;
+      const dist = raio * (1.15 + (i % 3) * 0.25);
+      const r = raio * (0.12 + (i % 2) * 0.08);
+      ctx.beginPath();
+      ctx.arc(
+        tinta.x + Math.cos(ang) * dist,
+        tinta.y + Math.sin(ang) * dist,
+        r,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function desenharOverlay(ctx, titulo, linhas) {
   ctx.fillStyle = 'rgba(4, 10, 26, 0.84)';
   ctx.fillRect(0, 0, LARGURA, ALTURA);
@@ -937,11 +1294,26 @@ function desenhar(ctx, _delta, tempo) {
   }
   ctx.restore();
 
+  const vinheta = ctx.createRadialGradient(
+    LARGURA / 2,
+    ALTURA / 2,
+    ALTURA * 0.35,
+    LARGURA / 2,
+    ALTURA / 2,
+    ALTURA * 0.85,
+  );
+  vinheta.addColorStop(0, 'rgba(0,0,0,0)');
+  vinheta.addColorStop(1, 'rgba(2,6,23,0.35)');
+  ctx.fillStyle = vinheta;
+  ctx.fillRect(0, 0, LARGURA, ALTURA);
+
+  desenharTintaTela(ctx);
+
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'TIRO COM PESSOAS', [
-      'Paintball em primeira pessoa: marque os personagens com tinta!',
-      'Mire com o mouse ou dedo e clique/toque para atirar',
-      'Setas/WASD movem a mira · Espaço atira',
+      'Paintball em primeira pessoa com pessoas e vilões!',
+      'Vilões mascarados atiram de volta — acerte-os primeiro!',
+      'Mire com mouse/dedo e clique/toque · Setas/WASD + Espaço',
       'Clique/toque para começar',
     ]);
   } else if (estado.acabou) {
