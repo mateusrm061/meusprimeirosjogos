@@ -267,6 +267,7 @@
       x: 84 * TILE, y: 9 * TILE - 92, w: 72, h: 92,
       vx: 0, vy: 0, dir: -1, onGround: false,
       hp: 6, maxHp: 6, flash: 0, t: 0,
+      awake: false,
       charging: false, chargeT: 1.5, chargeTime: 0,
     };
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
@@ -557,29 +558,43 @@
       boss.flash = Math.max(0, boss.flash - dt);
       const toward = (player.x + player.w / 2) < (boss.x + boss.w / 2) ? -1 : 1;
       boss.dir = toward;
-      // Investidas periódicas
-      boss.chargeT -= dt;
-      if (boss.chargeT <= 0) {
-        boss.charging = true;
-        boss.chargeT = 2.2 + Math.random() * 1.5;
-        boss.chargeTime = 0.7;
+
+      if (boss.awake) {
+        // Investidas periódicas
+        boss.chargeT -= dt;
+        if (boss.chargeT <= 0) {
+          boss.charging = true;
+          boss.chargeT = 2.2 + Math.random() * 1.5;
+          boss.chargeTime = 0.7;
+        }
+        let speed = 60;
+        if (boss.charging) {
+          speed = 320;
+          boss.chargeTime -= dt;
+          if (boss.chargeTime <= 0) boss.charging = false;
+        }
+        boss.vx = toward * speed;
+        // Levanta areia enquanto se move
+        if (Math.random() < 0.5) {
+          particles.push({
+            x: boss.x + boss.w / 2 - toward * 34, y: boss.y + boss.h - 6,
+            vx: -toward * (50 + Math.random() * 70), vy: -50 - Math.random() * 70,
+            life: 0.45, color: '#e8c97f',
+          });
+        }
+      } else {
+        // Fica parado até ser atacado pela primeira vez
+        boss.vx = 0;
+        boss.charging = false;
       }
-      let speed = 60;
-      if (boss.charging) {
-        speed = 320;
-        boss.chargeTime -= dt;
-        if (boss.chargeTime <= 0) boss.charging = false;
-      }
-      boss.vx = toward * speed;
-      // Levanta areia enquanto se move
-      if (Math.random() < 0.5) {
-        particles.push({
-          x: boss.x + boss.w / 2 - toward * 34, y: boss.y + boss.h - 6,
-          vx: -toward * (50 + Math.random() * 70), vy: -50 - Math.random() * 70,
-          life: 0.45, color: '#e8c97f',
-        });
-      }
+
       moveEntity(boss, dt);
+      // Mantém o chefão sobre a terra firme, sem cair nos buracos
+      const minBossX = 65 * TILE;
+      const maxBossX = COLS * TILE - boss.w;
+      boss.x = Math.max(minBossX, Math.min(maxBossX, boss.x));
+      const chaoBossY = 9 * TILE - boss.h;
+      if (boss.y > chaoBossY) { boss.y = chaoBossY; boss.vy = 0; boss.onGround = true; }
       if (overlap(player, boss)) hurtPlayer();
     }
 
@@ -603,6 +618,11 @@
       // Dano no chefão (1 vez por prancha)
       if (boss && !b.hitBoss && overlap(b, boss)) {
         b.hitBoss = true;
+        if (!boss.awake) {
+          boss.awake = true;
+          boss.chargeT = 1;
+          sfx.roar();
+        }
         boss.hp--;
         boss.flash = 0.15;
         boss.vx = (boss.x + boss.w / 2 < b.x ? -1 : 1) * 180;
