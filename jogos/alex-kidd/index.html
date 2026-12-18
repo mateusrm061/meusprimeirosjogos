@@ -94,9 +94,10 @@
     <div class="tbtn-group right">
       <div class="tbtn" id="btn-jump">▲</div>
       <div class="tbtn" id="btn-punch">🏄</div>
+      <div class="tbtn" id="btn-crouch">▼</div>
     </div>
   </div>
-  <div id="hint">← → mover &nbsp;·&nbsp; ESPAÇO pular &nbsp;·&nbsp; X lançar prancha</div>
+  <div id="hint">← → mover &nbsp;·&nbsp; ↓ agachar &nbsp;·&nbsp; ESPAÇO pular &nbsp;·&nbsp; X lançar prancha</div>
   <div id="credit">by Mateus Miranda</div>
 
 <script>
@@ -170,7 +171,7 @@
     onGround: false, facing: 1,
     punching: false, punchTimer: 0,
     invincible: 0, coyote: 0, jumpBuffer: 0,
-    boardCd: 0,
+    boardCd: 0, crouching: false,
   };
 
   // ===== Áudio (Web Audio API) =====
@@ -422,6 +423,7 @@
 
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = true;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = true;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') keys.down = true;
     if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === 'z' || k === 'Z' || k === ' ') {
       player.jumpBuffer = 0.14;
       jumpHeld = true;
@@ -434,6 +436,7 @@
     const k = e.key;
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
     if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+    if (k === 'ArrowDown' || k === 's' || k === 'S') keys.down = false;
     if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === 'z' || k === 'Z' || k === ' ') {
       jumpHeld = false;
       if (player.vy < -250) player.vy = -250; // pulo curto
@@ -462,6 +465,7 @@
   bindTouch('btn-jump', () => { player.jumpBuffer = 0.14; jumpHeld = true; },
     () => { jumpHeld = false; if (player.vy < -250) player.vy = -250; });
   bindTouch('btn-punch', () => { doPunch(); });
+  bindTouch('btn-crouch', () => { keys.down = true; }, () => { keys.down = false; });
 
   // Tocar na tela para iniciar/reiniciar
   canvas.addEventListener('touchstart', (e) => {
@@ -527,6 +531,7 @@
     player.vx = 0; player.vy = 0;
     player.facing = 1;
     player.punching = false; player.punchTimer = 0;
+    player.crouching = false;
     player.invincible = escudoInicial ? 3 : 1.5;
     camX = 0;
   }
@@ -556,12 +561,13 @@
     let targetVx = 0;
     if (keys.left) { targetVx = -260; player.facing = -1; }
     if (keys.right) { targetVx = 260; player.facing = 1; }
+    if (keys.down) targetVx = 0;
     player.vx = targetVx;
 
     // Pulo (com coyote time e buffer)
     player.coyote = player.onGround ? 0.1 : player.coyote - dt;
     player.jumpBuffer -= dt;
-    if (player.jumpBuffer > 0 && player.coyote > 0) {
+    if (player.jumpBuffer > 0 && player.coyote > 0 && !keys.down) {
       player.vy = -720;
       player.jumpBuffer = 0;
       player.coyote = 0;
@@ -577,6 +583,7 @@
     }
 
     moveEntity(player, dt);
+    player.crouching = keys.down && player.onGround;
 
     // Caiu no abismo
     if (player.y > ROWS * TILE + 80) {
@@ -1374,6 +1381,15 @@
       } else {
         spr = passo === 0 ? ALEX_WALK_A : ALEX_WALK_B;
       }
+    }
+    if (player.crouching) {
+      const baseY = player.y + player.h;
+      ctx.save();
+      ctx.translate(sx, baseY);
+      ctx.scale(1, 0.65);
+      drawSprite(skinSkatista ? SKATER : ALEX, 0, -sprH, scale, player.facing < 0);
+      ctx.restore();
+      return;
     }
     const balanco = andando && passo === 0 ? -3 : 0;
     drawSprite(spr, sx, sy + balanco, scale, player.facing < 0);
