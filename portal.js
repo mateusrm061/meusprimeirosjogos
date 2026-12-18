@@ -1,4 +1,4 @@
-import { jogos } from './jogos/catalogo.js';
+const { jogos } = await import(`./jogos/catalogo.js?t=${Date.now()}`);
 
 const lista = document.querySelector('#lista-jogos');
 const saldoEl = document.querySelector('#saldoMoedas');
