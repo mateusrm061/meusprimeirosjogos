@@ -88,6 +88,7 @@ const estado = {
   respingos: [],
   ondas: [],
   textos: [],
+  tiros: [],
   cooldown: 0,
   spawnT: 0.4,
   tremor: 0,
@@ -121,6 +122,7 @@ function iniciarJogo() {
   estado.respingos = [];
   estado.ondas = [];
   estado.textos = [];
+  estado.tiros = [];
   estado.cooldown = 0.25;
   estado.spawnT = 0.35;
   estado.tremor = 0;
@@ -177,6 +179,140 @@ function criarParticula(x, y, cor, forca = 1) {
   });
 }
 
+const ESCALA_ARMA_JOGADOR = 2.4;
+
+function geometriaArmaJogador() {
+  const baseX = LARGURA / 2;
+  const baseY = ALTURA - 28;
+  const dx = estado.mira.x - baseX;
+  const dy = estado.mira.y - baseY;
+  let ang = Math.atan2(dy, dx);
+  const minAng = -Math.PI + 0.22;
+  const maxAng = -0.22;
+  if (ang > maxAng || ang < minAng) {
+    ang = dx < 0 ? minAng : maxAng;
+  }
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  const E = ESCALA_ARMA_JOGADOR;
+  return {
+    baseX,
+    baseY,
+    ang,
+    gripX: baseX + c * 8 * E - s * 14 * E,
+    gripY: baseY + s * 8 * E + c * 14 * E,
+    muzzleX: baseX + c * 48 * E,
+    muzzleY: baseY + s * 48 * E,
+  };
+}
+
+function desenharMarcadorPaintball(ctx, corDestaque, escala = 1) {
+  ctx.save();
+  ctx.scale(escala, escala);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#0f172a';
+
+  // Cilindro de ar
+  ctx.fillStyle = '#64748b';
+  ctx.beginPath();
+  ctx.ellipse(-16, 0, 10, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Corpo
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(-4, -7, 32, 14);
+  ctx.strokeRect(-4, -7, 32, 14);
+  ctx.fillStyle = corDestaque;
+  ctx.fillRect(3, -4, 15, 8);
+
+  // Cano
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(28, -3, 17, 6);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(42, -4, 6, 8);
+
+  // Reservatório de tinta
+  ctx.fillStyle = corDestaque;
+  ctx.beginPath();
+  ctx.ellipse(8, -12, 10, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(5, -14, 3.5, 2, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gatilho / cabo
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.moveTo(4, 7);
+  ctx.lineTo(13, 7);
+  ctx.lineTo(10, 21);
+  ctx.lineTo(1, 21);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function desenharArmaJogador(ctx) {
+  const geo = geometriaArmaJogador();
+  const recuo = estado.recuo;
+  const origemX = LARGURA / 2 + 130;
+  const origemY = ALTURA + 45;
+  const dirX = geo.gripX - origemX;
+  const dirY = geo.gripY - origemY;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  // Manga
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 38;
+  ctx.beginPath();
+  ctx.moveTo(origemX, origemY);
+  ctx.lineTo(origemX + dirX * 0.38, origemY + dirY * 0.38);
+  ctx.stroke();
+
+  // Braço
+  ctx.strokeStyle = '#f2c6a0';
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  ctx.moveTo(origemX + dirX * 0.28, origemY + dirY * 0.28);
+  ctx.lineTo(geo.gripX, geo.gripY);
+  ctx.stroke();
+
+  // Mão
+  ctx.fillStyle = '#f2c6a0';
+  ctx.beginPath();
+  ctx.arc(geo.gripX, geo.gripY, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arma
+  ctx.translate(
+    geo.baseX - Math.cos(geo.ang) * recuo * 8,
+    geo.baseY - Math.sin(geo.ang) * recuo * 8,
+  );
+  ctx.rotate(geo.ang);
+  desenharMarcadorPaintball(ctx, '#fb923c', ESCALA_ARMA_JOGADOR);
+
+  if (recuo > 0) {
+    ctx.globalAlpha = recuo;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(
+      50 * ESCALA_ARMA_JOGADOR + recuo * 12,
+      0,
+      8 + recuo * 14,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function pintarPessoa(pessoa) {
   pessoa.atingido = true;
   pessoa.corTinta = escolher(CORES_TINTA);
@@ -220,6 +356,17 @@ function atirar() {
       alvo = pessoa;
     }
   }
+
+  const geo = geometriaArmaJogador();
+  estado.tiros.push({
+    x1: geo.muzzleX,
+    y1: geo.muzzleY,
+    x2: alvo ? alvo.x : mx,
+    y2: alvo ? alvo.yBase - 68 * alvo.escala : my,
+    cor: escolher(CORES_TINTA),
+    idade: 0,
+    vida: 0.13,
+  });
 
   if (alvo) {
     estado.acertos += 1;
@@ -295,6 +442,12 @@ function atualizarEfeitos(dt) {
     const texto = estado.textos[i];
     texto.idade += dt;
     if (texto.idade >= texto.vida) estado.textos.splice(i, 1);
+  }
+
+  for (let i = estado.tiros.length - 1; i >= 0; i -= 1) {
+    const tiro = estado.tiros[i];
+    tiro.idade += dt;
+    if (tiro.idade >= tiro.vida) estado.tiros.splice(i, 1);
   }
 }
 
@@ -454,7 +607,6 @@ function desenharPessoa(ctx, p) {
   ctx.fill();
 
   const passo = Math.sin(p.idade * (p.atingido ? 15 : 10) + p.fase);
-  const balancoBraco = Math.sin(p.idade * 10 + p.fase) * 7;
 
   // Pernas
   ctx.strokeStyle = p.corCalca;
@@ -480,42 +632,6 @@ function desenharPessoa(ctx, p) {
   ctx.ellipse(peDireitoX, -3, 10, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Braços
-  for (const lado of [-1, 1]) {
-    const ombroX = lado * 20;
-    const ombroY = -88;
-    const maoX = p.atingido
-      ? lado * 31
-      : lado * (29 + lado * balancoBraco * 0.35);
-    const maoY = p.atingido
-      ? -130 + Math.sin(p.idade * 15 + lado) * 4
-      : -55 + lado * balancoBraco * 0.4;
-
-    ctx.strokeStyle = p.corPele;
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(ombroX, ombroY);
-    ctx.lineTo(maoX, maoY);
-    ctx.stroke();
-
-    // Manga
-    ctx.strokeStyle = p.corCamisa;
-    ctx.lineWidth = 13;
-    ctx.beginPath();
-    ctx.moveTo(ombroX, ombroY);
-    ctx.lineTo(
-      ombroX + (maoX - ombroX) * 0.35,
-      ombroY + (maoY - ombroY) * 0.35,
-    );
-    ctx.stroke();
-
-    // Mãos
-    ctx.fillStyle = p.corPele;
-    ctx.beginPath();
-    ctx.arc(maoX, maoY, 6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   // Corpo / camiseta
   ctx.fillStyle = p.corCamisa;
   ctx.beginPath();
@@ -534,6 +650,95 @@ function desenharPessoa(ctx, p) {
     ctx.beginPath();
     ctx.arc(-12, -58, 3.5, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Braços e arma de paintball
+  if (p.atingido) {
+    for (const lado of [-1, 1]) {
+      const ombroX = lado * 20;
+      const ombroY = -88;
+      const maoX = lado * 31;
+      const maoY = -130 + Math.sin(p.idade * 15 + lado) * 4;
+
+      ctx.strokeStyle = p.corPele;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ombroX, ombroY);
+      ctx.lineTo(maoX, maoY);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.corCamisa;
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(ombroX, ombroY);
+      ctx.lineTo(
+        ombroX + (maoX - ombroX) * 0.35,
+        ombroY + (maoY - ombroY) * 0.35,
+      );
+      ctx.stroke();
+
+      ctx.fillStyle = p.corPele;
+      ctx.beginPath();
+      ctx.arc(maoX, maoY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Arma derrubada no chão
+    ctx.save();
+    ctx.translate(-p.dir * 38, -2);
+    ctx.rotate(p.dir * 0.18);
+    desenharMarcadorPaintball(ctx, p.corCamisa, 0.65);
+    ctx.restore();
+  } else {
+    const bracos = [
+      {
+        ombroX: p.dir * 20,
+        ombroY: -88,
+        maoX: p.dir * 34,
+        maoY: -82,
+      },
+      {
+        ombroX: -p.dir * 20,
+        ombroY: -88,
+        maoX: p.dir * 7,
+        maoY: -70,
+      },
+    ];
+
+    for (const braco of bracos) {
+      ctx.strokeStyle = p.corPele;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(braco.ombroX, braco.ombroY);
+      ctx.lineTo(braco.maoX, braco.maoY);
+      ctx.stroke();
+
+      ctx.strokeStyle = p.corCamisa;
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(braco.ombroX, braco.ombroY);
+      ctx.lineTo(
+        braco.ombroX + (braco.maoX - braco.ombroX) * 0.35,
+        braco.ombroY + (braco.maoY - braco.ombroY) * 0.35,
+      );
+      ctx.stroke();
+    }
+
+    // Arma na mão
+    ctx.save();
+    ctx.translate(p.dir * 10, -80);
+    if (p.dir < 0) ctx.scale(-1, 1);
+    desenharMarcadorPaintball(ctx, p.corCamisa, 0.72);
+    ctx.restore();
+
+    // Mãos segurando a arma
+    ctx.fillStyle = p.corPele;
+    for (const braco of bracos) {
+      ctx.beginPath();
+      ctx.arc(braco.maoX, braco.maoY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Cabeça
@@ -588,6 +793,20 @@ function desenharPessoas(ctx) {
 }
 
 function desenharEfeitos(ctx) {
+  for (const tiro of estado.tiros) {
+    const progresso = tiro.idade / tiro.vida;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - progresso);
+    ctx.strokeStyle = tiro.cor;
+    ctx.lineWidth = 4 * (1 - progresso) + 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tiro.x1, tiro.y1);
+    ctx.lineTo(tiro.x2, tiro.y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const onda of estado.ondas) {
     const progresso = onda.idade / onda.vida;
     const raio = onda.raio + (onda.maxRaio - onda.raio) * progresso;
@@ -712,12 +931,15 @@ function desenhar(ctx, _delta, tempo) {
   desenharRespingos(ctx);
   desenharPessoas(ctx);
   desenharEfeitos(ctx);
-  if (estado.rodando) desenharMira(ctx);
+  if (estado.rodando) {
+    desenharArmaJogador(ctx);
+    desenharMira(ctx);
+  }
   ctx.restore();
 
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'TIRO COM PESSOAS', [
-      'Paintball recreativo: marque os personagens com tinta!',
+      'Paintball em primeira pessoa: marque os personagens com tinta!',
       'Mire com o mouse ou dedo e clique/toque para atirar',
       'Setas/WASD movem a mira · Espaço atira',
       'Clique/toque para começar',
