@@ -1,6 +1,147 @@
 import { jogos } from './jogos/catalogo.js';
 
 const lista = document.querySelector('#lista-jogos');
+const saldoEl = document.querySelector('#saldoMoedas');
+const listaShop = document.querySelector('#lista-loja');
+const avisoLoja = document.querySelector('#aviso-loja');
+
+const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
+
+const ITENS_LOJA = [
+  {
+    id: 'vida_extra',
+    icone: '❤️',
+    nome: 'Vida Extra',
+    descricao: 'Comece o Alex Kid com +1 vida em cada partida (acumula até 5).',
+    preco: 25,
+    chave: 'alexkid_vidas_extras',
+    tipo: 'contador',
+    max: 5,
+  },
+  {
+    id: 'escudo_inicial',
+    icone: '🛡️',
+    nome: 'Escudo Inicial',
+    descricao: 'Comece cada partida do Alex Kid com 3 segundos de invencibilidade.',
+    preco: 30,
+    chave: 'alexkid_escudo_inicial',
+    tipo: 'unico',
+  },
+  {
+    id: 'prancha_dourada',
+    icone: '🛹',
+    nome: 'Prancha Dourada',
+    descricao: 'Deixa a prancha do Alex Kid dourada para sempre.',
+    preco: 40,
+    chave: 'alexkid_prancha_dourada',
+    tipo: 'unico',
+  },
+];
+
+function lerSaldo() {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function lerValor(chave) {
+  try {
+    return localStorage.getItem(chave) || '';
+  } catch {
+    return '';
+  }
+}
+
+function quantidadeDoItem(item) {
+  if (item.tipo === 'contador') {
+    return Math.max(0, parseInt(lerValor(item.chave), 10) || 0);
+  }
+  return lerValor(item.chave) === '1' ? 1 : 0;
+}
+
+function comprarItem(item) {
+  const saldo = lerSaldo();
+  const atual = quantidadeDoItem(item);
+
+  if (saldo < item.preco) {
+    renderLoja('Moedas insuficientes. Jogue o Alex Kid para juntar mais!');
+    return;
+  }
+  if (item.tipo === 'unico' && atual >= 1) return;
+  if (item.tipo === 'contador' && atual >= item.max) return;
+
+  try {
+    localStorage.setItem(MOEDAS_KEY, String(saldo - item.preco));
+    if (item.tipo === 'contador') {
+      localStorage.setItem(item.chave, String(atual + 1));
+    } else {
+      localStorage.setItem(item.chave, '1');
+    }
+    renderLoja(`Você comprou: ${item.nome}!`);
+  } catch {
+    renderLoja('Não foi possível salvar a compra neste navegador.');
+  }
+}
+
+function criarCartaoLoja(item, saldo) {
+  const quantidade = quantidadeDoItem(item);
+  const comprado = item.tipo === 'unico' && quantidade >= 1;
+  const maximo = item.tipo === 'contador' && quantidade >= item.max;
+
+  const cartao = document.createElement('article');
+  cartao.className = 'item-loja' + (comprado ? ' comprado' : '');
+
+  const icone = document.createElement('div');
+  icone.className = 'icone';
+  icone.setAttribute('aria-hidden', 'true');
+  icone.textContent = item.icone;
+
+  const titulo = document.createElement('h3');
+  titulo.textContent = item.nome;
+
+  const descricao = document.createElement('p');
+  descricao.textContent = item.descricao;
+
+  const preco = document.createElement('div');
+  preco.className = 'preco';
+  if (item.tipo === 'contador') {
+    preco.textContent = `${item.preco} moedas · você tem ${quantidade}/${item.max}`;
+  } else {
+    preco.textContent = `${item.preco} moedas`;
+  }
+
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  if (comprado) {
+    botao.textContent = '✓ Comprado';
+    botao.disabled = true;
+  } else if (maximo) {
+    botao.textContent = 'Máximo atingido';
+    botao.disabled = true;
+  } else if (saldo < item.preco) {
+    botao.textContent = `Faltam ${item.preco - saldo} moedas`;
+    botao.disabled = true;
+  } else {
+    botao.textContent = `Comprar por ${item.preco} moedas`;
+    botao.addEventListener('click', () => comprarItem(item));
+  }
+
+  cartao.append(icone, titulo, descricao, preco, botao);
+  return cartao;
+}
+
+function renderLoja(mensagem = '') {
+  if (!saldoEl || !listaShop) return;
+  const saldo = lerSaldo();
+  saldoEl.textContent = String(saldo);
+  listaShop.innerHTML = '';
+  for (const item of ITENS_LOJA) {
+    listaShop.append(criarCartaoLoja(item, saldo));
+  }
+  if (avisoLoja && mensagem) avisoLoja.textContent = mensagem;
+}
 
 function criarCartao(jogo) {
   const link = document.createElement('a');
@@ -36,3 +177,6 @@ if (jogos.length === 0) {
     lista.append(criarCartao(jogo));
   }
 }
+
+renderLoja();
+window.addEventListener('storage', () => renderLoja());

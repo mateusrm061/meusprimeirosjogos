@@ -138,6 +138,23 @@
   function salvarMoedas() {
     try { localStorage.setItem(MOEDAS_KEY, String(coinCount)); } catch (e) {}
   }
+  const VIDAS_EXTRAS_KEY = 'alexkid_vidas_extras';
+  const ESCUDO_INICIAL_KEY = 'alexkid_escudo_inicial';
+  const PRANCHA_DOURADA_KEY = 'alexkid_prancha_dourada';
+  let vidasExtras = 0;
+  let escudoInicial = false;
+  let pranchaDourada = false;
+  function lerNumero(chave) {
+    try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
+  }
+  function lerFlag(chave) {
+    try { return localStorage.getItem(chave) === '1'; } catch (e) { return false; }
+  }
+  function carregarMelhorias() {
+    vidasExtras = Math.min(5, Math.max(0, lerNumero(VIDAS_EXTRAS_KEY)));
+    escudoInicial = lerFlag(ESCUDO_INICIAL_KEY);
+    pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
+  }
   let camX = 0;
   let shake = 0;
   let time = 0;
@@ -455,7 +472,8 @@
   // ===== Controle de jogo =====
   function startGame() {
     buildLevel();
-    score = 0; lives = 3;
+    carregarMelhorias();
+    score = 0; lives = 3 + vidasExtras;
     resetPlayer();
     state = 'playing';
   }
@@ -466,7 +484,7 @@
     player.vx = 0; player.vy = 0;
     player.facing = 1;
     player.punching = false; player.punchTimer = 0;
-    player.invincible = 1.5;
+    player.invincible = escudoInicial ? 3 : 1.5;
     camX = 0;
   }
 
@@ -1233,7 +1251,7 @@
     ctx.rotate(rot);
     const nose = dir * 24;
     const tail = -dir * 24;
-    ctx.fillStyle = '#16b6c8';
+    ctx.fillStyle = pranchaDourada ? '#f5c542' : '#16b6c8';
     ctx.beginPath();
     ctx.moveTo(nose, 0);
     ctx.quadraticCurveTo(nose - dir * 4, -8, tail, -7);
@@ -1241,14 +1259,14 @@
     ctx.quadraticCurveTo(nose - dir * 4, 8, nose, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = pranchaDourada ? '#fff7cc' : '#ffffff';
     ctx.beginPath();
     ctx.moveTo(nose - dir * 3, 0);
     ctx.lineTo(tail + dir * 3, -2.5);
     ctx.lineTo(tail + dir * 3, 2.5);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#0e7f8f';
+    ctx.strokeStyle = pranchaDourada ? '#a66f00' : '#0e7f8f';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(nose, 0);
@@ -1344,7 +1362,8 @@
     ctx.fillText('SCORE ' + String(score).padStart(6, '0'), 12, 22);
     // Vidas
     ctx.textAlign = 'right';
-    ctx.fillText('VIDAS', VIEW_W - 90, 22);
+    const heartsSpan = Math.max(0, lives - 1) * 24 + 14;
+    ctx.fillText('VIDAS', VIEW_W - 26 - heartsSpan - 8, 22);
     for (let i = 0; i < lives; i++) {
       ctx.fillStyle = '#ff5577';
       heart(VIEW_W - 26 - i * 24, 15);
@@ -1435,6 +1454,7 @@
     requestAnimationFrame(loop);
   }
 
+  carregarMelhorias();
   buildLevel();
   resetPlayer();
   requestAnimationFrame(loop);

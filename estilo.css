@@ -97,3 +97,127 @@
   color: var(--cor-suave);
   text-align: center;
 }
+
+.loja {
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(23, 35, 63, 0.78), rgba(16, 26, 48, 0.78));
+}
+
+.loja-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.conteudo .loja h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--cor-texto);
+}
+
+.loja-sub {
+  margin: 0.35rem 0 0;
+  color: var(--cor-suave);
+  font-size: 0.92rem;
+}
+
+.saldo-moedas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgba(255, 225, 77, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 225, 77, 0.1);
+  color: #ffe14d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.saldo-moedas .icone {
+  font-size: 1.1rem;
+}
+
+.grade-loja {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+}
+
+.item-loja {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: rgba(7, 11, 22, 0.35);
+}
+
+.item-loja.comprado {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.item-loja .icone {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.item-loja h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--cor-texto);
+}
+
+.item-loja p {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.item-loja .preco {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  color: #ffe14d;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.item-loja button {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--cor-destaque);
+  color: #08121f;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    filter 150ms ease,
+    transform 150ms ease;
+}
+
+.item-loja button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.item-loja button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aviso-loja {
+  min-height: 1.35rem;
+  margin: 0.8rem 0 0;
+  color: #bae6fd;
+  font-size: 0.9rem;
+  font-weight: 600;
+}

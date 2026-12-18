@@ -19,6 +19,23 @@
     </header>
 
     <main class="conteudo">
+      <section class="loja" aria-labelledby="titulo-loja">
+        <div class="loja-topo">
+          <div>
+            <h2 id="titulo-loja">Lojinha</h2>
+            <p class="loja-sub">
+              Use as moedas que você juntou no Alex Kid antes de escolher seu jogo.
+            </p>
+          </div>
+          <div class="saldo-moedas" aria-live="polite">
+            <span class="icone" aria-hidden="true">🪙</span>
+            <span><strong id="saldoMoedas">0</strong> moedas</span>
+          </div>
+        </div>
+        <div id="lista-loja" class="grade-loja"></div>
+        <p id="aviso-loja" class="aviso-loja" role="status"></p>
+      </section>
+
       <section aria-labelledby="titulo-jogos">
         <h2 id="titulo-jogos">Jogos disponíveis</h2>
         <div id="lista-jogos" class="grade-jogos"></div>
