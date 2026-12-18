@@ -21,4 +21,11 @@ export const jogos = [
       'Aventura na Praia — jogo de plataforma em pixel art. Corra, pule e colete na praia.',
     pasta: 'alex-kidd',
   },
+  {
+    id: 'tiro-sem-sangue',
+    titulo: 'Tiro Sem Sangue',
+    descricao:
+      'Jogo de mira com alvos coloridos e explosões de confete — sem sangue!',
+    pasta: 'tiro-sem-sangue',
+  },
 ];
