@@ -127,6 +127,7 @@
   let playerStart = { x: 0, y: 0 };
   let particles = [];
   let boards = [];
+  let bossWaves = [];
   let state = 'title'; // title | playing | gameover | win
   let score = 0;
   let lives = 3;
@@ -212,7 +213,7 @@
   // ===== Construção do nível =====
   function buildLevel() {
     map = Array.from({ length: ROWS }, () => Array(COLS).fill('.'));
-    coins = []; enemies = []; spikes = []; particles = []; boards = []; boss = null;
+    coins = []; enemies = []; spikes = []; particles = []; boards = []; bossWaves = []; boss = null;
 
     // Chão (linha 9)
     for (let x = 0; x < COLS; x++) map[9][x] = '#';
@@ -270,6 +271,7 @@
       awake: false,
       charging: false, chargeT: 1.5, chargeTime: 0,
       attackCd: 0, attackT: 0, attackHit: false, attackDur: 0.6,
+      waveCd: 1.8,
     };
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
     bossWarn = 0; bossWarned = false;
@@ -407,6 +409,20 @@
   canvas.addEventListener('click', () => {
     if (state === 'title' || state === 'gameover' || state === 'win') startGame();
   });
+
+  function launchBossWave(b) {
+    const dir = b.dir;
+    const w = 42, h = 28;
+    bossWaves.push({
+      x: b.x + b.w / 2 + dir * 34 - w / 2,
+      y: 9 * TILE - h,
+      w, h,
+      vx: dir * 290,
+      dir,
+      t: 0,
+    });
+    tone(170, 0.24, 'sine', 0.14, 220);
+  }
 
   function doPunch() {
     if (state !== 'playing' || player.boardCd > 0) return;
@@ -563,7 +579,9 @@
       if (boss.awake) {
         const distX = Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2));
         const verticalOverlap = player.y < boss.y + boss.h && player.y + player.h > boss.y;
+        const playerInArena = player.x + player.w > 65 * TILE && player.x < COLS * TILE;
         boss.attackCd = Math.max(0, boss.attackCd - dt);
+        boss.waveCd = Math.max(0, boss.waveCd - dt);
 
         if (boss.attackT > 0) {
           // Golpe de braço
@@ -581,6 +599,14 @@
           boss.vx = 0;
           boss.charging = false;
           tone(180, 0.12, 'square', 0.12, -60);
+        } else if (boss.waveCd <= 0 && distX > 85 && playerInArena) {
+          // Lança uma onda de choque rente ao chão
+          boss.waveCd = 2.4 + Math.random() * 1.1;
+          boss.attackT = boss.attackDur;
+          boss.attackHit = true;
+          boss.vx = 0;
+          boss.charging = false;
+          launchBossWave(boss);
         } else {
           // Investidas periódicas
           boss.chargeT -= dt;
@@ -653,6 +679,7 @@
         burst(b.x, b.y, '#8fa6b8', 8, 160);
         if (boss.hp <= 0) {
           boss = null;
+          bossWaves = [];
           if (goal) goal.open = true;
           score += 1000;
           burst(84 * TILE + 36, 8 * TILE, '#8fa6b8', 24, 220);
@@ -667,6 +694,22 @@
     if (goal && goal.open && overlap(player, goal)) {
       state = 'win';
       sfx.win();
+    }
+
+    // Ondas lançadas pelo chefão
+    for (let i = bossWaves.length - 1; i >= 0; i--) {
+      const w = bossWaves[i];
+      w.t += dt;
+      w.x += w.vx * dt;
+      if (overlap(player, w)) {
+        hurtPlayer();
+        burst(w.x + w.w / 2, w.y + w.h / 2, '#9fe8ff', 10, 150);
+        bossWaves.splice(i, 1);
+        continue;
+      }
+      if (w.x < 65 * TILE - 60 || w.x > COLS * TILE + 60) {
+        bossWaves.splice(i, 1);
+      }
     }
 
     // Partículas
@@ -1117,6 +1160,50 @@
     }
   }
 
+  function drawBossWave(w) {
+    const x = w.x - camX;
+    const y = w.y;
+    const baseY = y + w.h;
+    const crest = Math.sin(w.t * 18) * 3;
+    const dir = w.dir;
+
+    ctx.save();
+    // Espuma na base
+    ctx.fillStyle = 'rgba(220,250,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x + w.w / 2, baseY, w.w / 2, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo da onda
+    ctx.fillStyle = '#36b7f0';
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.quadraticCurveTo(x + w.w * 0.25, y - 10 + crest, x + w.w * 0.55, y + 4);
+    ctx.quadraticCurveTo(x + w.w * 0.8, y - 8 - crest, x + w.w, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crista clara
+    ctx.strokeStyle = '#e4fbff';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, baseY - 3);
+    ctx.quadraticCurveTo(x + w.w * 0.25, y - 3 + crest, x + w.w * 0.55, y + 9);
+    ctx.stroke();
+
+    // Gotas à frente
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    const dropX = dir > 0 ? x + w.w + 6 : x - 6;
+    for (let i = 0; i < 3; i++) {
+      const dy = y + 4 + i * 6 + Math.sin(w.t * 14 + i) * 2;
+      ctx.beginPath();
+      ctx.arc(dropX - dir * i * 4, dy, 2.5 - i * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
     ctx.save();
     ctx.translate(x, y);
@@ -1230,6 +1317,7 @@
     drawCoins();
     for (const e of enemies) { if (e.fly) drawGull(e); else drawEnemy(e); }
     if (boss) drawBoss(boss);
+    for (const w of bossWaves) drawBossWave(w);
     drawPlayer();
     for (const b of boards) drawSurfboard(b.x - camX + b.w / 2, b.y + b.h / 2, b.dir, b.rot);
 
