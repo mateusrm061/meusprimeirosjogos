@@ -180,8 +180,34 @@
     flex-wrap: wrap;
     justify-content: center;
   }
-  .trick-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .trick-slot .who { font-size: 11px; opacity: .85; font-weight: 600; }
+  .trick-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 6px 4px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: rgba(0,0,0,.14);
+  }
+  .trick-slot.team-us {
+    border-color: rgba(124,252,0,.5);
+    background: rgba(31,138,76,.22);
+  }
+  .trick-slot.team-them {
+    border-color: rgba(255,130,120,.45);
+    background: rgba(163,51,51,.2);
+  }
+  .trick-slot .who {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.38);
+    white-space: nowrap;
+  }
+  .trick-slot.team-us .who { color: #d9ffd0; }
+  .trick-slot.team-them .who { color: #ffd1cc; }
   .trick .msg {
     font-size: 15px;
     font-weight: 700;
@@ -761,15 +787,16 @@ function renderTrick() {
   const box = document.getElementById('trickCards');
   box.innerHTML = '';
   if (G.trickCards.length === 0) return;
+  const trickLabels = ['Você · Nós', 'Leste · Eles', 'Norte · Parceiro', 'Oeste · Eles'];
   const winner = G.lastTrickWinner;
   for (const p of G.trickCards) {
     const slot = document.createElement('div');
-    slot.className = 'trick-slot';
+    slot.className = 'trick-slot ' + (PLAYERS[p.player].team === 0 ? 'team-us' : 'team-them');
     const c = cardEl(p.card, 'small');
     if (p.player === winner) c.classList.add('winner');
     const who = document.createElement('div');
     who.className = 'who';
-    who.textContent = PLAYERS[p.player].name.split(' ')[0];
+    who.textContent = trickLabels[p.player];
     slot.appendChild(c);
     slot.appendChild(who);
     box.appendChild(slot);
