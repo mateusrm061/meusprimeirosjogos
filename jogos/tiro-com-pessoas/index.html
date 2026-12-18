@@ -43,6 +43,60 @@
         text-transform: uppercase;
       }
 
+      .btn-tela-cheia {
+        padding: 6px 12px;
+        border: 1px solid var(--cor-borda);
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.72);
+        color: var(--cor-texto);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-tela-cheia:hover {
+        border-color: var(--cor-destaque);
+      }
+
+      .pagina:fullscreen,
+      .pagina:-webkit-full-screen {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        padding: 12px 16px;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        background:
+          radial-gradient(circle at 20% 0%, #14264a 0%, transparent 45%),
+          radial-gradient(circle at 80% 100%, #1b1640 0%, transparent 45%),
+          var(--cor-fundo);
+      }
+
+      .pagina:fullscreen .topo,
+      .pagina:-webkit-full-screen .topo {
+        width: min(100%, 1100px);
+      }
+
+      .pagina:fullscreen .hud,
+      .pagina:-webkit-full-screen .hud {
+        width: min(100%, 1100px);
+      }
+
+      .pagina:fullscreen .tela-wrap,
+      .pagina:-webkit-full-screen .tela-wrap {
+        width: min(96vw, calc((100dvh - 165px) * 1.6));
+      }
+
+      .pagina:fullscreen .ajuda,
+      .pagina:-webkit-full-screen .ajuda {
+        display: none;
+      }
+
+      .pagina:fullscreen::backdrop {
+        background: var(--cor-fundo);
+      }
+
       .hud {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -153,6 +207,7 @@
       <header class="topo">
         <a href="../../index.html">← Voltar ao portal</a>
         <h1>🎯 Tiro com Pessoas <span class="selo">paintball</span></h1>
+        <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
       </header>
 
       <section class="hud" aria-label="Placar">

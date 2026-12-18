@@ -1391,6 +1391,41 @@ function desenhar(ctx, _delta, tempo) {
   }
 }
 
+const btnTelaCheia = document.querySelector('#btn-tela-cheia');
+
+function atualizarBotaoTelaCheia() {
+  if (!btnTelaCheia) return;
+  const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  btnTelaCheia.textContent = ativo ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+}
+
+async function alternarTelaCheia() {
+  try {
+    const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!ativo) {
+      const alvo = document.querySelector('.pagina') || document.documentElement;
+      if (alvo.requestFullscreen) await alvo.requestFullscreen();
+      else if (alvo.webkitRequestFullscreen) alvo.webkitRequestFullscreen();
+    } else if (document.exitFullscreen) {
+      await document.exitFullscreen();
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } catch {
+    // navegador pode bloquear tela cheia fora de um gesto do usuário
+  }
+  atualizarBotaoTelaCheia();
+}
+
+if (btnTelaCheia) {
+  btnTelaCheia.addEventListener('click', alternarTelaCheia);
+  if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+    btnTelaCheia.hidden = true;
+  }
+}
+document.addEventListener('fullscreenchange', atualizarBotaoTelaCheia);
+document.addEventListener('webkitfullscreenchange', atualizarBotaoTelaCheia);
+
 canvas.addEventListener('pointerdown', () => {
   initAudio();
   if (!estado.rodando) iniciarJogo();
