@@ -109,6 +109,8 @@
 
   // ===== Configurações básicas =====
   const TILE = 48;
+  const ALTURA_NORMAL = 50;
+  const ALTURA_AGACHADO = 30;
   const ROWS = 10;
   const COLS = 92;
   const VIEW_W = 960;
@@ -169,7 +171,7 @@
   let bossWarned = false;
 
   const player = {
-    x: 0, y: 0, w: 30, h: 50,
+    x: 0, y: 0, w: 30, h: ALTURA_NORMAL,
     vx: 0, vy: 0,
     onGround: false, facing: 1,
     punching: false, punchTimer: 0,
@@ -345,7 +347,7 @@
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
     bossWarn = 0; bossWarned = false;
 
-    playerStart = { x: 3 * TILE + 9, y: 9 * TILE - player.h };
+    playerStart = { x: 3 * TILE + 9, y: 9 * TILE - ALTURA_NORMAL };
   }
 
   function coinAt(c, r) {
@@ -397,6 +399,21 @@
     collideX(e);
     e.y += e.vy * dt;
     collideY(e);
+  }
+
+  function temEspacoParaLevantar() {
+    const base = player.y + player.h;
+    const topo = base - ALTURA_NORMAL;
+    const c0 = Math.floor(player.x / TILE);
+    const c1 = Math.floor((player.x + player.w - 0.01) / TILE);
+    const r0 = Math.floor(topo / TILE);
+    const r1 = Math.floor((base - 0.01) / TILE);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (isSolid(c, r)) return false;
+      }
+    }
+    return true;
   }
 
   function overlap(a, b) {
@@ -529,6 +546,7 @@
   }
 
   function resetPlayer() {
+    player.h = ALTURA_NORMAL;
     player.x = playerStart.x;
     player.y = playerStart.y;
     player.vx = 0; player.vy = 0;
@@ -560,17 +578,28 @@
     time += dt;
     coinPulse = Math.max(0, coinPulse - dt * 2.5);
 
+    // Agachar / levantar (reduz a altura para passar sob os blocos)
+    if (!player.crouching && keys.down && player.onGround) {
+      player.y += ALTURA_NORMAL - ALTURA_AGACHADO;
+      player.h = ALTURA_AGACHADO;
+      player.crouching = true;
+    } else if (player.crouching && !keys.down && temEspacoParaLevantar()) {
+      player.y -= ALTURA_NORMAL - ALTURA_AGACHADO;
+      player.h = ALTURA_NORMAL;
+      player.crouching = false;
+    }
+
     // Movimento horizontal
     let targetVx = 0;
     if (keys.left) { targetVx = -260; player.facing = -1; }
     if (keys.right) { targetVx = 260; player.facing = 1; }
-    if (keys.down) targetVx *= 0.6;
+    if (player.crouching) targetVx *= 0.6;
     player.vx = targetVx;
 
     // Pulo (com coyote time e buffer)
     player.coyote = player.onGround ? 0.1 : player.coyote - dt;
     player.jumpBuffer -= dt;
-    if (player.jumpBuffer > 0 && player.coyote > 0 && !keys.down) {
+    if (player.jumpBuffer > 0 && player.coyote > 0 && !keys.down && !player.crouching) {
       player.vy = -720;
       player.jumpBuffer = 0;
       player.coyote = 0;
@@ -586,7 +615,6 @@
     }
 
     moveEntity(player, dt);
-    player.crouching = keys.down && player.onGround;
 
     // Caiu no abismo
     if (player.y > ROWS * TILE + 80) {
