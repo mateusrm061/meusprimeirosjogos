@@ -246,7 +246,7 @@ function spawnBalaoCaveira() {
     vx: 0,
     vy: -realAleatorio(58, 84),
     fase: realAleatorio(0, Math.PI * 2),
-    cor: '#c084fc',
+    cor: escolher(CORES.filter((c) => c !== '#ffffff')),
     idade: 0,
     pontos: 0,
   });
@@ -260,7 +260,7 @@ function perderComCaveira(alvo) {
   estado.combo = 0;
   estado.tremor = 1;
   for (let i = 0; i < 26; i += 1) {
-    criarParticula(alvo.x, alvo.y, escolher(['#c084fc', '#f8fafc', '#1f2937']));
+    criarParticula(alvo.x, alvo.y, escolher([alvo.cor, '#c084fc', '#f8fafc', '#1f2937']));
   }
   estado.ondas.push({
     x: alvo.x,
@@ -574,12 +574,12 @@ function desenharBalaoCaveira(ctx, alvo) {
   ctx.save();
   ctx.scale(pulso, pulso);
 
-  ctx.fillStyle = '#1f2937';
+  ctx.fillStyle = alvo.cor;
   ctx.beginPath();
   ctx.ellipse(0, 0, 22, 28, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#c084fc';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#1f2937';
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
@@ -587,7 +587,7 @@ function desenharBalaoCaveira(ctx, alvo) {
   ctx.ellipse(-7, -11, 5, 9, -0.4, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = alvo.cor;
   ctx.beginPath();
   ctx.moveTo(-5, 26);
   ctx.lineTo(5, 26);
@@ -597,10 +597,14 @@ function desenharBalaoCaveira(ctx, alvo) {
 
   // Caveira
   ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#1f2937';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(0, -4, 11, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillRect(-7, 3, 14, 7);
+  ctx.strokeRect(-7, 3, 14, 7);
 
   ctx.fillStyle = '#1f2937';
   ctx.beginPath();
