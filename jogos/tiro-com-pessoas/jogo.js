@@ -126,6 +126,7 @@ const estado = {
   spawnT: 0.4,
   tremor: 0,
   recuo: 0,
+  entradaT: 0,
   mira: { x: LARGURA / 2, y: ALTURA / 2 },
   cam: { x: 0, y: 0, passo: 0, andando: false },
 };
@@ -163,6 +164,7 @@ function iniciarJogo() {
   estado.spawnT = 0.35;
   estado.tremor = 0;
   estado.recuo = 0;
+  estado.entradaT = 0.9;
   estado.mira.x = LARGURA / 2;
   estado.mira.y = ALTURA / 2;
   estado.cam.x = 0;
@@ -217,8 +219,9 @@ function geometriaArmaJogador() {
   const cam = estado.cam;
   const bobX = cam.andando ? Math.sin(cam.passo) * 9 : 0;
   const bobY = cam.andando ? Math.abs(Math.cos(cam.passo)) * 8 : 0;
+  const subidaEntrada = estado.entradaT > 0 ? (estado.entradaT / 0.9) * 130 : 0;
   const baseX = LARGURA / 2 + bobX;
-  const baseY = ALTURA - 26 + bobY;
+  const baseY = ALTURA - 26 + bobY + subidaEntrada;
   const dx = estado.mira.x - baseX;
   const dy = estado.mira.y - baseY;
   let ang = Math.atan2(dy, dx);
@@ -597,6 +600,7 @@ function atualizar(dt) {
   atualizarEfeitos(dt);
   estado.tremor = Math.max(0, estado.tremor - dt * 3);
   estado.recuo = Math.max(0, estado.recuo - dt * 5);
+  estado.entradaT = Math.max(0, estado.entradaT - dt);
 
   if (!estado.rodando) return;
 
@@ -1372,6 +1376,22 @@ function desenhar(ctx, _delta, tempo) {
 
   desenharTintaTela(ctx);
 
+  if (estado.rodando && estado.entradaT > 0) {
+    const p = Math.min(1, estado.entradaT / 0.9);
+    ctx.save();
+    ctx.fillStyle = `rgba(4,10,26,${p * 0.8})`;
+    ctx.fillRect(0, 0, LARGURA, ALTURA);
+    ctx.globalAlpha = Math.min(1, p * 1.35);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.fillText('ENTRANDO NO CAMPO...', LARGURA / 2, ALTURA / 2 - 8);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('Prepare o marcador!', LARGURA / 2, ALTURA / 2 + 28);
+    ctx.restore();
+  }
+
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'TIRO COM PESSOAS', [
       'Você está dentro do campo de paintball!',
@@ -1397,9 +1417,14 @@ function atualizarBotaoTelaCheia() {
   if (!btnTelaCheia) return;
   const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
   btnTelaCheia.textContent = ativo ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+  if (ativo && !estado.rodando) {
+    initAudio();
+    iniciarJogo();
+  }
 }
 
 async function alternarTelaCheia() {
+  initAudio();
   try {
     const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
     if (!ativo) {
@@ -1415,6 +1440,8 @@ async function alternarTelaCheia() {
     // navegador pode bloquear tela cheia fora de um gesto do usuário
   }
   atualizarBotaoTelaCheia();
+  const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (ativo && !estado.rodando) iniciarJogo();
 }
 
 if (btnTelaCheia) {
