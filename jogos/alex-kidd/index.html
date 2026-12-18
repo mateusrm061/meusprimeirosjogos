@@ -133,6 +133,7 @@
   let lives = 3;
   const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
   let coinCount = 0;
+  let coinPulse = 0;
   try { coinCount = parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0; } catch (e) {}
   function salvarMoedas() {
     try { localStorage.setItem(MOEDAS_KEY, String(coinCount)); } catch (e) {}
@@ -488,6 +489,7 @@
   function update(dt) {
     if (state !== 'playing') return;
     time += dt;
+    coinPulse = Math.max(0, coinPulse - dt * 2.5);
 
     // Movimento horizontal
     let targetVx = 0;
@@ -533,6 +535,7 @@
       if (!c.taken && overlap(player, c)) {
         c.taken = true;
         coinCount++;
+        coinPulse = 1;
         salvarMoedas();
         score += 50;
         sfx.coin();
@@ -1281,6 +1284,57 @@
     ctx.fillText(goal.open ? 'SAÍDA' : 'TRANCADA', x + goal.w / 2, y - 6);
   }
 
+  function drawCoinBank() {
+    const w = 146, h = 42;
+    const x = VIEW_W - w - 10, y = 42;
+    const pulse = coinPulse;
+    ctx.save();
+    if (pulse > 0) {
+      ctx.shadowColor = '#ffe14d';
+      ctx.shadowBlur = 14 * pulse;
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = pulse > 0
+      ? 'rgba(255,225,77,' + (0.6 + 0.4 * pulse) + ')'
+      : 'rgba(255,225,77,0.6)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.shadowBlur = 0;
+
+    // Pilha de moedas que cresce com o total acumulado
+    const cx = x + 25, baseY = y + h - 8;
+    const stackCount = Math.min(5, 1 + Math.floor(coinCount / 3));
+    for (let i = 0; i < stackCount; i++) {
+      const cy = baseY - i * 5;
+      ctx.fillStyle = i === stackCount - 1 ? '#ffe14d' : '#d9ad1c';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 12, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = i === stackCount - 1 ? '#fff3a0' : '#f2c62e';
+      ctx.beginPath();
+      ctx.ellipse(cx - 3, cy - 1, 4, 1.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#ffe14d';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('MOEDAS', x + 50, y + 15);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText('x ' + coinCount, x + 50, y + 34);
+    if (pulse > 0) {
+      ctx.globalAlpha = Math.min(1, pulse);
+      ctx.fillStyle = '#fff59d';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('+1', x + w - 6, y - 3);
+    }
+    ctx.restore();
+  }
+
   function drawHUD() {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.fillRect(0, 0, VIEW_W, 34);
@@ -1288,11 +1342,6 @@
     ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'left';
     ctx.fillText('SCORE ' + String(score).padStart(6, '0'), 12, 22);
-    // Moedas
-    ctx.fillStyle = '#ffe14d';
-    ctx.beginPath(); ctx.arc(200, 17, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillText('TOTAL x ' + coinCount, 214, 22);
     // Vidas
     ctx.textAlign = 'right';
     ctx.fillText('VIDAS', VIEW_W - 90, 22);
@@ -1300,6 +1349,7 @@
       ctx.fillStyle = '#ff5577';
       heart(VIEW_W - 26 - i * 24, 15);
     }
+    drawCoinBank();
   }
 
   function heart(x, y) {
