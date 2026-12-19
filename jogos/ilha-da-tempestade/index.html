@@ -149,7 +149,9 @@
       .btn-mover.baixo { grid-column: 2; grid-row: 3; }
 
       .btn-atirar {
-        display: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         position: fixed;
         right: 18px;
         bottom: 22px;
@@ -158,9 +160,10 @@
         height: 78px;
         border-radius: 50%;
         border: 2px solid rgba(255, 255, 255, 0.65);
-        background: rgba(234, 88, 12, 0.72);
+        background: rgba(234, 88, 12, 0.78);
         color: #fff;
         font-size: 32px;
+        cursor: pointer;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
@@ -169,11 +172,7 @@
 
       .btn-atirar:active {
         transform: scale(0.94);
-        background: rgba(249, 115, 22, 0.9);
-      }
-
-      body.touch .btn-atirar {
-        display: block;
+        background: rgba(249, 115, 22, 0.95);
       }
 
       .btn-construir {
