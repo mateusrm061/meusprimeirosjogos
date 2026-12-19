@@ -42,4 +42,11 @@ export const jogos = [
       'Inspirado nos clássicos labirintos de arcade: coma os pontos, fuja dos fantasmas e use as frutas de poder.',
     pasta: 'labirinto-neon',
   },
+  {
+    id: 'gol-futebol',
+    titulo: 'Gol! Futebol',
+    descricao:
+      'Futebol arcade 3 contra 3: marque gols, defenda e vença em 90 segundos.',
+    pasta: 'gol-futebol',
+  },
 ];
