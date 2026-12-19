@@ -257,6 +257,19 @@ function renderLoja(mensagem = '') {
   if (avisoLoja && mensagem) avisoLoja.textContent = mensagem;
 }
 
+function concederBonusUmaVez() {
+  try {
+    const chaveBonus = 'meusprimeirosjogos_bonus_5000';
+    if (localStorage.getItem(chaveBonus) === '1') return false;
+    const saldo = lerSaldo();
+    localStorage.setItem(MOEDAS_KEY, String(saldo + 5000));
+    localStorage.setItem(chaveBonus, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function criarCartao(jogo) {
   const link = document.createElement('a');
   link.className = 'cartao-jogo';
@@ -292,5 +305,6 @@ if (jogos.length === 0) {
   }
 }
 
-renderLoja();
+const recebeuBonus = concederBonusUmaVez();
+renderLoja(recebeuBonus ? '🎁 Você recebeu 5.000 moedas de presente!' : '');
 window.addEventListener('storage', () => renderLoja());
