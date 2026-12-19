@@ -341,6 +341,27 @@ function aplicarChute(p) {
   }
 }
 
+function trocarJogador() {
+  if (!estado.rodando || estado.comemorando > 0) return;
+  const azuis = estado.jogadores.filter((j) => j.time === 0 && j.papel !== 'goleiro');
+  if (azuis.length < 2) return;
+
+  const atual = estado.jogadorHumano;
+  if (atual) {
+    atual.vx = 0;
+    atual.vy = 0;
+  }
+  const idx = azuis.indexOf(atual);
+  const proximo = azuis[(idx + 1) % azuis.length];
+  estado.jogadorHumano = proximo;
+  proximo.cdChute = Math.min(proximo.cdChute, 0.1);
+  somTroca();
+}
+
+function somTroca() {
+  tocar(620, 0.07, 'triangle', 0.06, 140);
+}
+
 function chutarHumano() {
   if (!estado.rodando || estado.comemorando > 0) return;
   const p = estado.jogadorHumano;
@@ -940,6 +961,12 @@ bindBotao('btn-chutar', () => {
   if (!estado.rodando) iniciarJogo();
   else chutarHumano();
 });
+bindBotao('btn-trocar', () => {
+  if (!estado.rodando) iniciarJogo();
+  else trocarJogador();
+});
+entrada.aoPressionar('KeyC', trocarJogador);
+entrada.aoPressionar('KeyQ', trocarJogador);
 
 entrada.aoPressionar('Space', () => {
   if (!estado.rodando) iniciarJogo();
