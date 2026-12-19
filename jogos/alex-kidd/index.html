@@ -134,6 +134,7 @@
   let particles = [];
   let boards = [];
   let bossWaves = [];
+  let bossFires = [];
   let state = 'title'; // title | playing | gameover | win
   let score = 0;
   let lives = 3;
@@ -289,7 +290,7 @@
   function buildLevel(nivel = 1) {
     nivelAtual = nivel;
     map = Array.from({ length: ROWS }, () => Array(COLS).fill('.'));
-    coins = []; enemies = []; spikes = []; particles = []; boards = []; bossWaves = []; boss = null;
+    coins = []; enemies = []; spikes = []; particles = []; boards = []; bossWaves = []; bossFires = []; boss = null;
 
     const config = nivel === 2
       ? {
@@ -366,8 +367,12 @@
     });
 
     // Chefão + porta de saída (trancada até derrotar o chefe)
+    const ehDino = nivel === 2;
+    const bossW = ehDino ? 110 : 78;
+    const bossH = ehDino ? 120 : 108;
     boss = {
-      x: 86 * TILE, y: 9 * TILE - 108, w: 78, h: 108,
+      tipo: ehDino ? 'dino' : 'humano',
+      x: (ehDino ? 85 : 86) * TILE, y: 9 * TILE - bossH, w: bossW, h: bossH,
       vx: 0, vy: 0, dir: -1, onGround: false,
       hp: config.bossHp, maxHp: config.bossHp, flash: 0, t: 0,
       awake: false,
@@ -543,6 +548,25 @@
       t: 0,
     });
     tone(170, 0.24, 'sine', 0.14, 220);
+  }
+
+  function launchBossFire(b) {
+    const bocaX = b.x + b.w / 2 + b.dir * (b.w / 2 - 8);
+    const bocaY = b.y + b.h * 0.30;
+    const alvoX = player.x + player.w / 2;
+    const alvoY = player.y + player.h / 2;
+    const ang = Math.atan2(alvoY - bocaY, alvoX - bocaX);
+    const vel = 280;
+    bossFires.push({
+      x: bocaX,
+      y: bocaY,
+      vx: Math.cos(ang) * vel,
+      vy: Math.sin(ang) * vel,
+      dir: b.dir,
+      t: 0,
+    });
+    tone(140, 0.35, 'sawtooth', 0.12, -40);
+    burst(bocaX, bocaY, '#fb923c', 10, 110);
   }
 
   function doPunch() {
@@ -759,13 +783,14 @@
           boss.charging = false;
           tone(180, 0.12, 'square', 0.12, -60);
         } else if (boss.waveCd <= 0 && distX > 85 && playerInArena) {
-          // Lança uma onda de choque rente ao chão
-          boss.waveCd = 2.4 + Math.random() * 1.1;
+          // Humano lança onda de choque; dinossauro cospe fogo
+          boss.waveCd = (boss.tipo === 'dino' ? 2.0 : 2.4) + Math.random() * 1.1;
           boss.attackT = boss.attackDur;
           boss.attackHit = true;
           boss.vx = 0;
           boss.charging = false;
-          launchBossWave(boss);
+          if (boss.tipo === 'dino') launchBossFire(boss);
+          else launchBossWave(boss);
         } else {
           // Investidas periódicas
           boss.chargeT -= dt;
@@ -853,6 +878,7 @@
         if (boss.hp <= 0) {
           boss = null;
           bossWaves = [];
+          bossFires = [];
           if (goal) goal.open = true;
           score += 1000;
           burst(84 * TILE + 36, 8 * TILE, '#8fa6b8', 24, 220);
@@ -871,6 +897,30 @@
       }
       state = 'win';
       sfx.win();
+    }
+
+    // Bolas de fogo do dinossauro
+    for (let i = bossFires.length - 1; i >= 0; i--) {
+      const f = bossFires[i];
+      f.t += dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      const hitbox = { x: f.x - 15, y: f.y - 15, w: 30, h: 30 };
+      if (overlap(player, hitbox)) {
+        hurtPlayer();
+        burst(f.x, f.y, '#fb923c', 14, 150);
+        bossFires.splice(i, 1);
+        continue;
+      }
+      if (
+        f.t > 2.6 ||
+        f.x < 65 * TILE - 140 ||
+        f.x > COLS * TILE + 140 ||
+        f.y < -80 ||
+        f.y > 9 * TILE + 80
+      ) {
+        bossFires.splice(i, 1);
+      }
     }
 
     // Ondas lançadas pelo chefão
@@ -1340,6 +1390,229 @@
     }
   }
 
+  function drawDinoBoss(b) {
+    const x = b.x - camX;
+    const feetY = b.y + b.h;
+    const cx = x + b.w / 2;
+    const flash = b.flash > 0;
+    const moving = b.awake && Math.abs(b.vx) > 5;
+    const walkSwing = moving ? Math.sin(b.t * 10) * 8 : 0;
+    const progressoAtaque = b.attackT > 0 ? 1 - b.attackT / b.attackDur : 0;
+    const jaw = b.attackT > 0 ? Math.sin(Math.min(1, progressoAtaque) * Math.PI) : 0;
+    const tailSwing = Math.sin(b.t * 4) * 6;
+
+    const corpo = flash ? '#ffffff' : '#65a30d';
+    const escuro = flash ? '#ffffff' : '#3f6212';
+    const barriga = flash ? '#ffffff' : '#fde68a';
+    const espinho = flash ? '#ffffff' : '#f97316';
+
+    ctx.save();
+    ctx.translate(cx, feetY);
+    ctx.scale(b.dir, 1);
+
+    // Sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 56, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cauda
+    ctx.fillStyle = escuro;
+    ctx.beginPath();
+    ctx.moveTo(-26, -70);
+    ctx.quadraticCurveTo(-74, -66, -86 + tailSwing, -102);
+    ctx.quadraticCurveTo(-68, -78, -28, -88);
+    ctx.closePath();
+    ctx.fill();
+
+    // Espinhos das costas
+    ctx.fillStyle = espinho;
+    for (let i = 0; i < 4; i += 1) {
+      const sx = -26 + i * 16;
+      const sy = -94 + Math.abs(i - 1.5) * 5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 7, sy);
+      ctx.lineTo(sx, sy - 18);
+      ctx.lineTo(sx + 7, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Pernas
+    for (const [lado, offset] of [[-1, 0], [1, Math.PI]]) {
+      const swing = moving ? Math.sin(b.t * 10 + offset) * walkSwing : 0;
+      const quadrilX = lado * 18;
+      const peX = quadrilX + swing;
+      ctx.strokeStyle = escuro;
+      ctx.lineWidth = 21;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(quadrilX, -56);
+      ctx.lineTo(peX, -24);
+      ctx.lineTo(peX + 4, -7);
+      ctx.stroke();
+      ctx.fillStyle = corpo;
+      ctx.beginPath();
+      ctx.ellipse(peX + 8, -4, 15, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Corpo
+    ctx.fillStyle = corpo;
+    ctx.beginPath();
+    ctx.ellipse(0, -68, 38, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = barriga;
+    ctx.beginPath();
+    ctx.ellipse(8, -55, 22, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Braçinhos
+    ctx.strokeStyle = escuro;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(24, -75);
+    ctx.lineTo(39, -68);
+    ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    for (const cy of [-72, -67, -62]) {
+      ctx.beginPath();
+      ctx.arc(43, cy, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pescoço e cabeça
+    ctx.fillStyle = corpo;
+    ctx.beginPath();
+    ctx.ellipse(32, -94, 24, 26, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(46, -101, 27, 18, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Mandíbula inferior (abre ao cuspir fogo)
+    ctx.save();
+    ctx.translate(36, -91);
+    ctx.rotate(jaw * 0.45);
+    ctx.fillStyle = escuro;
+    ctx.beginPath();
+    ctx.ellipse(20, 6, 26, 10, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    for (let i = 0; i < 4; i += 1) {
+      const tx = 8 + i * 10;
+      ctx.beginPath();
+      ctx.moveTo(tx, 1);
+      ctx.lineTo(tx + 3, -5);
+      ctx.lineTo(tx + 6, 1);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Dentes superiores
+    ctx.fillStyle = '#fef3c7';
+    for (let i = 0; i < 4; i += 1) {
+      const tx = 42 + i * 9;
+      ctx.beginPath();
+      ctx.moveTo(tx, -88);
+      ctx.lineTo(tx + 3, -80);
+      ctx.lineTo(tx + 6, -88);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Olho
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(50, -107, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(51, -107, 1.8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = escuro;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(43, -114);
+    ctx.lineTo(58, -110);
+    ctx.stroke();
+
+    // Narina
+    ctx.fillStyle = escuro;
+    ctx.beginPath();
+    ctx.arc(66, -103, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brilho de fogo na boca
+    if (jaw > 0.05) {
+      const brilho = ctx.createRadialGradient(62, -88, 2, 62, -88, 26);
+      brilho.addColorStop(0, 'rgba(255,247,180,0.95)');
+      brilho.addColorStop(0.45, 'rgba(251,146,60,0.7)');
+      brilho.addColorStop(1, 'rgba(251,146,60,0)');
+      ctx.fillStyle = brilho;
+      ctx.beginPath();
+      ctx.arc(62, -88, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Barra de HP
+    if (b.hp < b.maxHp) {
+      const bw = 64;
+      const bx = cx - bw / 2;
+      const by = b.y - 10;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(bx - 2, by - 2, bw + 4, 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.maxHp), 4);
+    }
+  }
+
+  function drawBossFire(f) {
+    const x = f.x - camX;
+    const y = f.y;
+    const r = 16 + Math.sin(f.t * 22) * 2.5;
+
+    ctx.save();
+    const brilho = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 2.4);
+    brilho.addColorStop(0, 'rgba(255,247,180,0.95)');
+    brilho.addColorStop(0.35, 'rgba(251,146,60,0.8)');
+    brilho.addColorStop(1, 'rgba(239,68,68,0)');
+    ctx.fillStyle = brilho;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(f.vy, f.vx) + Math.PI);
+    for (let i = 0; i < 4; i += 1) {
+      const tx = i * 13 + 8;
+      const sz = (1 - i * 0.2) * 13;
+      ctx.fillStyle = i < 2 ? '#fb923c' : 'rgba(239,68,68,0.65)';
+      ctx.beginPath();
+      ctx.ellipse(tx, Math.sin(f.t * 18 + i) * 5, sz, sz * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(-3, -3, r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawBossWave(w) {
     const x = w.x - camX;
     const y = w.y;
@@ -1606,8 +1879,9 @@
     drawSpikes();
     drawCoins();
     for (const e of enemies) { if (e.fly) drawGull(e); else drawEnemy(e); }
-    if (boss) drawBoss(boss);
+    if (boss) { if (boss.tipo === 'dino') drawDinoBoss(boss); else drawBoss(boss); }
     for (const w of bossWaves) drawBossWave(w);
+    for (const f of bossFires) drawBossFire(f);
     drawPlayer();
     for (const b of boards) drawSurfboard(b.x - camX + b.w / 2, b.y + b.h / 2, b.dir, b.rot);
 
