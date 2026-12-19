@@ -111,6 +111,62 @@
         text-align: center;
       }
 
+      .joystick {
+        display: none;
+        position: fixed;
+        left: 18px;
+        bottom: 24px;
+        z-index: 30;
+        width: 128px;
+        height: 128px;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body.touch .joystick { display: flex; }
+
+      .joystick::after {
+        content: 'MIRAR';
+        position: absolute;
+        left: 50%;
+        bottom: -4px;
+        transform: translateX(-50%);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.78);
+        pointer-events: none;
+      }
+
+      .joystick-base {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        background: radial-gradient(circle at 40% 35%, rgba(250, 204, 21, 0.22), rgba(15, 23, 42, 0.58));
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+        touch-action: none;
+      }
+
+      .joystick-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 48px;
+        height: 48px;
+        margin: -24px 0 0 -24px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.7);
+        background: radial-gradient(circle at 35% 30%, #fde047, #f97316 72%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+
       .btn-chutar {
         display: flex;
         align-items: center;
@@ -197,10 +253,15 @@
       </div>
 
       <p class="ajuda">
-        Mire com mouse/dedo ou setas e clique/toque, Espaço ou ⚽ para chutar · Marque 3 gols antes do goleiro defender 3!
+        Mire com mouse/dedo, setas ou joystick e chute com clique/toque, Espaço ou ⚽ · Marque 3 gols antes do goleiro defender 3!
       </p>
     </main>
 
+    <div id="joystick" class="joystick" aria-label="Joystick para mirar">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
     <button type="button" class="btn-chutar" id="btn-chutar" aria-label="Chutar">⚽</button>
 
     <script type="module">

@@ -29,6 +29,9 @@ const els = {
 };
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
+const comandos = { miraX: 0, miraY: 0 };
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.body.classList.add('touch');
 
 let audioCtx = null;
 
@@ -257,10 +260,12 @@ function atualizar(dt) {
     if (entrada.pressionada('ArrowRight') || entrada.pressionada('KeyD')) mx += 1;
     if (entrada.pressionada('ArrowUp') || entrada.pressionada('KeyW')) my -= 1;
     if (entrada.pressionada('ArrowDown') || entrada.pressionada('KeyS')) my += 1;
-    if (mx !== 0 || my !== 0) {
-      const fator = Math.hypot(mx, my);
-      estado.mira.x += (mx / fator) * 360 * dt;
-      estado.mira.y += (my / fator) * 360 * dt;
+    mx += comandos.miraX;
+    my += comandos.miraY;
+    const forcaMira = Math.hypot(mx, my);
+    if (forcaMira > 0.15) {
+      estado.mira.x += (mx / forcaMira) * 380 * dt * Math.min(1, forcaMira);
+      estado.mira.y += (my / forcaMira) * 380 * dt * Math.min(1, forcaMira);
       clampMira();
     }
 
@@ -747,6 +752,66 @@ bindBotao('btn-chutar', () => {
   if (!estado.rodando) iniciarJogo();
   else chutar();
 });
+
+// Joystick para mirar dentro do gol
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
+let joystickAtivo = false;
+let joystickPointerId = null;
+
+function atualizarJoystick(clientX, clientY) {
+  if (!joystickBase || !joystickKnob) return;
+  const rect = joystickBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const raio = rect.width * 0.34;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > raio) {
+    dx = (dx / dist) * raio;
+    dy = (dy / dist) * raio;
+  }
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  let nx = dx / raio;
+  let ny = dy / raio;
+  if (Math.hypot(nx, ny) < 0.12) {
+    nx = 0;
+    ny = 0;
+  }
+  comandos.miraX = nx;
+  comandos.miraY = ny;
+}
+
+function soltarJoystick() {
+  joystickAtivo = false;
+  joystickPointerId = null;
+  comandos.miraX = 0;
+  comandos.miraY = 0;
+  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+if (joystickBase) {
+  joystickBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    joystickAtivo = true;
+    joystickPointerId = e.pointerId;
+    joystickBase.setPointerCapture?.(e.pointerId);
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointermove', (e) => {
+    if (!joystickAtivo || e.pointerId !== joystickPointerId) return;
+    e.preventDefault();
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== joystickPointerId) return;
+    soltarJoystick();
+  });
+  joystickBase.addEventListener('pointercancel', soltarJoystick);
+  joystickBase.addEventListener('lostpointercapture', soltarJoystick);
+}
 
 entrada.aoPressionar('Space', () => {
   if (!estado.rodando) iniciarJogo();
