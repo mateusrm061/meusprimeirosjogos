@@ -327,11 +327,32 @@
 .cartao-skin {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.4rem;
+  width: 100%;
   padding: 0.75rem;
   border: 1px solid rgba(74, 222, 128, 0.5);
   border-radius: 12px;
   background: rgba(34, 197, 94, 0.08);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.cartao-skin:hover {
+  transform: translateY(-1px);
+  border-color: var(--cor-destaque);
+}
+
+.cartao-skin.ativa {
+  border-color: #ffe14d;
+  background: rgba(255, 225, 77, 0.1);
+  box-shadow: 0 0 0 1px rgba(255, 225, 77, 0.25);
 }
 
 .cartao-skin .icone {
@@ -339,14 +360,13 @@
   line-height: 1;
 }
 
-.cartao-skin h3 {
-  margin: 0;
+.cartao-skin .nome-skin {
   font-size: 0.95rem;
+  font-weight: 700;
   color: var(--cor-texto);
 }
 
-.cartao-skin p {
-  margin: 0;
+.cartao-skin .descricao-skin {
   color: var(--cor-suave);
   font-size: 0.8rem;
   line-height: 1.4;
@@ -360,4 +380,8 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.cartao-skin.ativa .selo-skin {
+  color: #ffe14d;
 }

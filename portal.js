@@ -7,6 +7,7 @@ const avisoLoja = document.querySelector('#aviso-loja');
 const listaSkins = document.querySelector('#lista-skins');
 
 const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
+const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
 
 const ITENS_LOJA = [
   {
@@ -204,26 +205,40 @@ function criarCartaoLoja(item, saldo) {
   return cartao;
 }
 
-function criarCartaoSkin(item) {
-  const cartao = document.createElement('article');
-  cartao.className = 'cartao-skin';
+function selecionarSkin(item) {
+  try {
+    localStorage.setItem(SKIN_ATIVA_KEY, item.id);
+    renderLoja(`Skin selecionada: ${item.nome}!`);
+  } catch {
+    renderLoja('Não foi possível salvar a skin escolhida neste navegador.');
+  }
+}
 
-  const icone = document.createElement('div');
+function criarCartaoSkin(item, ativa) {
+  const cartao = document.createElement('button');
+  cartao.type = 'button';
+  cartao.className = 'cartao-skin' + (ativa ? ' ativa' : '');
+  cartao.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+
+  const icone = document.createElement('span');
   icone.className = 'icone';
   icone.setAttribute('aria-hidden', 'true');
   icone.textContent = item.icone;
 
-  const titulo = document.createElement('h3');
+  const titulo = document.createElement('span');
+  titulo.className = 'nome-skin';
   titulo.textContent = item.nome;
 
-  const descricao = document.createElement('p');
+  const descricao = document.createElement('span');
+  descricao.className = 'descricao-skin';
   descricao.textContent = item.descricao;
 
   const selo = document.createElement('span');
   selo.className = 'selo-skin';
-  selo.textContent = 'Adquirida';
+  selo.textContent = ativa ? 'Em uso' : 'Usar';
 
   cartao.append(icone, titulo, descricao, selo);
+  cartao.addEventListener('click', () => selecionarSkin(item));
   return cartao;
 }
 
@@ -240,8 +255,9 @@ function renderCatalogoSkins() {
     listaSkins.append(vazio);
     return;
   }
+  const skinAtiva = lerValor(SKIN_ATIVA_KEY);
   for (const skin of skinsCompradas) {
-    listaSkins.append(criarCartaoSkin(skin));
+    listaSkins.append(criarCartaoSkin(skin, skin.id === skinAtiva));
   }
 }
 

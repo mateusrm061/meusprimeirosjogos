@@ -153,6 +153,7 @@
   const SKIN_BRASIL_KEY = 'alexkid_skin_brasil';
   const SKIN_TIGRE_KEY = 'alexkid_skin_tigre';
   const SKIN_CACHORRO_KEY = 'alexkid_skin_cachorro';
+  const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let escudoInicial = false;
   let pranchaDourada = false;
@@ -176,6 +177,22 @@
     skinBrasil = lerFlag(SKIN_BRASIL_KEY);
     skinTigre = lerFlag(SKIN_TIGRE_KEY);
     skinCachorro = lerFlag(SKIN_CACHORRO_KEY);
+    let skinAtiva = '';
+    try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
+    const skinsCompradas = {
+      skin_skatista: skinSkatista,
+      skin_flamengo: skinFlamengo,
+      skin_brasil: skinBrasil,
+      skin_tigre: skinTigre,
+      skin_cachorro: skinCachorro,
+    };
+    if (skinsCompradas[skinAtiva]) {
+      skinSkatista = skinAtiva === 'skin_skatista';
+      skinFlamengo = skinAtiva === 'skin_flamengo';
+      skinBrasil = skinAtiva === 'skin_brasil';
+      skinTigre = skinAtiva === 'skin_tigre';
+      skinCachorro = skinAtiva === 'skin_cachorro';
+    }
   }
   let camX = 0;
   let shake = 0;
