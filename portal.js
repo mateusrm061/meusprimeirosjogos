@@ -12,11 +12,10 @@ const ITENS_LOJA = [
     id: 'vida_extra',
     icone: '❤️',
     nome: 'Vida Extra',
-    descricao: 'Dá +1 vida em uma única partida do Alex Kid (acumula até 5).',
+    descricao: 'Dá +1 vida em uma única partida do Alex Kid.',
     preco: 100,
     chave: 'alexkid_vidas_extras',
     tipo: 'contador',
-    max: 5,
   },
   {
     id: 'escudo_inicial',
@@ -133,7 +132,7 @@ function comprarItem(item) {
     return;
   }
   if (item.tipo === 'unico' && atual >= 1) return;
-  if (item.tipo === 'contador' && atual >= item.max) return;
+  if (item.tipo === 'contador' && item.max && atual >= item.max) return;
 
   try {
     localStorage.setItem(MOEDAS_KEY, String(saldo - item.preco));
@@ -151,7 +150,7 @@ function comprarItem(item) {
 function criarCartaoLoja(item, saldo) {
   const quantidade = quantidadeDoItem(item);
   const comprado = item.tipo === 'unico' && quantidade >= 1;
-  const maximo = item.tipo === 'contador' && quantidade >= item.max;
+  const maximo = item.tipo === 'contador' && item.max && quantidade >= item.max;
 
   const cartao = document.createElement('article');
   cartao.className = 'item-loja' + (comprado ? ' comprado' : '');
@@ -170,7 +169,8 @@ function criarCartaoLoja(item, saldo) {
   const preco = document.createElement('div');
   preco.className = 'preco';
   if (item.tipo === 'contador') {
-    preco.textContent = `${item.preco} moedas · você tem ${quantidade}/${item.max}`;
+    const limite = item.max ? `/${item.max}` : '';
+    preco.textContent = `${item.preco} moedas · você tem ${quantidade}${limite}`;
   } else {
     preco.textContent = `${item.preco} moedas`;
   }

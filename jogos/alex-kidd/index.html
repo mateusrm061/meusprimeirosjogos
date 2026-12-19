@@ -168,7 +168,7 @@
     try { return localStorage.getItem(chave) === '1'; } catch (e) { return false; }
   }
   function carregarMelhorias() {
-    vidasExtras = Math.min(5, Math.max(0, lerNumero(VIDAS_EXTRAS_KEY)));
+    vidasExtras = Math.max(0, lerNumero(VIDAS_EXTRAS_KEY));
     escudoInicial = lerFlag(ESCUDO_INICIAL_KEY);
     pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
     skinSkatista = lerFlag(SKIN_SKATISTA_KEY);
