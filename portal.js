@@ -45,6 +45,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_skatista',
     tipo: 'unico',
   },
+  {
+    id: 'cartas_douradas_truco',
+    icone: '🃏',
+    nome: 'Cartas Douradas no Truco',
+    descricao: 'Deixa as cartas do Truco Mineiro com um visual dourado.',
+    preco: 100,
+    chave: 'truco_cartas_douradas',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

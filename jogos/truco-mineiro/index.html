@@ -269,6 +269,22 @@
   .card.small .pip { font-size: 26px; }
   .card.winner { box-shadow: 0 0 0 3px #7CFC00, 0 4px 10px rgba(0,0,0,.35); }
 
+  /* Skin de cartas douradas comprada na lojinha */
+  body.cartas-douradas .card {
+    background: linear-gradient(145deg, #fff7cc 0%, #f5c542 45%, #c98a00 100%);
+    color: #4a2c00;
+    box-shadow: 0 0 0 1px #92400e, 0 4px 14px rgba(245, 197, 66, 0.38);
+  }
+  body.cartas-douradas .card.red { color: #9f1239; }
+  body.cartas-douradas .card.black { color: #3b2400; }
+  body.cartas-douradas .card.manilha {
+    box-shadow: 0 0 0 2px #fff7cc, 0 0 14px rgba(255, 225, 77, 0.75);
+  }
+  body.cartas-douradas .card.back {
+    background: repeating-linear-gradient(45deg, #92400e 0 4px, #fde68a 4px 8px);
+    border-color: #fffbeb;
+  }
+
   /* ---- hand / actions ---- */
   .hand-zone {
     margin-top: 14px;
@@ -1251,6 +1267,19 @@ function resetGame() {
   G.dealer = 3;
   startRound();
 }
+
+function aplicarSkinCartas() {
+  try {
+    document.body.classList.toggle(
+      'cartas-douradas',
+      localStorage.getItem('truco_cartas_douradas') === '1',
+    );
+  } catch {
+    document.body.classList.remove('cartas-douradas');
+  }
+}
+window.addEventListener('storage', aplicarSkinCartas);
+aplicarSkinCartas();
 
 // ===================== INICIO =====================
 startRound();
