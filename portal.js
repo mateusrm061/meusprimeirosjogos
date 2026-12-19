@@ -13,7 +13,7 @@ const ITENS_LOJA = [
     icone: '❤️',
     nome: 'Vida Extra',
     descricao: 'Comece o Alex Kid com +1 vida em cada partida (acumula até 5).',
-    preco: 45,
+    preco: 110,
     chave: 'alexkid_vidas_extras',
     tipo: 'contador',
     max: 5,
