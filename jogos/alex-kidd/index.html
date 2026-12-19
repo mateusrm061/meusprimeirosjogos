@@ -169,6 +169,9 @@
   let time = 0;
   let bossWarn = 0;
   let bossWarned = false;
+  let nivelAtual = 1;
+  const TOTAL_NIVEIS = 2;
+  let bannerNivel = 0;
 
   const player = {
     x: 0, y: 0, w: 30, h: ALTURA_NORMAL,
@@ -283,41 +286,70 @@
   ]);
 
   // ===== Construção do nível =====
-  function buildLevel() {
+  function buildLevel(nivel = 1) {
+    nivelAtual = nivel;
     map = Array.from({ length: ROWS }, () => Array(COLS).fill('.'));
     coins = []; enemies = []; spikes = []; particles = []; boards = []; bossWaves = []; boss = null;
+
+    const config = nivel === 2
+      ? {
+          gaps: [[12, 15], [27, 31], [45, 48], [60, 64]],
+          blocks: [
+            [8, 7], [10, 6], [18, 7], [20, 7], [22, 6],
+            [35, 7], [37, 6], [39, 7], [52, 7], [54, 6], [56, 7],
+            [68, 7], [70, 6], [72, 7],
+          ],
+          spikeCols: [17, 25, 26, 33, 34, 42, 43, 50, 51, 57, 58, 66, 67, 73, 74],
+          coinRanges: [[4, 9], [33, 38], [52, 56], [74, 79]],
+          coinPlatforms: [
+            [8, 6], [10, 5], [18, 6], [20, 6], [22, 5],
+            [35, 6], [37, 5], [39, 6], [52, 6], [54, 5], [56, 6],
+            [68, 6], [70, 5], [72, 6],
+          ],
+          coinArcs: [[12, 15], [27, 31], [45, 48], [60, 64]],
+          enemyCols: [6, 9, 19, 24, 36, 41, 50, 55, 67, 72, 76],
+          gullCols: [14, 28, 44, 58, 73],
+          bossHp: 8,
+        }
+      : {
+          gaps: [[20, 22], [40, 43], [62, 64]],
+          blocks: [[12, 7], [14, 7], [33, 7], [35, 7], [55, 7], [57, 7]],
+          spikeCols: [28, 29, 48, 49, 58, 59],
+          coinRanges: [[6, 10], [50, 53], [76, 79]],
+          coinPlatforms: [[12, 6], [14, 6], [33, 6], [35, 6], [55, 6], [57, 6]],
+          coinArcs: [[20, 22], [40, 43], [62, 64]],
+          enemyCols: [7, 15, 26, 34, 46, 54, 66, 75],
+          gullCols: [16, 34, 50, 72],
+          bossHp: 6,
+        };
 
     // Chão (linha 9)
     for (let x = 0; x < COLS; x++) map[9][x] = '#';
 
     // Buracos (abismos)
-    const gaps = [[20, 22], [40, 43], [62, 64]];
-    for (const [a, b] of gaps) for (let x = a; x <= b; x++) map[9][x] = '.';
+    for (const [a, b] of config.gaps) for (let x = a; x <= b; x++) map[9][x] = '.';
 
     // Plataformas flutuantes
-    const blocks = [[12, 7], [14, 7], [33, 7], [35, 7], [55, 7], [57, 7]];
-    for (const [x, y] of blocks) map[y][x] = '#';
+    for (const [x, y] of config.blocks) map[y][x] = '#';
 
     // Espinhos (sentados sobre o chão, na linha 8)
-    const spikeCols = [28, 29, 48, 49, 58, 59];
-    for (const c of spikeCols) spikes.push({ x: c * TILE + 4, y: 8 * TILE + 22, w: TILE - 8, h: 26 });
+    for (const c of config.spikeCols) {
+      spikes.push({ x: c * TILE + 4, y: 8 * TILE + 22, w: TILE - 8, h: 26 });
+    }
 
     // Moedas no chão
-    for (let c = 6; c <= 10; c++) coins.push(coinAt(c, 8));
-    for (let c = 50; c <= 53; c++) coins.push(coinAt(c, 8));
-    for (let c = 76; c <= 79; c++) coins.push(coinAt(c, 8));
+    for (const [a, b] of config.coinRanges) {
+      for (let c = a; c <= b; c += 1) coins.push(coinAt(c, 8));
+    }
     // Moedas sobre plataformas
-    coins.push(coinAt(12, 6)); coins.push(coinAt(14, 6));
-    coins.push(coinAt(33, 6)); coins.push(coinAt(35, 6));
-    coins.push(coinAt(55, 6)); coins.push(coinAt(57, 6));
+    for (const [c, r] of config.coinPlatforms) coins.push(coinAt(c, r));
     // Arcos de moedas sobre os buracos
-    for (let c = 20; c <= 22; c++) coins.push(coinAt(c, 7));
-    for (let c = 40; c <= 43; c++) coins.push(coinAt(c, 7));
-    for (let c = 62; c <= 64; c++) coins.push(coinAt(c, 7));
+    for (const [a, b] of config.coinArcs) {
+      for (let c = a; c <= b; c += 1) coins.push(coinAt(c, 7));
+    }
 
     // Inimigos (caminhantes)
-    const enemyCols = [7, 15, 26, 34, 46, 54, 66, 75];
-    for (const c of enemyCols) {
+    for (const c of config.enemyCols) {
       enemies.push({
         x: c * TILE + 6, y: 9 * TILE - 30, w: 34, h: 30,
         vx: -70, vy: 0, dir: -1, onGround: false, t: Math.random() * 10,
@@ -325,8 +357,7 @@
     }
 
     // Gaivotas (inimigos voadores)
-    const gullCols = [16, 34, 50, 72];
-    gullCols.forEach((c, i) => {
+    config.gullCols.forEach((c, i) => {
       enemies.push({
         x: c * TILE, y: 5.2 * TILE, w: 40, h: 26,
         vx: -90, vy: 0, dir: -1, onGround: false,
@@ -334,11 +365,11 @@
       });
     });
 
-    // Chefão + porta de saída (trancada até derrotar o tubarão)
+    // Chefão + porta de saída (trancada até derrotar o chefe)
     boss = {
       x: 86 * TILE, y: 9 * TILE - 108, w: 78, h: 108,
       vx: 0, vy: 0, dir: -1, onGround: false,
-      hp: 6, maxHp: 6, flash: 0, t: 0,
+      hp: config.bossHp, maxHp: config.bossHp, flash: 0, t: 0,
       awake: false,
       charging: false, chargeT: 1.5, chargeTime: 0,
       attackCd: 0, attackT: 0, attackHit: false, attackDur: 0.6,
@@ -539,11 +570,21 @@
 
   // ===== Controle de jogo =====
   function startGame() {
-    buildLevel();
     carregarMelhorias();
     score = 0; lives = 3 + vidasExtras;
+    bannerNivel = 0;
+    buildLevel(1);
     resetPlayer();
     state = 'playing';
+  }
+
+  function avancarNivel() {
+    buildLevel(nivelAtual + 1);
+    resetPlayer();
+    player.invincible = escudoInicial ? 3 : 2.2;
+    bannerNivel = 2.4;
+    state = 'playing';
+    sfx.win();
   }
 
   function resetPlayer() {
@@ -578,6 +619,7 @@
     if (state !== 'playing') return;
     time += dt;
     coinPulse = Math.max(0, coinPulse - dt * 2.5);
+    bannerNivel = Math.max(0, bannerNivel - dt);
 
     // Agachar / levantar (reduz a altura para passar sob os blocos)
     if (!player.crouching && keys.down && player.onGround) {
@@ -821,6 +863,10 @@
 
     // Porta de saída (só abre depois de derrotar o chefão)
     if (goal && goal.open && overlap(player, goal)) {
+      if (nivelAtual < TOTAL_NIVEIS) {
+        avancarNivel();
+        return;
+      }
       state = 'win';
       sfx.win();
     }
@@ -1509,6 +1555,10 @@
     ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'left';
     ctx.fillText('SCORE ' + String(score).padStart(6, '0'), 12, 22);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText('NÍVEL ' + nivelAtual, VIEW_W / 2, 22);
     // Vidas
     ctx.textAlign = 'right';
     const heartsSpan = Math.max(0, lives - 1) * 24 + 14;
@@ -1568,7 +1618,36 @@
     ctx.globalAlpha = 1;
 
     ctx.restore();
+    if (nivelAtual === 2) {
+      ctx.fillStyle = 'rgba(255,120,40,0.10)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
     drawHUD();
+
+    if (state === 'playing' && bannerNivel > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, bannerNivel);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 46px monospace';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(2,6,23,0.8)';
+      ctx.fillStyle = '#ffe14d';
+      ctx.strokeText('NÍVEL ' + nivelAtual, VIEW_W / 2, VIEW_H / 2 - 24);
+      ctx.fillText('NÍVEL ' + nivelAtual, VIEW_W / 2, VIEW_H / 2 - 24);
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeText(
+        nivelAtual === 2 ? 'A fase final começa agora!' : 'Prepare-se!',
+        VIEW_W / 2,
+        VIEW_H / 2 + 14,
+      );
+      ctx.fillText(
+        nivelAtual === 2 ? 'A fase final começa agora!' : 'Prepare-se!',
+        VIEW_W / 2,
+        VIEW_H / 2 + 14,
+      );
+      ctx.restore();
+    }
 
     // Aviso de chefão
     if (state === 'playing' && bossWarn > 0) {
@@ -1589,7 +1668,7 @@
     } else if (state === 'gameover') {
       drawOverlay('FIM DE JOGO', 'Score: ' + score + '  ·  toque para reiniciar');
     } else if (state === 'win') {
-      drawOverlay('VITÓRIA!', 'Score: ' + score + '  ·  toque para jogar de novo');
+      drawOverlay('VITÓRIA!', '2 níveis concluídos! Score: ' + score + '  ·  toque para jogar de novo');
     }
   }
 
