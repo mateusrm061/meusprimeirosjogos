@@ -21,10 +21,11 @@ const ITENS_LOJA = [
     id: 'escudo_inicial',
     icone: '🛡️',
     nome: 'Escudo Inicial',
-    descricao: 'Comece cada partida do Alex Kid com 3 segundos de invencibilidade.',
+    descricao: 'Comece até 3 partidas do Alex Kid com 3 segundos de invencibilidade.',
     preco: 100,
     chave: 'alexkid_escudo_inicial',
-    tipo: 'unico',
+    tipo: 'usos',
+    usos: 3,
   },
   {
     id: 'prancha_dourada',
@@ -117,7 +118,7 @@ function lerValor(chave) {
 }
 
 function quantidadeDoItem(item) {
-  if (item.tipo === 'contador') {
+  if (item.tipo === 'contador' || item.tipo === 'usos') {
     return Math.max(0, parseInt(lerValor(item.chave), 10) || 0);
   }
   return lerValor(item.chave) === '1' ? 1 : 0;
@@ -132,12 +133,15 @@ function comprarItem(item) {
     return;
   }
   if (item.tipo === 'unico' && atual >= 1) return;
+  if (item.tipo === 'usos' && atual > 0) return;
   if (item.tipo === 'contador' && item.max && atual >= item.max) return;
 
   try {
     localStorage.setItem(MOEDAS_KEY, String(saldo - item.preco));
     if (item.tipo === 'contador') {
       localStorage.setItem(item.chave, String(atual + 1));
+    } else if (item.tipo === 'usos') {
+      localStorage.setItem(item.chave, String(item.usos || 1));
     } else {
       localStorage.setItem(item.chave, '1');
     }
@@ -149,7 +153,8 @@ function comprarItem(item) {
 
 function criarCartaoLoja(item, saldo) {
   const quantidade = quantidadeDoItem(item);
-  const comprado = item.tipo === 'unico' && quantidade >= 1;
+  const comprado = (item.tipo === 'unico' && quantidade >= 1)
+    || (item.tipo === 'usos' && quantidade > 0);
   const maximo = item.tipo === 'contador' && item.max && quantidade >= item.max;
 
   const cartao = document.createElement('article');
@@ -171,6 +176,9 @@ function criarCartaoLoja(item, saldo) {
   if (item.tipo === 'contador') {
     const limite = item.max ? `/${item.max}` : '';
     preco.textContent = `${item.preco} moedas · você tem ${quantidade}${limite}`;
+  } else if (item.tipo === 'usos' && quantidade > 0) {
+    const textoPartidas = quantidade === 1 ? 'partida restante' : 'partidas restantes';
+    preco.textContent = `${item.preco} moedas · ${quantidade} ${textoPartidas}`;
   } else {
     preco.textContent = `${item.preco} moedas`;
   }
