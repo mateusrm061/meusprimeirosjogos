@@ -152,6 +152,7 @@
   const SKIN_FLAMENGO_KEY = 'alexkid_skin_flamengo';
   const SKIN_BRASIL_KEY = 'alexkid_skin_brasil';
   const SKIN_TIGRE_KEY = 'alexkid_skin_tigre';
+  const SKIN_CACHORRO_KEY = 'alexkid_skin_cachorro';
   let vidasExtras = 0;
   let escudoInicial = false;
   let pranchaDourada = false;
@@ -159,6 +160,7 @@
   let skinFlamengo = false;
   let skinBrasil = false;
   let skinTigre = false;
+  let skinCachorro = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -173,6 +175,7 @@
     skinFlamengo = lerFlag(SKIN_FLAMENGO_KEY);
     skinBrasil = lerFlag(SKIN_BRASIL_KEY);
     skinTigre = lerFlag(SKIN_TIGRE_KEY);
+    skinCachorro = lerFlag(SKIN_CACHORRO_KEY);
   }
   let camX = 0;
   let shake = 0;
@@ -338,13 +341,35 @@
     "..tttt....tttt..",
     "..kkkk....kkkk..",
   ];
+  // Skin Cachorro: cachorro marrom de orelhas caídas, focinho e patas brancas
+  const CACHORRO = [
+    "...dd......dd...",
+    "..dddd....dddd..",
+    "..mmmmmmmmmmmm..",
+    "..mmmmmmmmmmmm..",
+    "..mmkkmmmmkkmm..",
+    "..mmmmmwwmmmmm..",
+    "..mmmmwwwwmmmm..",
+    "...mmmwkkwmmm...",
+    "....mmmmmmmm....",
+    "...mmmmmmmmmm...",
+    "..mmmmwwwwmmmm..",
+    "..mmmmwwwwmmmm..",
+    "..mmmmwwwwmmmm..",
+    "..mmmmmmmmmmmm..",
+    "..mmmmmmmmmmmm..",
+    "..mmmm....mmmm..",
+    "..mmmm....mmmm..",
+    "..mmmm....mmmm..",
+    "..wwww....wwww..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
     g: '#2ecc71', j: '#ff8c1a', p: '#2c3e91',
     c: '#2b1a0e', f: '#d71920', k: '#111111',
     y: '#ffdf00', v: '#009739', u: '#012169',
-    t: '#f97316',
+    t: '#f97316', m: '#c08457', d: '#8d5524',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -392,6 +417,16 @@
     "..tttt....tttt..",
     "..tttt....kkkk..",
     "..kkkk..........",
+  ]);
+  const CACHORRO_WALK_A = criarQuadro(CACHORRO, 16, [
+    "..mmmm....mmmm..",
+    "..wwww....mmmm..",
+    "..........wwww..",
+  ]);
+  const CACHORRO_WALK_B = criarQuadro(CACHORRO, 16, [
+    "..mmmm....mmmm..",
+    "..mmmm....wwww..",
+    "..wwww..........",
   ]);
 
   // ===== Construção do nível =====
@@ -1765,6 +1800,39 @@
     ctx.restore();
   }
 
+  function drawArranhoes(x, y, dir, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.sin(time * 20) * 0.07);
+
+    // Três marcas de arranhão em diagonal
+    for (let i = -1; i <= 1; i += 1) {
+      const oy = i * 8;
+      const desloc = (i + 1) * 3;
+      ctx.fillStyle = i === 0 ? '#ffffff' : '#e2e8f0';
+      ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-20 + desloc, oy - 6);
+      ctx.quadraticCurveTo(-2, oy - 2, 22 + desloc, oy - 9);
+      ctx.quadraticCurveTo(2, oy + 3, -20 + desloc, oy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Brilho nas pontas
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = -1; i <= 1; i += 1) {
+      const oy = i * 8;
+      ctx.beginPath();
+      ctx.arc(22 + (i + 1) * 3, oy - 7, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawRugido(x, y, dir, rot) {
     const pulso = 1 + Math.sin(time * 24) * 0.08;
     ctx.save();
@@ -1964,6 +2032,10 @@
   }
 
   function drawSurfboard(x, y, dir, rot) {
+    if (skinCachorro) {
+      drawArranhoes(x, y, dir, rot);
+      return;
+    }
     if (skinTigre) {
       drawRugido(x, y, dir, rot);
       return;
@@ -2020,11 +2092,15 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinTigre
-      ? TIGRE
-      : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)));
+    let spr = skinCachorro
+      ? CACHORRO
+      : (skinTigre
+        ? TIGRE
+        : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))));
     if (andando) {
-      if (skinTigre) {
+      if (skinCachorro) {
+        spr = passo === 0 ? CACHORRO_WALK_A : CACHORRO_WALK_B;
+      } else if (skinTigre) {
         spr = passo === 0 ? TIGRE_WALK_A : TIGRE_WALK_B;
       } else if (skinBrasil) {
         spr = passo === 0 ? BRASIL_WALK_A : BRASIL_WALK_B;

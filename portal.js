@@ -90,6 +90,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_tigre',
     tipo: 'unico',
   },
+  {
+    id: 'skin_cachorro',
+    icone: '🐶',
+    nome: 'Cachorro',
+    descricao: 'Transforma o Alex Kid em um cachorro que lança arranhões.',
+    preco: 200,
+    chave: 'alexkid_skin_cachorro',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
