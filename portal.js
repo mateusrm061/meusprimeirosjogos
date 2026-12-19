@@ -81,6 +81,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_brasil',
     tipo: 'unico',
   },
+  {
+    id: 'skin_tigre',
+    icone: '🐯',
+    nome: 'Menino Tigre',
+    descricao: 'Veste o Alex Kid com uma fantasia de tigre e faz ele lançar rugidos.',
+    preco: 150,
+    chave: 'alexkid_skin_tigre',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
