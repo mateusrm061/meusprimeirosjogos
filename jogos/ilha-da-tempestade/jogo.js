@@ -106,6 +106,7 @@ const estado = {
   textos: [],
   tiros: [],
   cam: { x: 0, y: 0 },
+  botaoAtirar: false,
   mira: { x: LARGURA / 2 + 180, y: ALTURA / 2 },
   tempestade: { x: ILHA.cx, y: ILHA.cy, raio: 760 },
 };
@@ -466,15 +467,37 @@ function atualizarJogador(dt) {
   }
   limitarIlha(p);
 
-  const alvoX = estado.cam.x + estado.mira.x;
-  const alvoY = estado.cam.y + estado.mira.y;
+  let alvoX = estado.cam.x + estado.mira.x;
+  let alvoY = estado.cam.y + estado.mira.y;
+
+  // No botão de atirar, mira automaticamente no adversário mais próximo
+  if (estado.botaoAtirar && !entrada.ponteiro.pressionado) {
+    let maisPerto = 640;
+    let alvo = null;
+    for (const outro of estado.lutadores) {
+      if (outro.ehJogador || !outro.vivo) continue;
+      const d = Math.hypot(outro.x - p.x, outro.y - p.y);
+      if (d < maisPerto) {
+        maisPerto = d;
+        alvo = outro;
+      }
+    }
+    if (alvo) {
+      alvoX = alvo.x;
+      alvoY = alvo.y;
+    }
+  }
+
   p.angulo = Math.atan2(alvoY - p.y, alvoX - p.x);
   p.cdTiro = Math.max(0, p.cdTiro - dt);
   p.recuo = Math.max(0, p.recuo - dt * 6);
   p.flash = Math.max(0, p.flash - dt);
 
   const arma = ARMAS[estado.armaTier];
-  if ((entrada.ponteiro.pressionado || entrada.pressionada('Space')) && p.cdTiro <= 0) {
+  if (
+    (entrada.ponteiro.pressionado || entrada.pressionada('Space') || estado.botaoAtirar)
+    && p.cdTiro <= 0
+  ) {
     p.cdTiro = arma.cadencia;
     atirar(p);
   }
@@ -1297,6 +1320,7 @@ bindBotao('btn-move-right', () => { comandos.direita = true; }, () => { comandos
 bindBotao('btn-move-up', () => { comandos.cima = true; }, () => { comandos.cima = false; });
 bindBotao('btn-move-down', () => { comandos.baixo = true; }, () => { comandos.baixo = false; });
 bindBotao('btn-construir', construirMuro);
+bindBotao('btn-atirar', () => { estado.botaoAtirar = true; }, () => { estado.botaoAtirar = false; });
 entrada.aoPressionar('KeyB', construirMuro);
 
 const btnTelaCheia = document.querySelector('#btn-tela-cheia');

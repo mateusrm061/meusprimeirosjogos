@@ -148,19 +148,47 @@
       .btn-mover.dir { grid-column: 3; grid-row: 2; }
       .btn-mover.baixo { grid-column: 2; grid-row: 3; }
 
+      .btn-atirar {
+        display: none;
+        position: fixed;
+        right: 18px;
+        bottom: 22px;
+        z-index: 30;
+        width: 78px;
+        height: 78px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.65);
+        background: rgba(234, 88, 12, 0.72);
+        color: #fff;
+        font-size: 32px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .btn-atirar:active {
+        transform: scale(0.94);
+        background: rgba(249, 115, 22, 0.9);
+      }
+
+      body.touch .btn-atirar {
+        display: block;
+      }
+
       .btn-construir {
         display: none;
         position: fixed;
-        right: 16px;
-        bottom: 22px;
+        right: 29px;
+        bottom: 112px;
         z-index: 30;
-        width: 68px;
-        height: 68px;
+        width: 56px;
+        height: 56px;
         border-radius: 50%;
         border: 2px solid rgba(255, 255, 255, 0.5);
         background: rgba(15, 23, 42, 0.56);
         color: #fff;
-        font-size: 28px;
+        font-size: 24px;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
@@ -248,7 +276,7 @@
       </div>
 
       <p class="ajuda">
-        WASD/setas ou botões movem você · Mouse/dedo miram e atiram · Espaço atira · B constrói muro · colete baús e sobreviva à tempestade!
+        WASD/setas ou botões movem você · Mouse/dedo miram · Espaço ou botão 🔫 atira · B ou 🧱 constrói muro · colete baús e sobreviva à tempestade!
       </p>
     </main>
 
@@ -258,6 +286,7 @@
       <button type="button" class="btn-mover dir" id="btn-move-right" aria-label="Direita">▶</button>
       <button type="button" class="btn-mover baixo" id="btn-move-down" aria-label="Baixo">▼</button>
     </div>
+    <button type="button" class="btn-atirar" id="btn-atirar" aria-label="Atirar">🔫</button>
     <button type="button" class="btn-construir" id="btn-construir" aria-label="Construir muro">🧱</button>
 
     <script type="module" src="./jogo.js"></script>
