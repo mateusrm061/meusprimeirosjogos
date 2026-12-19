@@ -35,4 +35,11 @@ export const jogos = [
       'Battle royale de paintball: colete baús, construa muros, enfrente outras pessoas e sobreviva à tempestade que fecha.',
     pasta: 'ilha-da-tempestade',
   },
+  {
+    id: 'labirinto-neon',
+    titulo: 'Labirinto Neon',
+    descricao:
+      'Inspirado nos clássicos labirintos de arcade: coma os pontos, fuja dos fantasmas e use as frutas de poder.',
+    pasta: 'labirinto-neon',
+  },
 ];
