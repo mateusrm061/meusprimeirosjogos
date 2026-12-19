@@ -573,7 +573,7 @@ function atualizar(dt) {
     }
   }
 
-  // Se a bola ficar presa por mais de 5 segundos (ou 2,5s no escanteio), volta para o meio
+  // Se a bola ficar parada por mais de 2,5 segundos, volta para o meio
   const bola = estado.bola;
   const velBola = Math.hypot(bola.vx, bola.vy);
   if (velBola < 18) estado.bolaParadaT += dt;
@@ -586,7 +586,7 @@ function atualizar(dt) {
   if (noEscanteio && velBola < 110) estado.bolaEscanteioT += dt;
   else estado.bolaEscanteioT = 0;
 
-  if (estado.bolaParadaT > 5 || estado.bolaEscanteioT > 2.5) {
+  if (estado.bolaParadaT > 2.5 || estado.bolaEscanteioT > 2.5) {
     estado.bolaParadaT = 0;
     estado.bolaEscanteioT = 0;
     const centroX = CAMPO.x + CAMPO.w / 2;
