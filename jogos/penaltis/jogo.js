@@ -34,6 +34,18 @@ const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add('touch');
 
 let audioCtx = null;
+const CHAVE_BOLA_DOURADA = 'penaltis_bola_dourada';
+let bolaDourada = false;
+
+function carregarExtras() {
+  try {
+    bolaDourada = localStorage.getItem(CHAVE_BOLA_DOURADA) === '1';
+  } catch {
+    bolaDourada = false;
+  }
+}
+window.addEventListener('storage', carregarExtras);
+carregarExtras();
 
 function initAudio() {
   try {
@@ -131,6 +143,7 @@ function confete(x, y) {
 
 function iniciarJogo() {
   initAudio();
+  carregarExtras();
   estado.rodando = true;
   estado.acabou = false;
   estado.gols = 0;
@@ -565,15 +578,32 @@ function desenharBola(ctx, tempo) {
   ctx.fill();
 
   ctx.rotate(rot);
-  ctx.fillStyle = '#f8fafc';
-  ctx.strokeStyle = '#0f172a';
+  if (bolaDourada) {
+    const brilho = ctx.createRadialGradient(
+      -raio * 0.35,
+      -raio * 0.35,
+      1,
+      0,
+      0,
+      raio * 1.15,
+    );
+    brilho.addColorStop(0, '#fffbe6');
+    brilho.addColorStop(0.4, '#fde047');
+    brilho.addColorStop(0.8, '#eab308');
+    brilho.addColorStop(1, '#a16207');
+    ctx.fillStyle = brilho;
+    ctx.strokeStyle = '#78350f';
+  } else {
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#0f172a';
+  }
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 0, raio, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = bolaDourada ? '#78350f' : '#111827';
   ctx.beginPath();
   for (let i = 0; i < 5; i += 1) {
     const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
@@ -589,6 +619,13 @@ function desenharBola(ctx, tempo) {
     const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
     ctx.beginPath();
     ctx.arc(Math.cos(a) * raio * 0.72, Math.sin(a) * raio * 0.72, raio * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (bolaDourada) {
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-raio * 0.32, -raio * 0.38, raio * 0.24, raio * 0.14, -0.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

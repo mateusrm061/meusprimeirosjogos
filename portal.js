@@ -63,6 +63,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_flamengo',
     tipo: 'unico',
   },
+  {
+    id: 'bola_dourada_penaltis',
+    icone: '⚽',
+    nome: 'Bola Dourada nos Pênaltis',
+    descricao: 'Deixa a bola do Pênaltis Decisivos dourada e brilhante.',
+    preco: 125,
+    chave: 'penaltis_bola_dourada',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
