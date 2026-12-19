@@ -572,8 +572,8 @@
   function startGame() {
     carregarMelhorias();
     score = 0; lives = 3 + vidasExtras;
-    bannerNivel = 2.4;
-    buildLevel(2);
+    bannerNivel = 0;
+    buildLevel(1);
     resetPlayer();
     state = 'playing';
   }
@@ -1638,7 +1638,7 @@
       ctx.font = 'bold 18px monospace';
       ctx.fillStyle = '#ffffff';
       const textoBanner = nivelAtual === 2
-        ? 'Boa sorte na fase final!'
+        ? '3 vidas restauradas! A fase final começa agora!'
         : 'Prepare-se!';
       ctx.strokeText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
       ctx.fillText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
