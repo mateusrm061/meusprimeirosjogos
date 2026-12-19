@@ -740,6 +740,9 @@
   function startGame() {
     carregarMelhorias();
     score = 0; lives = 3 + vidasExtras;
+    if (vidasExtras > 0) {
+      try { localStorage.setItem(VIDAS_EXTRAS_KEY, '0'); } catch (e) {}
+    }
     bannerNivel = 0;
     buildLevel(1);
     resetPlayer();
