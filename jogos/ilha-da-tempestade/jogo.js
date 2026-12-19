@@ -36,7 +36,26 @@ const els = {
   tempestade: document.querySelector('#tempestade'),
   muros: document.querySelector('#muros'),
   arma: document.querySelector('#arma'),
+  moedas: document.querySelector('#moedas'),
 };
+
+const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
+
+function lerMoedas() {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function salvarMoedas() {
+  try {
+    localStorage.setItem(MOEDAS_KEY, String(estado.moedas));
+  } catch {
+    // sem localStorage: mantém apenas nesta sessão
+  }
+}
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
 const comandos = { esquerda: false, direita: false, cima: false, baixo: false };
@@ -93,6 +112,7 @@ const estado = {
   vitoria: false,
   tempoJogo: 0,
   abates: 0,
+  moedas: 0,
   murosRestantes: 3,
   cdMuro: 0,
   regenMuro: 0,
@@ -122,6 +142,7 @@ function atualizarHUD() {
   }
   if (els.muros) els.muros.textContent = String(estado.murosRestantes);
   if (els.arma) els.arma.textContent = ARMAS[estado.armaTier].curto;
+  if (els.moedas) els.moedas.textContent = String(estado.moedas);
 }
 
 function pontoNaIlha(margem = 0.88) {
@@ -176,6 +197,7 @@ function iniciarJogo() {
   estado.vitoria = false;
   estado.tempoJogo = 0;
   estado.abates = 0;
+  estado.moedas = lerMoedas();
   estado.murosRestantes = 3;
   estado.cdMuro = 0;
   estado.regenMuro = 5;
@@ -334,10 +356,12 @@ function eliminar(alvo, atirador) {
   }
   if (atirador && atirador.ehJogador) {
     estado.abates += 1;
+    estado.moedas += 3;
+    salvarMoedas();
     estado.textos.push({
       x: alvo.x,
       y: alvo.y - 24,
-      texto: `ELIMINOU ${alvo.nome}!`,
+      texto: `ELIMINOU ${alvo.nome}! +3 moedas`,
       cor: '#facc15',
       idade: 0,
       vida: 1.15,
