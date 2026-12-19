@@ -743,8 +743,20 @@ const G = {
   pendingRaise: null, // { fromTeam, byPlayer, betIndex }
   lastTrickWinner: null, // player que venceu a última rodada (null = empate)
   dealer: 3,
+  winnerTeam: null,
   log: [],
 };
+
+const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
+
+function adicionarMoedas(quantidade) {
+  try {
+    const atual = Math.max(0, parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0);
+    localStorage.setItem(MOEDAS_KEY, String(atual + quantidade));
+  } catch {
+    // sem localStorage: não é possível salvar as moedas
+  }
+}
 
 // ===================== HELPERS =====================
 function cardValue(card) {
@@ -910,7 +922,12 @@ function awardRound(team, value) {
   render();
   if (G.scores[team] >= TARGET) {
     G.state = 'gameOver';
+    G.winnerTeam = team;
     addLog(`🏆 ${TEAMS[team].name} VENCERAM O JOGO!`, team === 0 ? 'me' : 'opp');
+    if (team === 0) {
+      adicionarMoedas(20);
+      addLog('🪙 Você ganhou +20 moedas!', 'me');
+    }
     render();
   } else {
     G.state = 'roundEnd';
@@ -921,7 +938,12 @@ function awardRound(team, value) {
 
 function gameOver(team) {
   G.state = 'gameOver';
+  G.winnerTeam = team;
   addLog(`🏆 ${TEAMS[team].name} VENCERAM O JOGO!`, team === 0 ? 'me' : 'opp');
+  if (team === 0) {
+    adicionarMoedas(20);
+    addLog('🪙 Você ganhou +20 moedas!', 'me');
+  }
   render();
 }
 
@@ -1128,8 +1150,14 @@ function renderStatus() {
   const msg = document.getElementById('trickMsg');
   if (G.state === 'idle') { st.textContent = 'Preparando…'; msg.textContent = 'Embaralhando…'; return; }
   if (G.state === 'gameOver') {
-    st.textContent = 'Fim de jogo! Clique em "Nova partida" para jogar de novo.';
-    msg.textContent = '🏆 Fim de jogo';
+    msg.className = 'msg';
+    if (G.winnerTeam === 0) {
+      st.textContent = 'Você venceu a partida! +20 moedas. Clique em "Nova partida" para jogar de novo.';
+      msg.textContent = '🏆 Vitória! +20 moedas';
+    } else {
+      st.textContent = 'Eles venceram! Clique em "Nova partida" para jogar de novo.';
+      msg.textContent = 'Fim de jogo';
+    }
     return;
   }
   if (G.state === 'awaitingResponse' && G.pendingRaise) {
