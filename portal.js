@@ -41,7 +41,7 @@ const ITENS_LOJA = [
     icone: '🧢',
     nome: 'Skin de Skatista',
     descricao: 'Deixa o Alex Kid com visual de skatista e faz ele atirar skates.',
-    preco: 100,
+    preco: 150,
     chave: 'alexkid_skin_skatista',
     tipo: 'unico',
   },
