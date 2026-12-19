@@ -45,6 +45,8 @@
       </section>
     </main>
 
-    <script type="module" src="./portal.js"></script>
+    <script type="module">
+      import(`./portal.js?t=${Date.now()}`);
+    </script>
   </body>
 </html>
