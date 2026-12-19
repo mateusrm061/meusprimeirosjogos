@@ -155,7 +155,7 @@ function renderLoja(mensagem = '') {
 function criarCartao(jogo) {
   const link = document.createElement('a');
   link.className = 'cartao-jogo';
-  link.href = `./jogos/${encodeURIComponent(jogo.pasta)}/`;
+  link.href = `./jogos/${encodeURIComponent(jogo.pasta)}/?t=${Date.now()}`;
 
   const titulo = document.createElement('h3');
   titulo.textContent = jogo.titulo;

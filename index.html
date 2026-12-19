@@ -48,5 +48,10 @@
     <script type="module">
       import(`./portal.js?t=${Date.now()}`);
     </script>
+      <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
   </body>
 </html>

@@ -288,6 +288,13 @@
     <button type="button" class="btn-atirar" id="btn-atirar" aria-label="Atirar">🔫</button>
     <button type="button" class="btn-construir" id="btn-construir" aria-label="Construir muro">🧱</button>
 
-    <script type="module" src="./jogo.js"></script>
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+      <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
   </body>
 </html>

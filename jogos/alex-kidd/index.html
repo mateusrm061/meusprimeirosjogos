@@ -1609,5 +1609,10 @@
   requestAnimationFrame(loop);
 })();
 </script>
-</body>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
 </html>

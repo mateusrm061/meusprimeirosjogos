@@ -135,6 +135,13 @@
       </p>
     </main>
 
-    <script type="module" src="./jogo.js"></script>
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+      <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
   </body>
 </html>
