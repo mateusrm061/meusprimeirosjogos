@@ -28,11 +28,4 @@ export const jogos = [
       'Jogo de mira com alvos coloridos e explosões de confete — sem sangue!',
     pasta: 'tiro-sem-sangue',
   },
-  {
-    id: 'tiro-com-pessoas',
-    titulo: 'Tiro com Pessoas',
-    descricao:
-      'Paintball em primeira pessoa: ande pelo campo enfrentando pessoas e vilões mascarados que atiram de volta. Sem sangue!',
-    pasta: 'tiro-com-pessoas',
-  },
 ];
