@@ -150,11 +150,13 @@
   const PRANCHA_DOURADA_KEY = 'alexkid_prancha_dourada';
   const SKIN_SKATISTA_KEY = 'alexkid_skin_skatista';
   const SKIN_FLAMENGO_KEY = 'alexkid_skin_flamengo';
+  const SKIN_BRASIL_KEY = 'alexkid_skin_brasil';
   let vidasExtras = 0;
   let escudoInicial = false;
   let pranchaDourada = false;
   let skinSkatista = false;
   let skinFlamengo = false;
+  let skinBrasil = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -167,6 +169,7 @@
     pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
     skinSkatista = lerFlag(SKIN_SKATISTA_KEY);
     skinFlamengo = lerFlag(SKIN_FLAMENGO_KEY);
+    skinBrasil = lerFlag(SKIN_BRASIL_KEY);
   }
   let camX = 0;
   let shake = 0;
@@ -288,11 +291,34 @@
     "..ssss....ssss..",
     "..kkkk....kkkk..",
   ];
+  // Skin Brasil: cabelo escuro, camisa amarela com detalhes verdes, short azul e meião branco
+  const BRASIL = [
+    ".....cccccc.....",
+    "....cccccccc....",
+    "...cccccccccc...",
+    "...cssssssssc...",
+    "...ssssssssss...",
+    "...sossssssos...",
+    "...ssssssssss...",
+    "....ssssssss....",
+    ".....ssssss.....",
+    "....vvvvvvvv....",
+    "...vyyyyyyyyv...",
+    "..vyyyyyyyyyyv..",
+    "..vyyyyyyyyyyv..",
+    "..vvvyyyyyyvvv..",
+    "..vyyyyyyyyyyv..",
+    "..yyyyyyyyyyyy..",
+    "..uuuuuuuuuuuu..",
+    "..ssss....ssss..",
+    "..wwww....wwww..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
     g: '#2ecc71', j: '#ff8c1a', p: '#2c3e91',
     c: '#2b1a0e', f: '#d71920', k: '#111111',
+    y: '#ffdf00', v: '#009739', u: '#012169',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -320,6 +346,16 @@
     "..wwww....wwww..",
     "..ssss....kkkk..",
     "..kkkk..........",
+  ]);
+  const BRASIL_WALK_A = criarQuadro(BRASIL, 16, [
+    "..uuuu....uuuu..",
+    "..wwww....ssss..",
+    "..........wwww..",
+  ]);
+  const BRASIL_WALK_B = criarQuadro(BRASIL, 16, [
+    "..uuuu....uuuu..",
+    "..ssss....wwww..",
+    "..wwww..........",
   ]);
 
   // ===== Construção do nível =====
@@ -1693,6 +1729,93 @@
     ctx.restore();
   }
 
+  function drawPassaroBrasil(x, y, dir, rot) {
+    const asa = Math.sin(time * 24) * 7;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.sin(time * 16) * 0.08);
+
+    // Cauda
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(-15, 0);
+    ctx.lineTo(-30, -7);
+    ctx.lineTo(-26, 0);
+    ctx.lineTo(-30, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Asa de trás
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.ellipse(-3, -10, 14, 7 + asa * 0.15, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo amarelo
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 17, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Blusa do Brasil: gola verde, faixa e shortinho azul
+    ctx.strokeStyle = '#009739';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(9, -1, 6, Math.PI * 0.55, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.fillStyle = '#012169';
+    ctx.fillRect(-9, 6, 16, 4);
+    ctx.fillStyle = '#009739';
+    ctx.fillRect(-9, 6, 16, 1.5);
+    ctx.fillStyle = '#009739';
+    ctx.beginPath();
+    ctx.arc(-1, 0, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffdf00';
+    ctx.beginPath();
+    ctx.arc(-1, 0, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cabeça
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(14, -4, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bico
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(21, -4);
+    ctx.lineTo(28, -1);
+    ctx.lineTo(21, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Olho
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(16, -6, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Asa da frente
+    ctx.fillStyle = 'rgba(255, 223, 0, 0.95)';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(-2, 6 - asa * 0.2, 13, 7, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawSoccerBall(x, y, dir, rot) {
     ctx.save();
     ctx.translate(x, y);
@@ -1768,6 +1891,10 @@
   }
 
   function drawSurfboard(x, y, dir, rot) {
+    if (skinBrasil) {
+      drawPassaroBrasil(x, y, dir, rot);
+      return;
+    }
     if (skinFlamengo) {
       drawSoccerBall(x, y, dir, rot);
       return;
@@ -1816,9 +1943,13 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX);
+    let spr = skinBrasil
+      ? BRASIL
+      : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX));
     if (andando) {
-      if (skinFlamengo) {
+      if (skinBrasil) {
+        spr = passo === 0 ? BRASIL_WALK_A : BRASIL_WALK_B;
+      } else if (skinFlamengo) {
         spr = passo === 0 ? FLAMENGO_WALK_A : FLAMENGO_WALK_B;
       } else if (skinSkatista) {
         spr = passo === 0 ? SKATER_WALK_A : SKATER_WALK_B;

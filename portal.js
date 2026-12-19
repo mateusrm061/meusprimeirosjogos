@@ -72,6 +72,15 @@ const ITENS_LOJA = [
     chave: 'penaltis_bola_dourada',
     tipo: 'unico',
   },
+  {
+    id: 'skin_brasil',
+    icone: '🇧🇷',
+    nome: 'Menino da Seleção',
+    descricao: 'Veste o Alex Kid com a camisa do Brasil e faz ele lançar passarinhos amarelos com a blusa do Brasil.',
+    preco: 150,
+    chave: 'alexkid_skin_brasil',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
