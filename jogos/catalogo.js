@@ -23,9 +23,9 @@ export const jogos = [
   },
   {
     id: 'tiro-sem-sangue',
-    titulo: 'Tiro Sem Sangue',
+    titulo: 'Atirar em Balões',
     descricao:
-      'Jogo de mira com alvos coloridos e explosões de confete — sem sangue!',
+      'Jogo de mira para estourar balões, drones e discos com explosões de confete — sem sangue!',
     pasta: 'tiro-sem-sangue',
   },
   {

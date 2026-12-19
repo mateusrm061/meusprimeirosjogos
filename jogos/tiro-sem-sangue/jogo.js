@@ -832,7 +832,7 @@ function desenhar(ctx, _delta, tempo) {
   ctx.restore();
 
   if (!estado.rodando && !estado.acabou) {
-    desenharOverlay(ctx, 'TIRO SEM SANGUE', [
+    desenharOverlay(ctx, 'ATIRAR EM BALÕES', [
       'Mire com o mouse ou dedo e clique/toque para atirar',
       'Setas/WASD movem a mira · Espaço atira',
       'Clique/toque para começar',
