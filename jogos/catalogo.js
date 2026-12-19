@@ -49,4 +49,11 @@ export const jogos = [
       'Futebol arcade 3 contra 3: marque gols, defenda e vença em 90 segundos.',
     pasta: 'gol-futebol',
   },
+  {
+    id: 'penaltis',
+    titulo: 'Pênaltis Decisivos',
+    descricao:
+      'Disputa de pênaltis melhor de 5 contra um goleiro que se joga para defender.',
+    pasta: 'penaltis',
+  },
 ];
