@@ -199,10 +199,10 @@ function renderLoja(mensagem = '') {
 
 function concederBonusUmaVez() {
   try {
-    const chaveBonus = 'meusprimeirosjogos_bonus_150_v2';
+    const chaveBonus = 'meusprimeirosjogos_bonus_1000';
     if (localStorage.getItem(chaveBonus) === '1') return false;
     const saldo = lerSaldo();
-    localStorage.setItem(MOEDAS_KEY, String(saldo + 150));
+    localStorage.setItem(MOEDAS_KEY, String(saldo + 1000));
     localStorage.setItem(chaveBonus, '1');
     return true;
   } catch {
@@ -246,5 +246,5 @@ if (jogos.length === 0) {
 }
 
 const recebeuBonus = concederBonusUmaVez();
-renderLoja(recebeuBonus ? '🎁 Você recebeu 150 moedas de presente!' : '');
+renderLoja(recebeuBonus ? '🎁 Você recebeu 1.000 moedas de presente!' : '');
 window.addEventListener('storage', () => renderLoja());
