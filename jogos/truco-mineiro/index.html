@@ -805,6 +805,7 @@ function startRound() {
   G.pendingRaise = null;
   G.lastTrickWinner = null;
   G.state = 'playing';
+  G.winnerTeam = null;
   G.leader = (G.dealer + 1) % 4;
   G.current = G.leader;
   addLog('——— Nova mão ———');
