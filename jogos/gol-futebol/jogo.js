@@ -85,6 +85,8 @@ const estado = {
   textos: [],
   banner: '',
   bannerT: 0,
+  corBanner: '#facc15',
+  bolaParadaT: 0,
 };
 
 function atualizarHUD() {
@@ -135,6 +137,7 @@ function resetarKickoff() {
   estado.jogadorHumano = estado.jogadores.find((j) => j.papel === 'jogador');
   estado.bola = criarBola();
   estado.comemorando = 0;
+  estado.bolaParadaT = 0;
 }
 
 function iniciarJogo() {
@@ -147,10 +150,13 @@ function iniciarJogo() {
   estado.textos = [];
   estado.banner = '';
   estado.bannerT = 0;
+  estado.corBanner = '#facc15';
+  estado.bolaParadaT = 0;
   estado.ultimoGol = null;
   resetarKickoff();
   estado.banner = 'APITOU!';
   estado.bannerT = 1.2;
+  estado.corBanner = '#facc15';
   atualizarHUD();
 }
 
@@ -488,6 +494,7 @@ function marcarGol(time) {
   estado.comemorando = 2.0;
   estado.banner = time === 0 ? 'GOOOL NOSSO!' : 'GOL DELES!';
   estado.bannerT = 2.0;
+  estado.corBanner = time === 0 ? '#facc15' : '#f87171';
   estado.bola.vx = 0;
   estado.bola.vy = 0;
   const gx = time === 0 ? CAMPO.x + CAMPO.w : CAMPO.x;
@@ -560,6 +567,33 @@ function atualizar(dt) {
     if (p === humano || !p.querChutar) continue;
     if (Math.hypot(estado.bola.x - p.x, estado.bola.y - p.y) < 50) {
       aplicarChute(p);
+    }
+  }
+
+  // Se a bola ficar presa por mais de 5 segundos, volta para o meio
+  const bola = estado.bola;
+  const velBola = Math.hypot(bola.vx, bola.vy);
+  if (velBola < 18) {
+    estado.bolaParadaT += dt;
+  } else {
+    estado.bolaParadaT = 0;
+  }
+  if (estado.bolaParadaT > 5) {
+    estado.bolaParadaT = 0;
+    const centroX = CAMPO.x + CAMPO.w / 2;
+    const centroY = CAMPO.y + CAMPO.h / 2;
+    if (Math.hypot(bola.x - centroX, bola.y - centroY) > 24) {
+      bola.x = centroX;
+      bola.y = centroY;
+      bola.vx = 0;
+      bola.vy = 0;
+      estado.banner = 'BOLA NO MEIO!';
+      estado.bannerT = 1.1;
+      estado.corBanner = '#e2e8f0';
+      for (let i = 0; i < 8; i += 1) {
+        criarParticula(bola.x, bola.y, '#f8fafc');
+      }
+      tocar(520, 0.12, 'triangle', 0.06, -120);
     }
   }
 
@@ -843,7 +877,7 @@ function desenhar(ctx, _delta, tempo) {
     ctx.font = 'bold 62px system-ui, sans-serif';
     ctx.lineWidth = 8;
     ctx.strokeStyle = 'rgba(2,6,23,0.85)';
-    ctx.fillStyle = estado.ultimoGol === 0 ? '#facc15' : '#f87171';
+    ctx.fillStyle = estado.corBanner || '#facc15';
     ctx.strokeText(estado.banner, LARGURA / 2, ALTURA / 2 - 10);
     ctx.fillText(estado.banner, LARGURA / 2, ALTURA / 2 - 10);
     ctx.restore();
