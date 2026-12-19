@@ -378,7 +378,8 @@
     goal = { x: 88 * TILE + 6, y: 7 * TILE, w: 40, h: 2 * TILE, open: false };
     bossWarn = 0; bossWarned = false;
 
-    playerStart = { x: 3 * TILE + 9, y: 9 * TILE - ALTURA_NORMAL };
+    const startCol = nivel === 2 ? 44 : 3;
+    playerStart = { x: startCol * TILE + 9, y: 9 * TILE - ALTURA_NORMAL };
   }
 
   function coinAt(c, r) {
@@ -572,8 +573,8 @@
   function startGame() {
     carregarMelhorias();
     score = 0; lives = 3 + vidasExtras;
-    bannerNivel = 0;
-    buildLevel(1);
+    bannerNivel = 2.4;
+    buildLevel(2);
     resetPlayer();
     state = 'playing';
   }
@@ -1638,7 +1639,7 @@
       ctx.font = 'bold 18px monospace';
       ctx.fillStyle = '#ffffff';
       const textoBanner = nivelAtual === 2
-        ? '3 vidas restauradas! A fase final começa agora!'
+        ? 'Você está no meio do nível 2!'
         : 'Prepare-se!';
       ctx.strokeText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
       ctx.fillText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
