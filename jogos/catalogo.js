@@ -28,4 +28,11 @@ export const jogos = [
       'Jogo de mira com alvos coloridos e explosões de confete — sem sangue!',
     pasta: 'tiro-sem-sangue',
   },
+  {
+    id: 'ilha-da-tempestade',
+    titulo: 'Ilha da Tempestade',
+    descricao:
+      'Battle royale de paintball: colete baús, construa muros, enfrente bots e sobreviva à tempestade que fecha.',
+    pasta: 'ilha-da-tempestade',
+  },
 ];

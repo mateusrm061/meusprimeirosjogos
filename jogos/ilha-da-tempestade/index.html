@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Ilha da Tempestade — Battle Royale</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <style>
+      .pagina {
+        width: min(100%, 1080px);
+        margin: 0 auto;
+        padding: 12px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .topo h1 {
+        margin: 0;
+        font-size: clamp(1.15rem, 3vw, 1.6rem);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .selo {
+        background: #c084fc;
+        color: #260b3d;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .btn-tela-cheia {
+        padding: 6px 12px;
+        border: 1px solid var(--cor-borda);
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.72);
+        color: var(--cor-texto);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-tela-cheia:hover {
+        border-color: var(--cor-destaque);
+      }
+
+      .hud {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .hud div {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid var(--cor-borda);
+        border-radius: 11px;
+        padding: 6px 6px;
+        text-align: center;
+        color: var(--cor-suave);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        line-height: 1.15;
+      }
+
+      .hud strong {
+        display: block;
+        color: var(--cor-texto);
+        font-size: clamp(0.9rem, 2vw, 1.2rem);
+        letter-spacing: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .tela-wrap {
+        width: min(100%, 960px, calc((100dvh - 190px) * 1.6));
+        margin: 0 auto;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border: 1px solid var(--cor-borda);
+        border-radius: 16px;
+        background: #0c4a6e;
+        box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+        touch-action: none;
+        cursor: crosshair;
+      }
+
+      .ajuda {
+        margin: 0;
+        color: var(--cor-suave);
+        font-size: 0.8rem;
+        text-align: center;
+      }
+
+      .controles-toque {
+        display: none;
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        z-index: 30;
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 48px);
+        gap: 4px;
+      }
+
+      body.touch .controles-toque {
+        display: grid;
+      }
+
+      .btn-mover {
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.52);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .btn-mover:active { background: rgba(56, 189, 248, 0.55); }
+      .btn-mover.cima { grid-column: 2; grid-row: 1; }
+      .btn-mover.esq { grid-column: 1; grid-row: 2; }
+      .btn-mover.dir { grid-column: 3; grid-row: 2; }
+      .btn-mover.baixo { grid-column: 2; grid-row: 3; }
+
+      .btn-construir {
+        display: none;
+        position: fixed;
+        right: 16px;
+        bottom: 22px;
+        z-index: 30;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+        background: rgba(15, 23, 42, 0.56);
+        color: #fff;
+        font-size: 28px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body.touch .btn-construir {
+        display: block;
+      }
+
+      .pagina:fullscreen,
+      .pagina:-webkit-full-screen {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        padding: 10px 14px;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        background:
+          radial-gradient(circle at 20% 0%, #14264a 0%, transparent 45%),
+          radial-gradient(circle at 80% 100%, #2a1640 0%, transparent 45%),
+          var(--cor-fundo);
+      }
+
+      .pagina:fullscreen .topo,
+      .pagina:fullscreen .hud,
+      .pagina:-webkit-full-screen .topo,
+      .pagina:-webkit-full-screen .hud {
+        width: min(100%, 1140px);
+      }
+
+      .pagina:fullscreen .tela-wrap,
+      .pagina:-webkit-full-screen .tela-wrap {
+        width: min(96vw, calc((100dvh - 175px) * 1.6));
+      }
+
+      .pagina:fullscreen .ajuda,
+      .pagina:-webkit-full-screen .ajuda {
+        display: none;
+      }
+
+      .pagina:fullscreen::backdrop {
+        background: var(--cor-fundo);
+      }
+
+      @media (max-width: 650px) {
+        .pagina {
+          padding: 8px 10px 14px;
+          gap: 7px;
+        }
+        .hud {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 5px;
+        }
+        .hud div {
+          padding: 4px 4px;
+          font-size: 0.56rem;
+        }
+        .tela-wrap {
+          width: min(100%, calc((100dvh - 185px) * 1.6));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo">
+        <a href="../../index.html">← Voltar ao portal</a>
+        <h1>🏝️ Ilha da Tempestade <span class="selo">battle royale</span></h1>
+        <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
+      </header>
+
+      <section class="hud" aria-label="Placar">
+        <div>Vida <strong id="vida">100</strong></div>
+        <div>Abates <strong id="abates">0</strong></div>
+        <div>Vivos <strong id="vivos">8</strong></div>
+        <div>Tempestade <strong id="tempestade">75s</strong></div>
+        <div>Muros <strong id="muros">3</strong></div>
+        <div>Arma <strong id="arma">Pistola</strong></div>
+      </section>
+
+      <div class="tela-wrap">
+        <canvas id="tela" aria-label="Área do jogo Ilha da Tempestade"></canvas>
+      </div>
+
+      <p class="ajuda">
+        WASD/setas ou botões movem você · Mouse/dedo miram e atiram · Espaço atira · B constrói muro · colete baús e sobreviva à tempestade!
+      </p>
+    </main>
+
+    <div id="controles-toque" class="controles-toque" aria-label="Mover pelo mapa">
+      <button type="button" class="btn-mover cima" id="btn-move-up" aria-label="Cima">▲</button>
+      <button type="button" class="btn-mover esq" id="btn-move-left" aria-label="Esquerda">◀</button>
+      <button type="button" class="btn-mover dir" id="btn-move-right" aria-label="Direita">▶</button>
+      <button type="button" class="btn-mover baixo" id="btn-move-down" aria-label="Baixo">▼</button>
+    </div>
+    <button type="button" class="btn-construir" id="btn-construir" aria-label="Construir muro">🧱</button>
+
+    <script type="module" src="./jogo.js"></script>
+  </body>
+</html>
