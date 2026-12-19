@@ -54,6 +54,15 @@ const ITENS_LOJA = [
     chave: 'truco_cartas_douradas',
     tipo: 'unico',
   },
+  {
+    id: 'skin_flamengo',
+    icone: '⚽',
+    nome: 'Personagem Flamengo',
+    descricao: 'Veste o Alex Kid com a blusa rubro-negra do Flamengo e faz ele atirar uma bola de futebol.',
+    preco: 150,
+    chave: 'alexkid_skin_flamengo',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

@@ -149,10 +149,12 @@
   const ESCUDO_INICIAL_KEY = 'alexkid_escudo_inicial';
   const PRANCHA_DOURADA_KEY = 'alexkid_prancha_dourada';
   const SKIN_SKATISTA_KEY = 'alexkid_skin_skatista';
+  const SKIN_FLAMENGO_KEY = 'alexkid_skin_flamengo';
   let vidasExtras = 0;
   let escudoInicial = false;
   let pranchaDourada = false;
   let skinSkatista = false;
+  let skinFlamengo = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -164,6 +166,7 @@
     escudoInicial = lerFlag(ESCUDO_INICIAL_KEY);
     pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
     skinSkatista = lerFlag(SKIN_SKATISTA_KEY);
+    skinFlamengo = lerFlag(SKIN_FLAMENGO_KEY);
   }
   let camX = 0;
   let shake = 0;
@@ -263,10 +266,33 @@
     "..ssss....ssss..",
     "..wwww....wwww..",
   ];
+  // Skin Flamengo: cabelo escuro, blusa rubro-negra listrada, short branco e chuteiras pretas
+  const FLAMENGO = [
+    ".....cccccc.....",
+    "....cccccccc....",
+    "...cccccccccc...",
+    "...cssssssssc...",
+    "...ssssssssss...",
+    "...sossssssos...",
+    "...ssssssssss...",
+    "....ssssssss....",
+    ".....ssssss.....",
+    "....kkkkkkkk....",
+    "...ffffffffff...",
+    "..kkkkkkkkkkkk..",
+    "..ffffffffffff..",
+    "..kkkkkkkkkkkk..",
+    "..ffffffffffff..",
+    "..kkkkkkkkkkkk..",
+    "..wwwwwwwwwwww..",
+    "..ssss....ssss..",
+    "..kkkk....kkkk..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
     g: '#2ecc71', j: '#ff8c1a', p: '#2c3e91',
+    c: '#2b1a0e', f: '#d71920', k: '#111111',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -284,6 +310,16 @@
     "..pppp....pppp..",
     "..ssss....wwww..",
     "..wwww..........",
+  ]);
+  const FLAMENGO_WALK_A = criarQuadro(FLAMENGO, 16, [
+    "..wwww....wwww..",
+    "..kkkk....ssss..",
+    "..........kkkk..",
+  ]);
+  const FLAMENGO_WALK_B = criarQuadro(FLAMENGO, 16, [
+    "..wwww....wwww..",
+    "..ssss....kkkk..",
+    "..kkkk..........",
   ]);
 
   // ===== Construção do nível =====
@@ -1657,6 +1693,46 @@
     ctx.restore();
   }
 
+  function drawSoccerBall(x, y, dir, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Gomos pretos
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i += 1) {
+      const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+      const px = Math.cos(a) * 5;
+      const py = Math.sin(a) * 5;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    for (let i = 0; i < 5; i += 1) {
+      const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 10.2, Math.sin(a) * 10.2, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.arc(-5, -5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawSkateboard(x, y, dir, rot) {
     ctx.save();
     ctx.translate(x, y);
@@ -1692,6 +1768,10 @@
   }
 
   function drawSurfboard(x, y, dir, rot) {
+    if (skinFlamengo) {
+      drawSoccerBall(x, y, dir, rot);
+      return;
+    }
     if (skinSkatista) {
       drawSkateboard(x, y, dir, rot);
       return;
@@ -1736,9 +1816,11 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinSkatista ? SKATER : ALEX;
+    let spr = skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX);
     if (andando) {
-      if (skinSkatista) {
+      if (skinFlamengo) {
+        spr = passo === 0 ? FLAMENGO_WALK_A : FLAMENGO_WALK_B;
+      } else if (skinSkatista) {
         spr = passo === 0 ? SKATER_WALK_A : SKATER_WALK_B;
       } else {
         spr = passo === 0 ? ALEX_WALK_A : ALEX_WALK_B;
