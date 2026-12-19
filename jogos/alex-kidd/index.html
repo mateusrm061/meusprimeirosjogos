@@ -524,6 +524,7 @@
       vx: dir * 540, vy: 0,
       dir: dir, rot: 0,
       w: 46, h: 14,
+      idade: 0,
       hitBoss: false,
     });
   }
@@ -681,17 +682,23 @@
       boss.t += dt;
       boss.flash = Math.max(0, boss.flash - dt);
       const toward = (player.x + player.w / 2) < (boss.x + boss.w / 2) ? -1 : 1;
-      boss.dir = toward;
+      const playerInArena = player.x + player.w > 65 * TILE && player.x < COLS * TILE;
 
       if (boss.awake) {
+        boss.dir = toward;
         const distX = Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2));
         const verticalOverlap = player.y < boss.y + boss.h && player.y + player.h > boss.y;
-        const playerInArena = player.x + player.w > 65 * TILE && player.x < COLS * TILE;
         boss.attackCd = Math.max(0, boss.attackCd - dt);
         boss.waveCd = Math.max(0, boss.waveCd - dt);
         boss.jumpCd = Math.max(0, boss.jumpCd - dt);
 
-        if (boss.attackT > 0) {
+        if (!playerInArena) {
+          // Continua parado perto da porta até o jogador entrar na arena
+          boss.vx = 0;
+          boss.charging = false;
+          boss.attackT = 0;
+          boss.attackHit = false;
+        } else if (boss.attackT > 0) {
           // Golpe de braço
           boss.attackT -= dt;
           boss.vx = 0;
@@ -747,9 +754,11 @@
           }
         }
       } else {
-        // Fica parado até ser atacado pela primeira vez
+        // Fica parado perto da porta até ser atacado pela primeira vez
+        boss.dir = -1;
         boss.vx = 0;
         boss.charging = false;
+        boss.attackT = 0;
       }
 
       const estavaNoAr = !boss.onGround;
@@ -777,6 +786,7 @@
     // Pranchas lançadas
     for (let i = boards.length - 1; i >= 0; i--) {
       const b = boards[i];
+      b.idade += dt;
       b.x += b.vx * dt;
       b.rot += b.dir * 18 * dt;
       // Atravessa inimigos, matando
@@ -805,8 +815,8 @@
           sfx.win();
         }
       }
-      // Some ao sair do nível
-      if (b.x < -200 || b.x > LEVEL_W + 200) boards.splice(i, 1);
+      // Some ao sair do nível ou depois de um tempo
+      if (b.x < -200 || b.x > LEVEL_W + 200 || b.idade > 1.25) boards.splice(i, 1);
     }
 
     // Porta de saída (só abre depois de derrotar o chefão)
