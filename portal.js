@@ -199,7 +199,7 @@ function renderLoja(mensagem = '') {
 
 function concederBonusUmaVez() {
   try {
-    const chaveBonus = 'meusprimeirosjogos_bonus_150';
+    const chaveBonus = 'meusprimeirosjogos_bonus_150_v2';
     if (localStorage.getItem(chaveBonus) === '1') return false;
     const saldo = lerSaldo();
     localStorage.setItem(MOEDAS_KEY, String(saldo + 150));
