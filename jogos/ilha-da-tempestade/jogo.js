@@ -16,7 +16,7 @@ const DURACAO_TEMPESTADE = 75;
 
 const CORES_PARTICULAS = ['#38bdf8', '#facc15', '#a3e635', '#f472b6', '#c084fc', '#fb923c', '#ffffff'];
 const CORES_BOTS = ['#f97316', '#ef4444', '#8b5cf6', '#14b8a6', '#eab308', '#ec4899', '#6366f1'];
-const NOMES_BOTS = ['Luna', 'Trovão', 'Faísca', 'Névoa', 'Rex', 'Vortex', 'Prisma'];
+const NOMES_BOTS = ['Ana', 'Bruno', 'Carla', 'Diego', 'Eva', 'Felipe', 'Gabi'];
 
 const ARMAS = [
   { nome: 'Pistola', curto: 'Pistola', dano: 18, cadencia: 0.34, cor: '#94a3b8' },
@@ -201,7 +201,7 @@ function iniciarJogo() {
     maxHp: 100,
     vivo: true,
     corCamisa: '#38bdf8',
-    corCalo: '#0f172a',
+    corCalca: '#0f172a',
     corPele: '#f2c6a0',
     corCabelo: '#3b2416',
     armaTier: 0,
@@ -234,7 +234,7 @@ function iniciarJogo() {
       maxHp: 100,
       vivo: true,
       corCamisa: CORES_BOTS[i % CORES_BOTS.length],
-      corCalo: '#1f2937',
+      corCalca: '#1f2937',
       corPele: escolher(['#f2c6a0', '#d99a6c', '#b8734b', '#8d5524']),
       corCabelo: escolher(['#111827', '#3b2416', '#a16207']),
       armaTier: tier,
@@ -903,7 +903,7 @@ function desenharLutador(ctx, l, tempo) {
   // Sombra
   ctx.fillStyle = 'rgba(15,23,42,0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, 8, 20, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 10, 24, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Anel do jogador
@@ -912,7 +912,7 @@ function desenharLutador(ctx, l, tempo) {
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.arc(0, 0, 23, 0, Math.PI * 2);
+    ctx.arc(0, 0, 31, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -921,64 +921,144 @@ function desenharLutador(ctx, l, tempo) {
   ctx.rotate(l.angulo);
 
   const recuo = l.recuo * 4;
-  // Braços
-  ctx.fillStyle = l.corPele;
-  ctx.beginPath();
-  ctx.arc(4 - recuo, -11, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(4 - recuo, 11, 6, 0, Math.PI * 2);
-  ctx.fill();
+  const passo = l.andando ? l.passo : 0;
 
-  // Arma
-  ctx.fillStyle = '#1f2937';
-  ctx.fillRect(8 - recuo, -4.5, 32, 9);
-  ctx.fillStyle = arma.cor;
-  ctx.fillRect(14 - recuo, -3, 14, 6);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillRect(37 - recuo, -2, 7, 4);
-  ctx.fillStyle = '#0f172a';
+  // Mochila atrás do tronco
+  ctx.fillStyle = '#475569';
+  ctx.strokeStyle = 'rgba(15,23,42,0.6)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(11 - recuo, -8, 3.5, 0, Math.PI * 2);
+  ctx.ellipse(-14, 0, 11, 13, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
-  // Corpo
+  // Pernas / calça e botas
+  for (const lado of [-1, 1]) {
+    const swing = l.andando ? Math.sin(passo + (lado > 0 ? Math.PI : 0)) * 7 : 0;
+    const quadrilX = -7;
+    const quadrilY = lado * 7;
+    const peX = -25 + swing;
+    const peY = lado * 10;
+    const joelhoX = (quadrilX + peX) / 2 + 2;
+    const joelhoY = (quadrilY + peY) / 2 + lado * 1.5;
+
+    ctx.strokeStyle = l.corCalca;
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(quadrilX, quadrilY);
+    ctx.lineTo(joelhoX, joelhoY);
+    ctx.lineTo(peX, peY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(peX - 2, peY, 8, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(peX - 3, peY - 1.5, 3.5, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Tronco / camiseta visto de cima
   ctx.fillStyle = l.flash > 0 ? '#ffffff' : l.corCamisa;
   ctx.beginPath();
-  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.ellipse(-2, 0, 19, 17, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(15,23,42,0.55)';
   ctx.lineWidth = 2;
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(-6, -6, 9, 5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Cabeça / cabelo vistos de cima
+  // Braços segurando a arma
+  for (const lado of [-1, 1]) {
+    const ombroX = 5;
+    const ombroY = lado * 13;
+    const cotoveloX = 14 - recuo * 0.5;
+    const cotoveloY = lado * 12;
+    const maoX = 30 - recuo;
+    const maoY = lado * 4.5;
+
+    ctx.strokeStyle = l.corCamisa;
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ombroX, ombroY);
+    ctx.lineTo(cotoveloX, cotoveloY);
+    ctx.stroke();
+
+    ctx.strokeStyle = l.corPele;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(cotoveloX, cotoveloY);
+    ctx.lineTo(maoX, maoY);
+    ctx.stroke();
+
+    ctx.fillStyle = l.corPele;
+    ctx.beginPath();
+    ctx.arc(maoX, maoY, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Arma na frente
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(18 - recuo, -4.5, 32, 9);
+  ctx.fillStyle = arma.cor;
+  ctx.fillRect(24 - recuo, -3, 14, 6);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(46 - recuo, -2, 7, 4);
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(21 - recuo, -8, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cabeça e cabelo vistos de cima
   ctx.fillStyle = l.corPele;
   ctx.beginPath();
-  ctx.arc(-2, 0, 9.5, 0, Math.PI * 2);
+  ctx.arc(2, 0, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = l.corCabelo;
   ctx.beginPath();
-  ctx.arc(-4, -1, 9.5, Math.PI * 0.55, Math.PI * 1.45);
+  ctx.arc(-1, 0, 11, Math.PI * 0.52, Math.PI * 1.48);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-4, 0, 7, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.arc(8, -4, 1.8, 0, Math.PI * 2);
+  ctx.arc(8, 4, 1.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   // Nome e barra de vida
   if (!l.ehJogador) {
+    ctx.textAlign = 'center';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(2,6,23,0.8)';
+    ctx.strokeText(l.nome, 0, -38);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(l.nome, 0, -38);
     if (l.hp < l.maxHp) {
       const bw = 38;
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(-bw / 2, -35, bw, 5);
+      ctx.fillRect(-bw / 2, -33, bw, 5);
       ctx.fillStyle = l.hp / l.maxHp > 0.4 ? '#22c55e' : '#f97316';
-      ctx.fillRect(-bw / 2, -35, bw * Math.max(0, l.hp / l.maxHp), 5);
+      ctx.fillRect(-bw / 2, -33, bw * Math.max(0, l.hp / l.maxHp), 5);
     }
   } else {
     ctx.textAlign = 'center';
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(2,6,23,0.8)';
-    ctx.strokeText('VOCÊ', 0, -31);
+    ctx.strokeText('VOCÊ', 0, -36);
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('VOCÊ', 0, -31);
+    ctx.fillText('VOCÊ', 0, -36);
   }
   ctx.restore();
 }

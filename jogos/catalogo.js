@@ -32,7 +32,7 @@ export const jogos = [
     id: 'ilha-da-tempestade',
     titulo: 'Ilha da Tempestade',
     descricao:
-      'Battle royale de paintball: colete baús, construa muros, enfrente bots e sobreviva à tempestade que fecha.',
+      'Battle royale de paintball: colete baús, construa muros, enfrente outras pessoas e sobreviva à tempestade que fecha.',
     pasta: 'ilha-da-tempestade',
   },
 ];
