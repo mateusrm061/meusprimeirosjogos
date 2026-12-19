@@ -580,6 +580,7 @@
 
   function avancarNivel() {
     buildLevel(nivelAtual + 1);
+    lives = 3 + vidasExtras;
     resetPlayer();
     player.invincible = escudoInicial ? 3 : 2.2;
     bannerNivel = 2.4;
@@ -1636,16 +1637,11 @@
       ctx.fillText('NÍVEL ' + nivelAtual, VIEW_W / 2, VIEW_H / 2 - 24);
       ctx.font = 'bold 18px monospace';
       ctx.fillStyle = '#ffffff';
-      ctx.strokeText(
-        nivelAtual === 2 ? 'A fase final começa agora!' : 'Prepare-se!',
-        VIEW_W / 2,
-        VIEW_H / 2 + 14,
-      );
-      ctx.fillText(
-        nivelAtual === 2 ? 'A fase final começa agora!' : 'Prepare-se!',
-        VIEW_W / 2,
-        VIEW_H / 2 + 14,
-      );
+      const textoBanner = nivelAtual === 2
+        ? '3 vidas restauradas! A fase final começa agora!'
+        : 'Prepare-se!';
+      ctx.strokeText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
+      ctx.fillText(textoBanner, VIEW_W / 2, VIEW_H / 2 + 14);
       ctx.restore();
     }
 
