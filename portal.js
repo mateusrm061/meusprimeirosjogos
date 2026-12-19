@@ -23,7 +23,7 @@ const ITENS_LOJA = [
     icone: '🛡️',
     nome: 'Escudo Inicial',
     descricao: 'Comece cada partida do Alex Kid com 3 segundos de invencibilidade.',
-    preco: 30,
+    preco: 100,
     chave: 'alexkid_escudo_inicial',
     tipo: 'unico',
   },
