@@ -26,7 +26,7 @@ const els = {
 };
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
-const comandos = { esquerda: false, direita: false, cima: false, baixo: false };
+const comandos = { joystickX: 0, joystickY: 0 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add('touch');
 
@@ -222,16 +222,18 @@ function atualizarHumano(dt) {
 
   let mx = 0;
   let my = 0;
-  if (entrada.pressionada('KeyA') || entrada.pressionada('ArrowLeft') || comandos.esquerda) mx -= 1;
-  if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight') || comandos.direita) mx += 1;
-  if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp') || comandos.cima) my -= 1;
-  if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown') || comandos.baixo) my += 1;
+  if (entrada.pressionada('KeyA') || entrada.pressionada('ArrowLeft')) mx -= 1;
+  if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight')) mx += 1;
+  if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp')) my -= 1;
+  if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown')) my += 1;
+  mx += comandos.joystickX;
+  my += comandos.joystickY;
 
   const vel = 178;
-  if (mx !== 0 || my !== 0) {
-    const fator = Math.hypot(mx, my);
-    mx /= fator;
-    my /= fator;
+  const forca = Math.hypot(mx, my);
+  if (forca > 0.18) {
+    mx /= forca;
+    my /= forca;
     p.vx = mx * vel;
     p.vy = my * vel;
     p.dirX = mx;
@@ -875,10 +877,65 @@ function bindBotao(id, onStart, onEnd = () => {}) {
   el.addEventListener('mouseleave', end);
 }
 
-bindBotao('btn-move-left', () => { comandos.esquerda = true; }, () => { comandos.esquerda = false; });
-bindBotao('btn-move-right', () => { comandos.direita = true; }, () => { comandos.direita = false; });
-bindBotao('btn-move-up', () => { comandos.cima = true; }, () => { comandos.cima = false; });
-bindBotao('btn-move-down', () => { comandos.baixo = true; }, () => { comandos.baixo = false; });
+// Joystick analógico: um único controle para todas as direções
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
+let joystickAtivo = false;
+let joystickPointerId = null;
+
+function atualizarJoystick(clientX, clientY) {
+  if (!joystickBase || !joystickKnob) return;
+  const rect = joystickBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const raio = rect.width * 0.34;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > raio) {
+    dx = (dx / dist) * raio;
+    dy = (dy / dist) * raio;
+  }
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  let nx = dx / raio;
+  let ny = dy / raio;
+  if (Math.hypot(nx, ny) < 0.12) {
+    nx = 0;
+    ny = 0;
+  }
+  comandos.joystickX = nx;
+  comandos.joystickY = ny;
+}
+
+function soltarJoystick() {
+  joystickAtivo = false;
+  joystickPointerId = null;
+  comandos.joystickX = 0;
+  comandos.joystickY = 0;
+  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+if (joystickBase) {
+  joystickBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    joystickAtivo = true;
+    joystickPointerId = e.pointerId;
+    joystickBase.setPointerCapture?.(e.pointerId);
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointermove', (e) => {
+    if (!joystickAtivo || e.pointerId !== joystickPointerId) return;
+    e.preventDefault();
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== joystickPointerId) return;
+    soltarJoystick();
+  });
+  joystickBase.addEventListener('pointercancel', soltarJoystick);
+  joystickBase.addEventListener('lostpointercapture', soltarJoystick);
+}
 bindBotao('btn-chutar', () => {
   if (!estado.rodando) iniciarJogo();
   else chutarHumano();
