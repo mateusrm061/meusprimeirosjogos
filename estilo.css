@@ -276,3 +276,61 @@
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+.catalogo-skins {
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(23, 35, 63, 0.78), rgba(16, 26, 48, 0.78));
+}
+
+.conteudo .catalogo-skins h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--cor-texto);
+}
+
+.grade-skins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+}
+
+.cartao-skin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  border-radius: 14px;
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.cartao-skin .icone {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.cartao-skin h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--cor-texto);
+}
+
+.cartao-skin p {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.cartao-skin .selo-skin {
+  margin-top: auto;
+  padding-top: 0.25rem;
+  color: #86efac;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

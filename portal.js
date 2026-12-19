@@ -4,6 +4,7 @@ const lista = document.querySelector('#lista-jogos');
 const saldoEl = document.querySelector('#saldoMoedas');
 const listaShop = document.querySelector('#lista-loja');
 const avisoLoja = document.querySelector('#aviso-loja');
+const listaSkins = document.querySelector('#lista-skins');
 
 const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
 
@@ -203,6 +204,47 @@ function criarCartaoLoja(item, saldo) {
   return cartao;
 }
 
+function criarCartaoSkin(item) {
+  const cartao = document.createElement('article');
+  cartao.className = 'cartao-skin';
+
+  const icone = document.createElement('div');
+  icone.className = 'icone';
+  icone.setAttribute('aria-hidden', 'true');
+  icone.textContent = item.icone;
+
+  const titulo = document.createElement('h3');
+  titulo.textContent = item.nome;
+
+  const descricao = document.createElement('p');
+  descricao.textContent = item.descricao;
+
+  const selo = document.createElement('span');
+  selo.className = 'selo-skin';
+  selo.textContent = 'Adquirida';
+
+  cartao.append(icone, titulo, descricao, selo);
+  return cartao;
+}
+
+function renderCatalogoSkins() {
+  if (!listaSkins) return;
+  listaSkins.innerHTML = '';
+  const skinsCompradas = ITENS_LOJA.filter(
+    (item) => item.id.startsWith('skin_') && quantidadeDoItem(item) >= 1,
+  );
+  if (skinsCompradas.length === 0) {
+    const vazio = document.createElement('p');
+    vazio.className = 'vazio';
+    vazio.textContent = 'Você ainda não comprou nenhuma skin. Confira as opções na lojinha acima.';
+    listaSkins.append(vazio);
+    return;
+  }
+  for (const skin of skinsCompradas) {
+    listaSkins.append(criarCartaoSkin(skin));
+  }
+}
+
 function renderLoja(mensagem = '') {
   if (!saldoEl || !listaShop) return;
   const saldo = lerSaldo();
@@ -211,6 +253,7 @@ function renderLoja(mensagem = '') {
   for (const item of ITENS_LOJA) {
     listaShop.append(criarCartaoLoja(item, saldo));
   }
+  renderCatalogoSkins();
   if (avisoLoja && mensagem) avisoLoja.textContent = mensagem;
 }
 
