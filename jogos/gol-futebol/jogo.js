@@ -87,7 +87,8 @@ const estado = {
   bannerT: 0,
   corBanner: '#facc15',
   bolaParadaT: 0,
-  bolaEscanteioT: 0,
+  bolaAncoraX: 0,
+  bolaAncoraY: 0,
 };
 
 function atualizarHUD() {
@@ -139,7 +140,8 @@ function resetarKickoff() {
   estado.bola = criarBola();
   estado.comemorando = 0;
   estado.bolaParadaT = 0;
-  estado.bolaEscanteioT = 0;
+  estado.bolaAncoraX = estado.bola.x;
+  estado.bolaAncoraY = estado.bola.y;
 }
 
 function iniciarJogo() {
@@ -154,9 +156,12 @@ function iniciarJogo() {
   estado.bannerT = 0;
   estado.corBanner = '#facc15';
   estado.bolaParadaT = 0;
-  estado.bolaEscanteioT = 0;
+  estado.bolaAncoraX = 0;
+  estado.bolaAncoraY = 0;
   estado.ultimoGol = null;
   resetarKickoff();
+  estado.bolaAncoraX = estado.bola.x;
+  estado.bolaAncoraY = estado.bola.y;
   estado.banner = 'APITOU!';
   estado.bannerT = 1.2;
   estado.corBanner = '#facc15';
@@ -573,22 +578,23 @@ function atualizar(dt) {
     }
   }
 
-  // Se a bola ficar parada por mais de 2,5 segundos, volta para o meio
+  // Análise de posição: se a bola ficar travada no mesmo lugar por mais de 2,5s,
+  // mesmo que os jogadores estejam empurrando, ela volta para o meio.
   const bola = estado.bola;
-  const velBola = Math.hypot(bola.vx, bola.vy);
-  if (velBola < 18) estado.bolaParadaT += dt;
-  else estado.bolaParadaT = 0;
-
-  const margemEscanteio = 78;
-  const noEscanteio =
-    (bola.x < CAMPO.x + margemEscanteio || bola.x > CAMPO.x + CAMPO.w - margemEscanteio) &&
-    (bola.y < CAMPO.y + margemEscanteio || bola.y > CAMPO.y + CAMPO.h - margemEscanteio);
-  if (noEscanteio && velBola < 110) estado.bolaEscanteioT += dt;
-  else estado.bolaEscanteioT = 0;
-
-  if (estado.bolaParadaT > 2.5 || estado.bolaEscanteioT > 2.5) {
+  const deslocamento = Math.hypot(
+    bola.x - estado.bolaAncoraX,
+    bola.y - estado.bolaAncoraY,
+  );
+  if (deslocamento > 32) {
+    estado.bolaAncoraX = bola.x;
+    estado.bolaAncoraY = bola.y;
     estado.bolaParadaT = 0;
-    estado.bolaEscanteioT = 0;
+  } else {
+    estado.bolaParadaT += dt;
+  }
+
+  if (estado.bolaParadaT > 2.5) {
+    estado.bolaParadaT = 0;
     const centroX = CAMPO.x + CAMPO.w / 2;
     const centroY = CAMPO.y + CAMPO.h / 2;
     if (Math.hypot(bola.x - centroX, bola.y - centroY) > 24) {
@@ -596,6 +602,8 @@ function atualizar(dt) {
       bola.y = centroY;
       bola.vx = 0;
       bola.vy = 0;
+      estado.bolaAncoraX = centroX;
+      estado.bolaAncoraY = centroY;
       estado.banner = 'BOLA NO MEIO!';
       estado.bannerT = 1.1;
       estado.corBanner = '#e2e8f0';
