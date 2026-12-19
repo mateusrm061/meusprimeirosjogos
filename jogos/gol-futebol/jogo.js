@@ -87,6 +87,7 @@ const estado = {
   bannerT: 0,
   corBanner: '#facc15',
   bolaParadaT: 0,
+  bolaEscanteioT: 0,
 };
 
 function atualizarHUD() {
@@ -138,6 +139,7 @@ function resetarKickoff() {
   estado.bola = criarBola();
   estado.comemorando = 0;
   estado.bolaParadaT = 0;
+  estado.bolaEscanteioT = 0;
 }
 
 function iniciarJogo() {
@@ -152,6 +154,7 @@ function iniciarJogo() {
   estado.bannerT = 0;
   estado.corBanner = '#facc15';
   estado.bolaParadaT = 0;
+  estado.bolaEscanteioT = 0;
   estado.ultimoGol = null;
   resetarKickoff();
   estado.banner = 'APITOU!';
@@ -570,16 +573,22 @@ function atualizar(dt) {
     }
   }
 
-  // Se a bola ficar presa por mais de 5 segundos, volta para o meio
+  // Se a bola ficar presa por mais de 5 segundos (ou 2,5s no escanteio), volta para o meio
   const bola = estado.bola;
   const velBola = Math.hypot(bola.vx, bola.vy);
-  if (velBola < 18) {
-    estado.bolaParadaT += dt;
-  } else {
+  if (velBola < 18) estado.bolaParadaT += dt;
+  else estado.bolaParadaT = 0;
+
+  const margemEscanteio = 78;
+  const noEscanteio =
+    (bola.x < CAMPO.x + margemEscanteio || bola.x > CAMPO.x + CAMPO.w - margemEscanteio) &&
+    (bola.y < CAMPO.y + margemEscanteio || bola.y > CAMPO.y + CAMPO.h - margemEscanteio);
+  if (noEscanteio && velBola < 110) estado.bolaEscanteioT += dt;
+  else estado.bolaEscanteioT = 0;
+
+  if (estado.bolaParadaT > 5 || estado.bolaEscanteioT > 2.5) {
     estado.bolaParadaT = 0;
-  }
-  if (estado.bolaParadaT > 5) {
-    estado.bolaParadaT = 0;
+    estado.bolaEscanteioT = 0;
     const centroX = CAMPO.x + CAMPO.w / 2;
     const centroY = CAMPO.y + CAMPO.h / 2;
     if (Math.hypot(bola.x - centroX, bola.y - centroY) > 24) {
