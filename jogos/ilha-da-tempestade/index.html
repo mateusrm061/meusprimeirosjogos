@@ -111,42 +111,48 @@
         text-align: center;
       }
 
-      .controles-toque {
+      .joystick {
         display: none;
         position: fixed;
-        left: 14px;
-        bottom: 14px;
+        left: 18px;
+        bottom: 20px;
         z-index: 30;
-        grid-template-columns: repeat(3, 48px);
-        grid-template-rows: repeat(3, 48px);
-        gap: 4px;
-      }
-
-      body.touch .controles-toque {
-        display: grid;
-      }
-
-      .btn-mover {
-        width: 48px;
-        height: 48px;
-        padding: 0;
-        border: 2px solid rgba(255, 255, 255, 0.5);
-        border-radius: 50%;
-        background: rgba(15, 23, 42, 0.52);
-        color: #fff;
-        font-size: 18px;
-        font-weight: 700;
+        width: 128px;
+        height: 128px;
+        align-items: center;
+        justify-content: center;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
 
-      .btn-mover:active { background: rgba(56, 189, 248, 0.55); }
-      .btn-mover.cima { grid-column: 2; grid-row: 1; }
-      .btn-mover.esq { grid-column: 1; grid-row: 2; }
-      .btn-mover.dir { grid-column: 3; grid-row: 2; }
-      .btn-mover.baixo { grid-column: 2; grid-row: 3; }
+      body.touch .joystick { display: flex; }
+
+      .joystick-base {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        background: radial-gradient(circle at 40% 35%, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.58));
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+        touch-action: none;
+      }
+
+      .joystick-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 48px;
+        height: 48px;
+        margin: -24px 0 0 -24px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.7);
+        background: radial-gradient(circle at 35% 30%, #7dd3fc, #2563eb 70%);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
 
       .btn-atirar {
         display: flex;
@@ -276,15 +282,14 @@
       </div>
 
       <p class="ajuda">
-        WASD/setas ou botões movem você · Mouse/dedo miram · Espaço ou botão 🔫 atira · B ou 🧱 constrói muro · colete baús e sobreviva à tempestade!
+        WASD/setas ou joystick movem você · Mouse/dedo miram · Espaço ou botão 🔫 atira · B ou 🧱 constrói muro · colete baús e sobreviva à tempestade!
       </p>
     </main>
 
-    <div id="controles-toque" class="controles-toque" aria-label="Mover pelo mapa">
-      <button type="button" class="btn-mover cima" id="btn-move-up" aria-label="Cima">▲</button>
-      <button type="button" class="btn-mover esq" id="btn-move-left" aria-label="Esquerda">◀</button>
-      <button type="button" class="btn-mover dir" id="btn-move-right" aria-label="Direita">▶</button>
-      <button type="button" class="btn-mover baixo" id="btn-move-down" aria-label="Baixo">▼</button>
+    <div id="joystick" class="joystick" aria-label="Joystick de movimento">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
     </div>
     <button type="button" class="btn-atirar" id="btn-atirar" aria-label="Atirar">🔫</button>
     <button type="button" class="btn-construir" id="btn-construir" aria-label="Construir muro">🧱</button>

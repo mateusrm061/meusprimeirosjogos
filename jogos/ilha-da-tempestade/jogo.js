@@ -58,7 +58,14 @@ function salvarMoedas() {
 }
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
-const comandos = { esquerda: false, direita: false, cima: false, baixo: false };
+const comandos = {
+  esquerda: false,
+  direita: false,
+  cima: false,
+  baixo: false,
+  joystickX: 0,
+  joystickY: 0,
+};
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add('touch');
 
@@ -479,11 +486,13 @@ function atualizarJogador(dt) {
   if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight') || comandos.direita) mx += 1;
   if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp') || comandos.cima) my -= 1;
   if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown') || comandos.baixo) my += 1;
+  mx += comandos.joystickX;
+  my += comandos.joystickY;
 
-  if (mx !== 0 || my !== 0) {
-    const fator = Math.hypot(mx, my);
-    p.x += (mx / fator) * p.vel * dt;
-    p.y += (my / fator) * p.vel * dt;
+  const forca = Math.hypot(mx, my);
+  if (forca > 0.18) {
+    p.x += (mx / forca) * p.vel * dt;
+    p.y += (my / forca) * p.vel * dt;
     p.passo += dt * 10;
     p.andando = true;
   } else {
@@ -1304,7 +1313,7 @@ function desenhar(ctx, _delta, tempo) {
   if (!estado.rodando && !estado.acabou) {
     desenharOverlay(ctx, 'ILHA DA TEMPESTADE', [
       'Battle royale de paintball: seja o último sobrevivente!',
-      'WASD/setas ou botões movem · Mouse/dedo miram e atiram',
+      'WASD/setas ou joystick movem · Mouse/dedo miram e atiram',
       'B ou 🧱 constrói muro · colete baús e fuja da tempestade',
       'Clique/toque ou Espaço para começar',
     ]);
@@ -1339,10 +1348,66 @@ function bindBotao(id, onStart, onEnd = () => {}) {
   el.addEventListener('mouseleave', end);
 }
 
-bindBotao('btn-move-left', () => { comandos.esquerda = true; }, () => { comandos.esquerda = false; });
-bindBotao('btn-move-right', () => { comandos.direita = true; }, () => { comandos.direita = false; });
-bindBotao('btn-move-up', () => { comandos.cima = true; }, () => { comandos.cima = false; });
-bindBotao('btn-move-down', () => { comandos.baixo = true; }, () => { comandos.baixo = false; });
+// Joystick analógico: um único controle para todas as direções
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
+let joystickAtivo = false;
+let joystickPointerId = null;
+
+function atualizarJoystick(clientX, clientY) {
+  if (!joystickBase || !joystickKnob) return;
+  const rect = joystickBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const raio = rect.width * 0.34;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > raio) {
+    dx = (dx / dist) * raio;
+    dy = (dy / dist) * raio;
+  }
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  let nx = dx / raio;
+  let ny = dy / raio;
+  if (Math.hypot(nx, ny) < 0.12) {
+    nx = 0;
+    ny = 0;
+  }
+  comandos.joystickX = nx;
+  comandos.joystickY = ny;
+}
+
+function soltarJoystick() {
+  joystickAtivo = false;
+  joystickPointerId = null;
+  comandos.joystickX = 0;
+  comandos.joystickY = 0;
+  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+if (joystickBase) {
+  joystickBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    joystickAtivo = true;
+    joystickPointerId = e.pointerId;
+    joystickBase.setPointerCapture?.(e.pointerId);
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointermove', (e) => {
+    if (!joystickAtivo || e.pointerId !== joystickPointerId) return;
+    e.preventDefault();
+    atualizarJoystick(e.clientX, e.clientY);
+  });
+  joystickBase.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== joystickPointerId) return;
+    soltarJoystick();
+  });
+  joystickBase.addEventListener('pointercancel', soltarJoystick);
+  joystickBase.addEventListener('lostpointercapture', soltarJoystick);
+}
+
 bindBotao('btn-construir', construirMuro);
 bindBotao('btn-atirar', () => { estado.botaoAtirar = true; }, () => { estado.botaoAtirar = false; });
 entrada.aoPressionar('KeyB', construirMuro);
