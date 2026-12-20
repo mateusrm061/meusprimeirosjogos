@@ -119,6 +119,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_pinguim',
     tipo: 'unico',
   },
+  {
+    id: 'skin_macaco',
+    icone: '🐒',
+    nome: 'Macaco',
+    descricao: 'Transforma o Alex Kid em um macaco que lança bananas.',
+    preco: 150,
+    chave: 'alexkid_skin_macaco',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
