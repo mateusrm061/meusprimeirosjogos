@@ -56,4 +56,11 @@ export const jogos = [
       'Disputa de pênaltis melhor de 5 contra um goleiro que se joga para defender.',
     pasta: 'penaltis',
   },
+  {
+    id: 'embaixadinha',
+    titulo: 'Embaixadinha',
+    descricao:
+      'Clique na bola para mantê-la no ar e bater o seu recorde de embaixadinhas.',
+    pasta: 'embaixadinha',
+  },
 ];

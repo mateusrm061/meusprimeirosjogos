@@ -1,0 +1,107 @@
+.pagina {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.topo h1 {
+  margin: 0;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hud div {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+  color: var(--cor-suave);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.hud strong {
+  display: block;
+  color: var(--cor-texto);
+  font-size: clamp(1.2rem, 3vw, 1.7rem);
+  letter-spacing: 0;
+}
+
+.hud .pontos {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.hud .pontos strong {
+  color: #86efac;
+}
+
+.hud .recorde {
+  border-color: rgba(250, 204, 21, 0.55);
+}
+
+.hud .recorde strong {
+  color: #fde047;
+}
+
+.tela-wrap {
+  width: min(100%, 900px, calc((100dvh - 200px) * 1.5));
+  margin: 0 auto;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border: 1px solid #1e3a8a;
+  border-radius: 16px;
+  background: #071126;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 50%);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .pagina {
+    padding: 10px 10px 16px;
+    gap: 8px;
+  }
+
+  .hud {
+    gap: 5px;
+  }
+
+  .hud div {
+    padding: 6px 5px;
+    font-size: 0.6rem;
+  }
+
+  .ajuda {
+    font-size: 0.78rem;
+  }
+}

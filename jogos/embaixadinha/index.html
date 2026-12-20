@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Embaixadinha ⚽</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo">
+        <a href="../../index.html">← Voltar ao portal</a>
+        <h1>⚽ Embaixadinha</h1>
+      </header>
+
+      <section class="hud" aria-label="Placar">
+        <div class="pontos">Embaixadinhas <strong id="pontos">0</strong></div>
+        <div class="recorde">Recorde <strong id="recorde">0</strong></div>
+      </section>
+
+      <div class="tela-wrap">
+        <canvas id="tela" aria-label="Área do jogo Embaixadinha"></canvas>
+      </div>
+
+      <p class="ajuda">
+        Clique ou toque na bola para mantê-la no ar! Não deixe ela cair no chão.
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>
