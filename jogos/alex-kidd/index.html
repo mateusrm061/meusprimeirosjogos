@@ -75,6 +75,28 @@
     background: rgba(255, 255, 255, 0.35);
     transform: scale(0.94);
   }
+  #btn-escudo {
+    display: none;
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 2px solid rgba(147, 197, 253, 0.85);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #bfdbfe;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #btn-escudo.visivel { display: inline-flex; }
+  #btn-escudo:active:not(:disabled) { transform: scale(0.96); }
+  #btn-escudo:disabled { opacity: 0.55; cursor: default; }
   #hint {
     color: #8899bb;
     font-size: 12px;
@@ -88,7 +110,10 @@
 </style>
 </head>
 <body>
-  <div id="wrap"><canvas id="game"></canvas></div>
+  <div id="wrap">
+    <canvas id="game"></canvas>
+    <button id="btn-escudo" type="button" aria-label="Usar escudo">🛡️ Escudo</button>
+  </div>
   <div id="touch-controls">
     <div class="tbtn-group left">
       <div class="tbtn" id="btn-left">◀</div>
@@ -155,7 +180,6 @@
   const SKIN_CACHORRO_KEY = 'alexkid_skin_cachorro';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
-  let escudoInicial = false;
   let pranchaDourada = false;
   let skinSkatista = false;
   let skinFlamengo = false;
@@ -170,7 +194,6 @@
   }
   function carregarMelhorias() {
     vidasExtras = Math.max(0, lerNumero(VIDAS_EXTRAS_KEY));
-    escudoInicial = lerNumero(ESCUDO_INICIAL_KEY) > 0;
     pranchaDourada = lerFlag(PRANCHA_DOURADA_KEY);
     skinSkatista = lerFlag(SKIN_SKATISTA_KEY);
     skinFlamengo = lerFlag(SKIN_FLAMENGO_KEY);
@@ -684,6 +707,14 @@
   bindTouch('btn-punch', () => { doPunch(); });
   bindTouch('btn-crouch', () => { keys.down = true; }, () => { keys.down = false; });
 
+  const btnEscudo = document.getElementById('btn-escudo');
+  if (btnEscudo) {
+    btnEscudo.addEventListener('click', (e) => {
+      e.preventDefault();
+      usarEscudo();
+    });
+  }
+
   // Tocar na tela para iniciar/reiniciar
   canvas.addEventListener('touchstart', (e) => {
     initAudio();
@@ -753,6 +784,33 @@
     enemies.splice(i, 1);
   }
 
+  function atualizarBotaoEscudo() {
+    const usos = Math.max(0, lerNumero(ESCUDO_INICIAL_KEY));
+    const botao = document.getElementById('btn-escudo');
+    if (!botao) return;
+    botao.classList.toggle('visivel', usos > 0);
+    botao.textContent = '🛡️ Escudo (' + usos + ')';
+    botao.disabled = usos <= 0 || state !== 'playing';
+  }
+
+  function usarEscudo() {
+    if (state !== 'playing') return;
+    const usos = Math.max(0, lerNumero(ESCUDO_INICIAL_KEY));
+    if (usos <= 0) {
+      atualizarBotaoEscudo();
+      return;
+    }
+    try {
+      localStorage.setItem(ESCUDO_INICIAL_KEY, String(usos - 1));
+    } catch (e) {}
+    player.invincible = Math.max(player.invincible, 3);
+    burst(player.x + player.w / 2, player.y + player.h / 2, '#60a5fa', 18, 180);
+    initAudio();
+    tone(520, 0.12, 'triangle', 0.12, 220);
+    setTimeout(() => tone(780, 0.16, 'triangle', 0.1, 180), 80);
+    atualizarBotaoEscudo();
+  }
+
   // ===== Controle de jogo =====
   function startGame() {
     carregarMelhorias();
@@ -760,25 +818,21 @@
     if (vidasExtras > 0) {
       try { localStorage.setItem(VIDAS_EXTRAS_KEY, '0'); } catch (e) {}
     }
-    if (escudoInicial) {
-      try {
-        const restantes = Math.max(0, lerNumero(ESCUDO_INICIAL_KEY) - 1);
-        localStorage.setItem(ESCUDO_INICIAL_KEY, String(restantes));
-      } catch (e) {}
-    }
     bannerNivel = 0;
     buildLevel(1);
     resetPlayer();
     state = 'playing';
+    atualizarBotaoEscudo();
   }
 
   function avancarNivel() {
     buildLevel(nivelAtual + 1);
     lives = 3 + vidasExtras;
     resetPlayer();
-    player.invincible = escudoInicial ? 3 : 2.2;
+    player.invincible = 2.2;
     bannerNivel = 2.4;
     state = 'playing';
+    atualizarBotaoEscudo();
     sfx.win();
   }
 
@@ -790,7 +844,7 @@
     player.facing = 1;
     player.punching = false; player.punchTimer = 0;
     player.crouching = false;
-    player.invincible = escudoInicial ? 3 : 1.5;
+    player.invincible = 1.5;
     camX = 0;
   }
 
@@ -802,6 +856,7 @@
     if (lives <= 0) {
       sfx.die();
       state = 'gameover';
+      atualizarBotaoEscudo();
       return;
     }
     player.invincible = 1.6;
@@ -859,6 +914,7 @@
       lives = 0;
       sfx.die();
       state = 'gameover';
+      atualizarBotaoEscudo();
       return;
     }
 
@@ -1065,6 +1121,7 @@
         return;
       }
       state = 'win';
+      atualizarBotaoEscudo();
       sfx.win();
     }
 
@@ -2348,8 +2405,13 @@
   }
 
   carregarMelhorias();
+  atualizarBotaoEscudo();
   buildLevel();
   resetPlayer();
+  window.addEventListener('storage', () => {
+    carregarMelhorias();
+    atualizarBotaoEscudo();
+  });
   requestAnimationFrame(loop);
 })();
 </script>

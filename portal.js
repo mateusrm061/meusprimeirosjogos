@@ -23,7 +23,7 @@ const ITENS_LOJA = [
     id: 'escudo_inicial',
     icone: '🛡️',
     nome: 'Escudo Inicial',
-    descricao: 'Comece até 3 partidas do Alex Kid com 3 segundos de invencibilidade.',
+    descricao: 'Dá 3 usos do botão de escudo no Alex Kid, com 3 segundos de invencibilidade cada.',
     preco: 100,
     chave: 'alexkid_escudo_inicial',
     tipo: 'usos',
@@ -179,8 +179,8 @@ function criarCartaoLoja(item, saldo) {
     const limite = item.max ? `/${item.max}` : '';
     preco.textContent = `${item.preco} moedas · você tem ${quantidade}${limite}`;
   } else if (item.tipo === 'usos' && quantidade > 0) {
-    const textoPartidas = quantidade === 1 ? 'partida restante' : 'partidas restantes';
-    preco.textContent = `${item.preco} moedas · ${quantidade} ${textoPartidas}`;
+    const textoUsos = quantidade === 1 ? 'uso restante' : 'usos restantes';
+    preco.textContent = `${item.preco} moedas · ${quantidade} ${textoUsos}`;
   } else {
     preco.textContent = `${item.preco} moedas`;
   }
