@@ -110,6 +110,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_papai_noel',
     tipo: 'unico',
   },
+  {
+    id: 'skin_pinguim',
+    icone: '🐧',
+    nome: 'Pinguim',
+    descricao: 'Transforma o Alex Kid em um pinguim que lança bolas de neve.',
+    preco: 200,
+    chave: 'alexkid_skin_pinguim',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

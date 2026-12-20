@@ -179,6 +179,7 @@
   const SKIN_TIGRE_KEY = 'alexkid_skin_tigre';
   const SKIN_CACHORRO_KEY = 'alexkid_skin_cachorro';
   const SKIN_PAPAI_NOEL_KEY = 'alexkid_skin_papai_noel';
+  const SKIN_PINGUIM_KEY = 'alexkid_skin_pinguim';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -188,6 +189,7 @@
   let skinTigre = false;
   let skinCachorro = false;
   let skinPapaiNoel = false;
+  let skinPinguim = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -203,6 +205,7 @@
     skinTigre = lerFlag(SKIN_TIGRE_KEY);
     skinCachorro = lerFlag(SKIN_CACHORRO_KEY);
     skinPapaiNoel = lerFlag(SKIN_PAPAI_NOEL_KEY);
+    skinPinguim = lerFlag(SKIN_PINGUIM_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -212,6 +215,7 @@
       skin_tigre: skinTigre,
       skin_cachorro: skinCachorro,
       skin_papai_noel: skinPapaiNoel,
+      skin_pinguim: skinPinguim,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -220,6 +224,7 @@
       skinTigre = skinAtiva === 'skin_tigre';
       skinCachorro = skinAtiva === 'skin_cachorro';
       skinPapaiNoel = skinAtiva === 'skin_papai_noel';
+      skinPinguim = skinAtiva === 'skin_pinguim';
     }
   }
   let camX = 0;
@@ -430,6 +435,28 @@
     "..ffff....ffff..",
     "..kkkk....kkkk..",
   ];
+  // Skin Pinguim: corpo escuro, barriga branca, bico e pés laranja
+  const PINGUIM = [
+    "......nnnn......",
+    ".....nnnnnn.....",
+    "....nnnnnnnn....",
+    "...nnwwwwwwnn...",
+    "...nnwwwwwwnn...",
+    "...nnwowwownn...",
+    "...nnwwwwwwnn...",
+    "...nnwaaaawnn...",
+    "...nnnwwwwnnn...",
+    "..nnnnwwwwnnnn..",
+    ".nnnnwwwwwwnnnn.",
+    ".nnnnwwwwwwnnnn.",
+    "nnnnnwwwwwwnnnnn",
+    "nnnnnwwwwwwnnnnn",
+    ".nnnnwwwwwwnnnn.",
+    ".nnnnwwwwwwnnnn.",
+    "..nnnwwwwwwnnn..",
+    "...nnnwwwwnnn...",
+    "..aaaa....aaaa..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -437,6 +464,7 @@
     c: '#2b1a0e', f: '#d71920', k: '#111111',
     y: '#ffdf00', v: '#009739', u: '#012169',
     t: '#f97316', m: '#c08457', d: '#8d5524',
+    n: '#1f2937', a: '#fb923c',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -504,6 +532,16 @@
     "..ffffffffffff..",
     "..ffff....kkkk..",
     "..kkkk..........",
+  ]);
+  const PINGUIM_WALK_A = criarQuadro(PINGUIM, 16, [
+    "..nnnwwwwwwnnn..",
+    "..nnnnwwwwnnnn..",
+    ".aaaa......aaaa.",
+  ]);
+  const PINGUIM_WALK_B = criarQuadro(PINGUIM, 16, [
+    "..nnnwwwwwwnnn..",
+    "..nnnnwwwwnnnn..",
+    "...aaaa..aaaa...",
   ]);
 
   // ===== Construção do nível =====
@@ -2191,7 +2229,68 @@
     ctx.restore();
   }
 
+  function drawBolaDeNeve(x, y, dir, rot) {
+    const raio = 14;
+    const pulso = 1 + Math.sin(time * 26) * 0.05;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Rastro de neve ficando para trás
+    ctx.fillStyle = 'rgba(224,242,254,0.8)';
+    for (let i = 1; i <= 3; i += 1) {
+      ctx.beginPath();
+      ctx.arc(-dir * i * 9, Math.sin(time * 18 + i) * 3, 3.2 - i * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.rotate(rot);
+    // Bolinhas fofas ao redor
+    ctx.fillStyle = '#e0f2fe';
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 8; i += 1) {
+      const ang = (Math.PI * 2 * i) / 8;
+      const px = Math.cos(ang) * 10 * pulso;
+      const py = Math.sin(ang) * 10 * pulso;
+      ctx.beginPath();
+      ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Bola de neve
+    const brilho = ctx.createRadialGradient(-5, -5, 2, 0, 0, raio + 2);
+    brilho.addColorStop(0, '#ffffff');
+    brilho.addColorStop(0.65, '#e0f2fe');
+    brilho.addColorStop(1, '#93c5fd');
+    ctx.fillStyle = brilho;
+    ctx.beginPath();
+    ctx.arc(0, 0, raio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brilho e cristais de gelo
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.arc(-5, -5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(147,197,253,0.85)';
+    ctx.beginPath();
+    ctx.arc(4, 5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-2, 6, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinPinguim) {
+      drawBolaDeNeve(x, y, dir, rot);
+      return;
+    }
     if (skinPapaiNoel) {
       drawPresente(x, y, dir, rot);
       return;
@@ -2256,15 +2355,19 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinPapaiNoel
-      ? PAPAI_NOEL
-      : (skinCachorro
-        ? CACHORRO
-        : (skinTigre
-          ? TIGRE
-          : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))));
+    let spr = skinPinguim
+      ? PINGUIM
+      : (skinPapaiNoel
+        ? PAPAI_NOEL
+        : (skinCachorro
+          ? CACHORRO
+          : (skinTigre
+            ? TIGRE
+            : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))))));
     if (andando) {
-      if (skinPapaiNoel) {
+      if (skinPinguim) {
+        spr = passo === 0 ? PINGUIM_WALK_A : PINGUIM_WALK_B;
+      } else if (skinPapaiNoel) {
         spr = passo === 0 ? PAPAI_NOEL_WALK_A : PAPAI_NOEL_WALK_B;
       } else if (skinCachorro) {
         spr = passo === 0 ? CACHORRO_WALK_A : CACHORRO_WALK_B;
