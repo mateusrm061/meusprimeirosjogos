@@ -178,6 +178,7 @@
   const SKIN_BRASIL_KEY = 'alexkid_skin_brasil';
   const SKIN_TIGRE_KEY = 'alexkid_skin_tigre';
   const SKIN_CACHORRO_KEY = 'alexkid_skin_cachorro';
+  const SKIN_PAPAI_NOEL_KEY = 'alexkid_skin_papai_noel';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -186,6 +187,7 @@
   let skinBrasil = false;
   let skinTigre = false;
   let skinCachorro = false;
+  let skinPapaiNoel = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -200,6 +202,7 @@
     skinBrasil = lerFlag(SKIN_BRASIL_KEY);
     skinTigre = lerFlag(SKIN_TIGRE_KEY);
     skinCachorro = lerFlag(SKIN_CACHORRO_KEY);
+    skinPapaiNoel = lerFlag(SKIN_PAPAI_NOEL_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -208,6 +211,7 @@
       skin_brasil: skinBrasil,
       skin_tigre: skinTigre,
       skin_cachorro: skinCachorro,
+      skin_papai_noel: skinPapaiNoel,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -215,6 +219,7 @@
       skinBrasil = skinAtiva === 'skin_brasil';
       skinTigre = skinAtiva === 'skin_tigre';
       skinCachorro = skinAtiva === 'skin_cachorro';
+      skinPapaiNoel = skinAtiva === 'skin_papai_noel';
     }
   }
   let camX = 0;
@@ -403,6 +408,28 @@
     "..mmmm....mmmm..",
     "..wwww....wwww..",
   ];
+  // Skin Papai Noel: gorro vermelho com barra branca, barba branca, roupa vermelha e cinto preto
+  const PAPAI_NOEL = [
+    "......ffff......",
+    ".....ffffff.....",
+    "....ffffffff....",
+    "...wwwwwwwwww...",
+    "...ssssssssss...",
+    "...sossssssos...",
+    "...ssssssssss...",
+    "..wwwwwwwwwwww..",
+    "...wwwwwwwwww...",
+    "....wwwwwwww....",
+    "....ffffffff....",
+    "...ffffffffff...",
+    "..ffffffffffff..",
+    "..ffffwwwwffff..",
+    "..kkkkkyykkkkk..",
+    "..ffffffffffff..",
+    "..ffffffffffff..",
+    "..ffff....ffff..",
+    "..kkkk....kkkk..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -467,6 +494,16 @@
     "..mmmm....mmmm..",
     "..mmmm....wwww..",
     "..wwww..........",
+  ]);
+  const PAPAI_NOEL_WALK_A = criarQuadro(PAPAI_NOEL, 16, [
+    "..ffffffffffff..",
+    "..kkkk....ffff..",
+    "..........kkkk..",
+  ]);
+  const PAPAI_NOEL_WALK_B = criarQuadro(PAPAI_NOEL, 16, [
+    "..ffffffffffff..",
+    "..ffff....kkkk..",
+    "..kkkk..........",
   ]);
 
   // ===== Construção do nível =====
@@ -2114,7 +2151,51 @@
     ctx.restore();
   }
 
+  function drawPresente(x, y, dir, rot) {
+    const balanco = Math.sin(time * 16) * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot * 0.35 + balanco);
+
+    const w = 32;
+    const h = 22;
+    ctx.fillStyle = '#16a34a';
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+    // Faixas do presente
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-3, -h / 2, 6, h);
+    ctx.fillRect(-w / 2, -2, w, 4);
+
+    // Laço
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 1.2;
+    for (const lado of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(lado * 6, -h / 2 - 3, 5.5, 4, lado * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.arc(0, -h / 2 + 1, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brilho
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(-w / 2 + 3, -h / 2 + 3, 4, 3);
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinPapaiNoel) {
+      drawPresente(x, y, dir, rot);
+      return;
+    }
     if (skinCachorro) {
       drawArranhoes(x, y, dir, rot);
       return;
@@ -2175,13 +2256,17 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinCachorro
-      ? CACHORRO
-      : (skinTigre
-        ? TIGRE
-        : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))));
+    let spr = skinPapaiNoel
+      ? PAPAI_NOEL
+      : (skinCachorro
+        ? CACHORRO
+        : (skinTigre
+          ? TIGRE
+          : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))));
     if (andando) {
-      if (skinCachorro) {
+      if (skinPapaiNoel) {
+        spr = passo === 0 ? PAPAI_NOEL_WALK_A : PAPAI_NOEL_WALK_B;
+      } else if (skinCachorro) {
         spr = passo === 0 ? CACHORRO_WALK_A : CACHORRO_WALK_B;
       } else if (skinTigre) {
         spr = passo === 0 ? TIGRE_WALK_A : TIGRE_WALK_B;

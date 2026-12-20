@@ -101,6 +101,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_cachorro',
     tipo: 'unico',
   },
+  {
+    id: 'skin_papai_noel',
+    icone: '🎅',
+    nome: 'Papai Noel',
+    descricao: 'Veste o Alex Kid de Papai Noel e faz ele lançar presentes.',
+    preco: 200,
+    chave: 'alexkid_skin_papai_noel',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
