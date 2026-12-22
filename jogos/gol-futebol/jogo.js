@@ -26,12 +26,18 @@ const els = {
   nomeNos: document.querySelector('#nomeNos'),
   nomeEles: document.querySelector('#nomeEles'),
   catalogo: document.querySelector('#catalogo'),
+  tituloCatalogo: document.querySelector('#titulo-catalogo'),
+  descricaoCatalogo: document.querySelector('#descricao-catalogo'),
+  passo1: document.querySelector('#passo-1'),
+  passo2: document.querySelector('#passo-2'),
   listaTimes: document.querySelector('#lista-times'),
   resumoConfronto: document.querySelector('#resumo-confronto'),
+  btnVoltar: document.querySelector('#btn-voltar'),
   btnEntrar: document.querySelector('#btn-entrar'),
 };
 
 const TIME_SELECIONADO_KEY = 'gol_futebol_time';
+const ADVERSARIO_SELECIONADO_KEY = 'gol_futebol_adversario';
 
 const TIMES = [
   {
@@ -140,7 +146,22 @@ function carregarTimeSelecionado() {
   return 'brasil';
 }
 
+function carregarAdversarioSelecionado(timeId) {
+  const time = obterTime(timeId);
+  const rivalPadrao = obterTime(time.rival).id === time.id
+    ? (TIMES.find((t) => t.id !== time.id) || TIMES[0]).id
+    : time.rival;
+  try {
+    const salvo = localStorage.getItem(ADVERSARIO_SELECIONADO_KEY);
+    if (salvo && salvo !== timeId && TIMES.some((t) => t.id === salvo)) return salvo;
+  } catch {
+    // localStorage indisponível
+  }
+  return rivalPadrao;
+}
+
 let timeSelecionadoId = carregarTimeSelecionado();
+let timeAdversarioId = carregarAdversarioSelecionado(timeSelecionadoId);
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
 const comandos = { joystickX: 0, joystickY: 0 };
@@ -192,8 +213,9 @@ const estado = {
   rodando: false,
   acabou: false,
   catalogoAberto: true,
+  passoCatalogo: 1,
   timeNosId: timeSelecionadoId,
-  timeElesId: obterTime(timeSelecionadoId).rival,
+  timeElesId: timeAdversarioId,
   tempo: DURACAO,
   pontos: [0, 0],
   comemorando: 0,
@@ -279,8 +301,9 @@ function resetarKickoff() {
 function iniciarJogo() {
   initAudio();
   const time = obterTime(timeSelecionadoId);
+  const adversario = obterTime(timeAdversarioId);
   estado.timeNosId = time.id;
-  estado.timeElesId = time.rival;
+  estado.timeElesId = adversario.id === time.id ? obterTime(time.rival).id : adversario.id;
   estado.catalogoAberto = false;
   if (els.catalogo && document.activeElement instanceof HTMLElement
     && els.catalogo.contains(document.activeElement)) {
@@ -368,13 +391,24 @@ function criarKitSvg(time) {
 function montarCatalogo() {
   if (!els.listaTimes) return;
   els.listaTimes.innerHTML = '';
-  for (const time of TIMES) {
+  const passo = estado.passoCatalogo;
+  const times = passo === 1
+    ? TIMES
+    : TIMES.filter((time) => time.id !== timeSelecionadoId);
+  const selecionadoId = passo === 1 ? timeSelecionadoId : timeAdversarioId;
+  const rotuloLista = passo === 1
+    ? 'Times disponíveis para você'
+    : 'Times disponíveis como adversário';
+  els.listaTimes.setAttribute('aria-label', rotuloLista);
+  for (const time of times) {
     const cartao = document.createElement('button');
     cartao.type = 'button';
     cartao.className = 'time-card';
     cartao.dataset.time = time.id;
     cartao.style.setProperty('--time-cor', time.cor);
-    cartao.setAttribute('aria-pressed', 'false');
+    const ativo = time.id === selecionadoId;
+    cartao.classList.toggle('ativa', ativo);
+    cartao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
 
     const kit = document.createElement('span');
     kit.className = 'time-kit';
@@ -396,37 +430,100 @@ function montarCatalogo() {
 }
 
 function atualizarCatalogo() {
+  const passo = estado.passoCatalogo;
+  const selecionadoId = passo === 1 ? timeSelecionadoId : timeAdversarioId;
+
+  if (els.tituloCatalogo) {
+    els.tituloCatalogo.textContent = passo === 1
+      ? 'Escolha seu time'
+      : 'Escolha o adversário';
+  }
+  if (els.descricaoCatalogo) {
+    els.descricaoCatalogo.textContent = passo === 1
+      ? 'Parte 1 de 2 — escolha o time que você vai comandar.'
+      : 'Parte 2 de 2 — escolha contra quem você vai jogar.';
+  }
+  if (els.passo1) {
+    els.passo1.classList.toggle('ativo', passo === 1);
+    els.passo1.classList.toggle('concluido', passo === 2);
+  }
+  if (els.passo2) {
+    els.passo2.classList.toggle('ativo', passo === 2);
+    els.passo2.classList.remove('concluido');
+  }
+
   if (els.listaTimes) {
     for (const cartao of els.listaTimes.querySelectorAll('.time-card')) {
-      const ativo = cartao.dataset.time === timeSelecionadoId;
+      const ativo = cartao.dataset.time === selecionadoId;
       cartao.classList.toggle('ativa', ativo);
       cartao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
     }
   }
+
   const time = obterTime(timeSelecionadoId);
-  const rival = obterTime(time.rival);
+  const adversario = obterTime(timeAdversarioId);
   if (els.resumoConfronto) {
-    els.resumoConfronto.textContent =
-      `Você comanda ${time.nome} contra ${rival.nome} · ${time.confronto}`;
+    els.resumoConfronto.textContent = passo === 1
+      ? `Time escolhido: ${time.nome} · ${time.tipo}`
+      : `Você comanda ${time.nome} contra ${adversario.nome}`;
   }
-  if (els.btnEntrar) els.btnEntrar.textContent = `⚽ Jogar com ${time.nome}`;
+  if (els.btnVoltar) els.btnVoltar.hidden = passo === 1;
+  if (els.btnEntrar) {
+    els.btnEntrar.textContent = passo === 1
+      ? 'Continuar →'
+      : `⚽ Jogar: ${time.nome} × ${adversario.nome}`;
+  }
+}
+
+function irParaPasso(passo) {
+  estado.passoCatalogo = passo;
+  montarCatalogo();
+  atualizarCatalogo();
+  const alvo = els.listaTimes
+    ? (els.listaTimes.querySelector('.time-card.ativa') || els.listaTimes.querySelector('.time-card'))
+    : null;
+  if (alvo) alvo.focus({ preventScroll: true });
 }
 
 function selecionarTime(id) {
   const time = obterTime(id);
   if (!time) return;
-  timeSelecionadoId = time.id;
-  estado.timeNosId = time.id;
-  estado.timeElesId = time.rival;
-  try {
-    localStorage.setItem(TIME_SELECIONADO_KEY, time.id);
-  } catch {
-    // localStorage indisponível
+  if (estado.passoCatalogo === 1) {
+    timeSelecionadoId = time.id;
+    if (timeAdversarioId === timeSelecionadoId) {
+      timeAdversarioId = obterTime(time.rival).id === time.id
+        ? (TIMES.find((t) => t.id !== time.id) || TIMES[0]).id
+        : time.rival;
+    }
+    try {
+      localStorage.setItem(TIME_SELECIONADO_KEY, time.id);
+    } catch {
+      // localStorage indisponível
+    }
+  } else {
+    if (time.id === timeSelecionadoId) return;
+    timeAdversarioId = time.id;
+    try {
+      localStorage.setItem(ADVERSARIO_SELECIONADO_KEY, time.id);
+    } catch {
+      // localStorage indisponível
+    }
   }
+  estado.timeNosId = timeSelecionadoId;
+  estado.timeElesId = timeAdversarioId;
   initAudio();
   tocar(620, 0.06, 'triangle', 0.05, 120);
   atualizarCatalogo();
   atualizarHUD();
+}
+
+function avancarCatalogo() {
+  if (estado.passoCatalogo === 1) irParaPasso(2);
+  else iniciarJogo();
+}
+
+function voltarCatalogo() {
+  if (estado.passoCatalogo === 2) irParaPasso(1);
 }
 
 function abrirCatalogo() {
@@ -444,19 +541,14 @@ function abrirCatalogo() {
   estado.bannerT = 0;
   estado.bolaParadaT = 0;
   estado.timeNosId = timeSelecionadoId;
-  estado.timeElesId = obterTime(timeSelecionadoId).rival;
+  estado.timeElesId = timeAdversarioId;
   atualizarHUD();
   if (els.catalogo) els.catalogo.hidden = false;
   document.body.classList.add('catalogo-aberto');
-  atualizarCatalogo();
-  const cartaoAtivo = els.listaTimes
-    ? els.listaTimes.querySelector('.time-card.ativa')
-    : null;
-  if (cartaoAtivo) cartaoAtivo.focus({ preventScroll: true });
+  irParaPasso(1);
 }
 
 function inicializarCatalogo() {
-  montarCatalogo();
   abrirCatalogo();
 }
 
@@ -1345,6 +1437,20 @@ bindBotao('btn-trocar', () => {
   if (estado.acabou) abrirCatalogo();
   else trocarJogador();
 });
+if (els.btnEntrar) {
+  els.btnEntrar.addEventListener('click', () => {
+    initAudio();
+    if (!estado.catalogoAberto) return;
+    avancarCatalogo();
+  });
+}
+if (els.btnVoltar) {
+  els.btnVoltar.addEventListener('click', () => {
+    initAudio();
+    if (!estado.catalogoAberto) return;
+    voltarCatalogo();
+  });
+}
 entrada.aoPressionar('KeyC', trocarJogador);
 entrada.aoPressionar('KeyQ', trocarJogador);
 
@@ -1360,7 +1466,7 @@ canvas.addEventListener('click', () => {
   if (estado.acabou) abrirCatalogo();
 });
 
-// No catálogo, Enter/Espaço acionam o botão focado ou entram em campo com o time escolhido.
+// No catálogo, Enter/Espaço acionam o botão focado ou avançam a etapa atual.
 window.addEventListener('keydown', (evento) => {
   if (!estado.catalogoAberto || (evento.key !== 'Enter' && evento.key !== ' ')) return;
   evento.preventDefault();
@@ -1371,7 +1477,7 @@ window.addEventListener('keydown', (evento) => {
     foco.click();
     return;
   }
-  iniciarJogo();
+  avancarCatalogo();
 }, true);
 
 // Mantém o foco do teclado dentro do catálogo enquanto ele estiver aberto.
