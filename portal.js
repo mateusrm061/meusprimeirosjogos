@@ -128,6 +128,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_macaco',
     tipo: 'unico',
   },
+  {
+    id: 'skin_empresario',
+    icone: '💼',
+    nome: 'Empresário',
+    descricao: 'Veste o Alex Kid com terno e gravata e faz ele lançar maletas.',
+    preco: 200,
+    chave: 'alexkid_skin_empresario',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

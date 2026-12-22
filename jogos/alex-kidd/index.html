@@ -181,6 +181,7 @@
   const SKIN_PAPAI_NOEL_KEY = 'alexkid_skin_papai_noel';
   const SKIN_PINGUIM_KEY = 'alexkid_skin_pinguim';
   const SKIN_MACACO_KEY = 'alexkid_skin_macaco';
+  const SKIN_EMPRESARIO_KEY = 'alexkid_skin_empresario';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -192,6 +193,7 @@
   let skinPapaiNoel = false;
   let skinPinguim = false;
   let skinMacaco = false;
+  let skinEmpresario = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -209,6 +211,7 @@
     skinPapaiNoel = lerFlag(SKIN_PAPAI_NOEL_KEY);
     skinPinguim = lerFlag(SKIN_PINGUIM_KEY);
     skinMacaco = lerFlag(SKIN_MACACO_KEY);
+    skinEmpresario = lerFlag(SKIN_EMPRESARIO_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -220,6 +223,7 @@
       skin_papai_noel: skinPapaiNoel,
       skin_pinguim: skinPinguim,
       skin_macaco: skinMacaco,
+      skin_empresario: skinEmpresario,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -230,6 +234,7 @@
       skinPapaiNoel = skinAtiva === 'skin_papai_noel';
       skinPinguim = skinAtiva === 'skin_pinguim';
       skinMacaco = skinAtiva === 'skin_macaco';
+      skinEmpresario = skinAtiva === 'skin_empresario';
     }
   }
   let camX = 0;
@@ -484,6 +489,28 @@
     "..mmmm....mmmm..",
     "..ssss....ssss..",
   ];
+  // Skin Empresário: cabelo social, terno azul-marinho, camisa branca, gravata vermelha e sapatos pretos
+  const EMPRESARIO = [
+    ".....cccccc.....",
+    "....cccccccc....",
+    "...cccccccccc...",
+    "...cccssssssc...",
+    "...cssssssssc...",
+    "...sossssssos...",
+    "...ssssssssss...",
+    "....ssssssss....",
+    ".....ssssss.....",
+    "....qqqqqqqq....",
+    "...qqqwwwwqqq...",
+    "..qqqqwzzwqqqq..",
+    "..qqeqwzzwqeqq..",
+    "..qqeqwzzwqeqq..",
+    "..qqeqwzzwqeqq..",
+    "..qqqqqzzqqqqq..",
+    "..qqqqqqqqqqqq..",
+    "..qqqq....qqqq..",
+    "..kkkk....kkkk..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -492,6 +519,7 @@
     y: '#ffdf00', v: '#009739', u: '#012169',
     t: '#f97316', m: '#c08457', d: '#8d5524',
     n: '#1f2937', a: '#fb923c',
+    q: '#1f3a5f', e: '#3b6ea5', z: '#d62839',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -579,6 +607,16 @@
     "..mmmm....mmmm..",
     "..mmmm....ssss..",
     "..ssss..........",
+  ]);
+  const EMPRESARIO_WALK_A = criarQuadro(EMPRESARIO, 16, [
+    "..qqqq....qqqq..",
+    "..kkkk....qqqq..",
+    "..........kkkk..",
+  ]);
+  const EMPRESARIO_WALK_B = criarQuadro(EMPRESARIO, 16, [
+    "..qqqq....qqqq..",
+    "..qqqq....kkkk..",
+    "..kkkk..........",
   ]);
 
   // ===== Construção do nível =====
@@ -2368,7 +2406,83 @@
     ctx.restore();
   }
 
+  function drawMaleta(x, y, dir, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Rastro de velocidade atrás da maleta
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(-dir * (20 + i * 4), -5 + i * 9);
+      ctx.lineTo(-dir * (30 + i * 5), -6 + i * 10);
+      ctx.stroke();
+    }
+
+    ctx.rotate(rot);
+    const w = 32;
+    const h = 22;
+
+    // Alça
+    ctx.strokeStyle = '#5b3413';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-7, -h / 2 + 1);
+    ctx.lineTo(-7, -h / 2 - 5);
+    ctx.quadraticCurveTo(0, -h / 2 - 9, 7, -h / 2 - 5);
+    ctx.lineTo(7, -h / 2 + 1);
+    ctx.stroke();
+
+    // Corpo de couro
+    ctx.fillStyle = '#b06a2c';
+    ctx.strokeStyle = '#5b3413';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 4, -h / 2);
+    ctx.lineTo(w / 2 - 4, -h / 2);
+    ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 4);
+    ctx.lineTo(w / 2, h / 2 - 4);
+    ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 4, h / 2);
+    ctx.lineTo(-w / 2 + 4, h / 2);
+    ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 4);
+    ctx.lineTo(-w / 2, -h / 2 + 4);
+    ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 4, -h / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Brilho da tampa e divisão central
+    ctx.fillStyle = '#d18a45';
+    ctx.fillRect(-w / 2 + 3, -h / 2 + 3, w - 6, 4);
+    ctx.strokeStyle = '#7c4a1e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 2, -2);
+    ctx.lineTo(w / 2 - 2, -2);
+    ctx.stroke();
+
+    // Fechaduras douradas
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#8a5a00';
+    ctx.lineWidth = 1;
+    for (const lx of [-8, 8]) {
+      ctx.fillRect(lx - 3, -5, 6, 6);
+      ctx.strokeRect(lx - 3, -5, 6, 6);
+    }
+
+    // Placa na parte de baixo
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(-4, 4, 8, 4);
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinEmpresario) {
+      drawMaleta(x, y, dir, rot);
+      return;
+    }
     if (skinMacaco) {
       drawBanana(x, y, dir, rot);
       return;
@@ -2441,19 +2555,23 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinMacaco
-      ? MACACO
-      : (skinPinguim
-        ? PINGUIM
-        : (skinPapaiNoel
-          ? PAPAI_NOEL
-          : (skinCachorro
-            ? CACHORRO
-            : (skinTigre
-              ? TIGRE
-              : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))))));
+    let spr = skinEmpresario
+      ? EMPRESARIO
+      : (skinMacaco
+        ? MACACO
+        : (skinPinguim
+          ? PINGUIM
+          : (skinPapaiNoel
+            ? PAPAI_NOEL
+            : (skinCachorro
+              ? CACHORRO
+              : (skinTigre
+                ? TIGRE
+                : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))))))));
     if (andando) {
-      if (skinMacaco) {
+      if (skinEmpresario) {
+        spr = passo === 0 ? EMPRESARIO_WALK_A : EMPRESARIO_WALK_B;
+      } else if (skinMacaco) {
         spr = passo === 0 ? MACACO_WALK_A : MACACO_WALK_B;
       } else if (skinPinguim) {
         spr = passo === 0 ? PINGUIM_WALK_A : PINGUIM_WALK_B;
