@@ -82,10 +82,21 @@
         letter-spacing: 0;
       }
 
-      .hud .nosso { border-color: rgba(59, 130, 246, 0.55); }
-      .hud .nosso strong { color: #93c5fd; }
-      .hud .deles { border-color: rgba(239, 68, 68, 0.55); }
-      .hud .deles strong { color: #fca5a5; }
+      .hud .nome-time {
+        display: block;
+        color: #f8fafc;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud .nosso { border-color: var(--cor-time, rgba(59, 130, 246, 0.55)); }
+      .hud .nosso strong { color: var(--cor-time, #93c5fd); }
+      .hud .deles { border-color: var(--cor-time, rgba(239, 68, 68, 0.55)); }
+      .hud .deles strong { color: var(--cor-time, #fca5a5); }
 
       .tela-wrap {
         width: min(100%, 960px, calc((100dvh - 190px) * 1.6));
@@ -207,6 +218,274 @@
         background: rgba(59, 130, 246, 0.95);
       }
 
+      body.catalogo-aberto { overflow: hidden; }
+      body.catalogo-aberto .joystick,
+      body.catalogo-aberto .btn-chutar,
+      body.catalogo-aberto .btn-trocar { display: none !important; }
+
+      .catalogo {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: flex;
+        overflow-y: auto;
+        padding: clamp(10px, 3vh, 28px) clamp(10px, 4vw, 32px);
+        background:
+          radial-gradient(circle at 50% -10%, rgba(34, 197, 94, 0.35), transparent 50%),
+          radial-gradient(circle at 10% 100%, rgba(37, 99, 235, 0.28), transparent 45%),
+          radial-gradient(circle at 90% 100%, rgba(250, 204, 21, 0.14), transparent 42%),
+          #05110c;
+        color: var(--cor-texto);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .catalogo[hidden] { display: none; }
+
+      .catalogo-conteudo {
+        width: min(100%, 980px);
+        margin: auto;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(8px, 2vh, 18px);
+      }
+
+      .catalogo-topo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+
+      .catalogo-selo {
+        margin: 0;
+        padding: 3px 11px;
+        border: 1px solid rgba(250, 204, 21, 0.45);
+        border-radius: 999px;
+        background: rgba(250, 204, 21, 0.16);
+        color: #fde047;
+        font-size: clamp(0.58rem, 1.5vw, 0.72rem);
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .catalogo h2 {
+        margin: 0;
+        font-size: clamp(1.25rem, 4vw, 2.1rem);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .catalogo-sub {
+        max-width: 58ch;
+        margin: 0;
+        color: var(--cor-suave);
+        font-size: clamp(0.72rem, 1.9vw, 0.92rem);
+      }
+
+      .lista-times {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: clamp(6px, 1.3vw, 12px);
+      }
+
+      .time-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(2px, 0.7vh, 6px);
+        padding: clamp(8px, 1.6vh, 14px) 6px clamp(7px, 1.4vh, 12px);
+        border: 1.5px solid rgba(148, 163, 184, 0.24);
+        border-radius: 16px;
+        background:
+          radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.14), transparent 42%),
+          linear-gradient(180deg, rgba(23, 37, 63, 0.92), rgba(10, 18, 34, 0.94));
+        color: var(--cor-texto);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      }
+
+      .time-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 18%;
+        right: 18%;
+        height: 3px;
+        border-radius: 0 0 999px 999px;
+        background: var(--time-cor, #38bdf8);
+        opacity: 0.9;
+      }
+
+      .time-card:hover {
+        border-color: rgba(250, 204, 21, 0.55);
+        transform: translateY(-3px);
+      }
+
+      .time-card:focus-visible {
+        outline: 2px solid #facc15;
+        outline-offset: 2px;
+      }
+
+      .time-card.ativa {
+        border-color: #facc15;
+        background:
+          radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.16), transparent 42%),
+          linear-gradient(180deg, rgba(45, 58, 34, 0.96), rgba(17, 32, 24, 0.96));
+        box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+        transform: translateY(-2px);
+      }
+
+      .time-card.ativa::after {
+        content: '✓';
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 19px;
+        height: 19px;
+        border-radius: 50%;
+        background: #facc15;
+        color: #1f2937;
+        font-size: 0.75rem;
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .time-kit {
+        display: block;
+        width: clamp(54px, 15vw, 86px);
+        aspect-ratio: 80 / 88;
+        filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.35));
+        pointer-events: none;
+      }
+
+      .time-kit svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .time-nome {
+        font-size: clamp(0.82rem, 1.8vw, 1rem);
+        font-weight: 800;
+        line-height: 1.15;
+        text-align: center;
+      }
+
+      .time-tipo {
+        color: var(--cor-suave);
+        font-size: clamp(0.56rem, 1.2vw, 0.68rem);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .catalogo-rodape {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(6px, 1.2vh, 10px);
+      }
+
+      .resumo-confronto {
+        margin: 0;
+        min-height: 1.4em;
+        color: #dbeafe;
+        font-size: clamp(0.72rem, 1.7vw, 0.9rem);
+        text-align: center;
+      }
+
+      .btn-entrar {
+        padding: clamp(8px, 1.5vh, 12px) clamp(22px, 5vw, 38px);
+        border: none;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #fde047, #f59e0b);
+        box-shadow: 0 8px 24px rgba(245, 158, 11, 0.32), inset 0 -2px 0 rgba(120, 53, 15, 0.22);
+        color: #1c1917;
+        font-size: clamp(0.92rem, 2.2vw, 1.08rem);
+        font-weight: 900;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.15s ease, filter 0.15s ease;
+      }
+
+      .btn-entrar:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+      }
+
+      .btn-entrar:active { transform: scale(0.97); }
+
+      .btn-entrar:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 3px;
+      }
+
+      @media (max-width: 860px) {
+        .lista-times { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .time-kit { width: clamp(52px, 15vw, 82px); }
+      }
+
+      @media (max-width: 420px) {
+        .catalogo-selo,
+        .catalogo-sub { display: none; }
+        .lista-times { gap: 6px; }
+        .time-card { gap: 2px; padding: 7px 4px 6px; border-radius: 12px; }
+        .time-kit { width: min(100%, 48px); }
+        .time-nome { font-size: 0.76rem; }
+        .time-tipo { font-size: 0.52rem; letter-spacing: 0.04em; }
+        .time-card.ativa::after { top: 4px; right: 4px; width: 15px; height: 15px; font-size: 0.62rem; }
+      }
+
+      @media (max-height: 520px) {
+        .catalogo { padding: 8px 12px; }
+        .catalogo-conteudo { gap: 6px; }
+        .catalogo-topo { gap: 1px; }
+        .catalogo-selo,
+        .catalogo-sub { display: none; }
+        .catalogo h2 { font-size: clamp(1rem, 3.4vh, 1.3rem); }
+        .lista-times { gap: 6px; }
+        .time-card {
+          flex-direction: row;
+          justify-content: flex-start;
+          gap: 6px;
+          min-height: 46px;
+          padding: 4px 24px 4px 8px;
+          border-radius: 12px;
+        }
+        .time-card,
+        .time-card.ativa {
+          background: linear-gradient(180deg, rgba(23, 37, 63, 0.94), rgba(10, 18, 34, 0.96));
+        }
+        .time-card.ativa {
+          background: linear-gradient(180deg, rgba(45, 58, 34, 0.96), rgba(17, 32, 24, 0.96));
+        }
+        .time-kit { flex: 0 0 32px; width: 32px; }
+        .time-nome { font-size: 0.78rem; line-height: 1.05; text-align: left; }
+        .time-tipo { display: none; }
+        .time-card.ativa::after {
+          top: 50%;
+          right: 6px;
+          width: 16px;
+          height: 16px;
+          font-size: 0.64rem;
+          transform: translateY(-50%);
+        }
+        .catalogo-rodape { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; }
+        .resumo-confronto { font-size: 0.72rem; }
+        .btn-entrar { padding: 6px 20px; font-size: 0.86rem; }
+      }
+
       .pagina:fullscreen,
       .pagina:-webkit-full-screen {
         width: 100vw;
@@ -257,9 +536,9 @@
       </header>
 
       <section class="hud" aria-label="Placar">
-        <div class="nosso">Nós <strong id="placarNos">0</strong></div>
-        <div>Tempo <strong id="tempo">90</strong></div>
-        <div class="deles">Eles <strong id="placarEles">0</strong></div>
+        <div class="nosso"><span class="nome-time" id="nomeNos">Brasil</span> <strong id="placarNos">0</strong></div>
+        <div><span class="nome-time">Tempo</span> <strong id="tempo">90</strong></div>
+        <div class="deles"><span class="nome-time" id="nomeEles">Argentina</span> <strong id="placarEles">0</strong></div>
       </section>
 
       <div class="tela-wrap">
@@ -269,6 +548,33 @@
       <p class="ajuda">
         WASD/setas ou joystick movem · Espaço ou botão ⚽ chuta · C ou 🔄 troca de jogador!
       </p>
+
+      <section
+        id="catalogo"
+        class="catalogo"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-catalogo"
+        aria-describedby="descricao-catalogo"
+        hidden
+      >
+        <div class="catalogo-conteudo">
+          <header class="catalogo-topo">
+            <p class="catalogo-selo">⚽ Gol! Futebol</p>
+            <h2 id="titulo-catalogo">Catálogo de times</h2>
+            <p class="catalogo-sub" id="descricao-catalogo">
+              Escolha seu time para entrar em campo. O adversário é o rival de sempre.
+            </p>
+          </header>
+
+          <div id="lista-times" class="lista-times" role="group" aria-label="Times disponíveis"></div>
+
+          <footer class="catalogo-rodape">
+            <p id="resumo-confronto" class="resumo-confronto" aria-live="polite"></p>
+            <button type="button" id="btn-entrar" class="btn-entrar">⚽ Entrar em campo</button>
+          </footer>
+        </div>
+      </section>
     </main>
 
     <div id="joystick" class="joystick" aria-label="Joystick de movimento">

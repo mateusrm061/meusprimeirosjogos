@@ -23,7 +23,124 @@ const els = {
   nos: document.querySelector('#placarNos'),
   eles: document.querySelector('#placarEles'),
   tempo: document.querySelector('#tempo'),
+  nomeNos: document.querySelector('#nomeNos'),
+  nomeEles: document.querySelector('#nomeEles'),
+  catalogo: document.querySelector('#catalogo'),
+  listaTimes: document.querySelector('#lista-times'),
+  resumoConfronto: document.querySelector('#resumo-confronto'),
+  btnEntrar: document.querySelector('#btn-entrar'),
 };
+
+const TIME_SELECIONADO_KEY = 'gol_futebol_time';
+
+const TIMES = [
+  {
+    id: 'brasil',
+    nome: 'Brasil',
+    tipo: 'Seleção',
+    rival: 'argentina',
+    confronto: 'Clássico das Américas',
+    padrao: 'liso',
+    camisa: '#facc15',
+    camisa2: '#16a34a',
+    detalhe: '#16a34a',
+    calcao: '#1d4ed8',
+    meiao: '#f8fafc',
+    chuteira: '#111827',
+    cor: '#fde047',
+  },
+  {
+    id: 'argentina',
+    nome: 'Argentina',
+    tipo: 'Seleção',
+    rival: 'brasil',
+    confronto: 'Clássico das Américas',
+    padrao: 'vertical',
+    camisa: '#f8fafc',
+    camisa2: '#38bdf8',
+    detalhe: '#0f172a',
+    calcao: '#0f172a',
+    meiao: '#f8fafc',
+    chuteira: '#111827',
+    cor: '#7dd3fc',
+  },
+  {
+    id: 'flamengo',
+    nome: 'Flamengo',
+    tipo: 'Clube',
+    rival: 'palmeiras',
+    confronto: 'Clássico nacional',
+    padrao: 'horizontal',
+    camisa: '#dc2626',
+    camisa2: '#111827',
+    detalhe: '#111827',
+    calcao: '#f8fafc',
+    meiao: '#111827',
+    chuteira: '#111827',
+    cor: '#f87171',
+  },
+  {
+    id: 'palmeiras',
+    nome: 'Palmeiras',
+    tipo: 'Clube',
+    rival: 'flamengo',
+    confronto: 'Clássico nacional',
+    padrao: 'liso',
+    camisa: '#16a34a',
+    camisa2: '#f8fafc',
+    detalhe: '#f8fafc',
+    calcao: '#f8fafc',
+    meiao: '#16a34a',
+    chuteira: '#111827',
+    cor: '#4ade80',
+  },
+  {
+    id: 'portugal',
+    nome: 'Portugal',
+    tipo: 'Seleção',
+    rival: 'espanha',
+    confronto: 'Duelo ibérico',
+    padrao: 'liso',
+    camisa: '#dc2626',
+    camisa2: '#166534',
+    detalhe: '#16a34a',
+    calcao: '#166534',
+    meiao: '#dc2626',
+    chuteira: '#111827',
+    cor: '#f87171',
+  },
+  {
+    id: 'espanha',
+    nome: 'Espanha',
+    tipo: 'Seleção',
+    rival: 'portugal',
+    confronto: 'Duelo ibérico',
+    padrao: 'liso',
+    camisa: '#dc2626',
+    camisa2: '#facc15',
+    detalhe: '#facc15',
+    calcao: '#1e3a8a',
+    meiao: '#1e3a8a',
+    chuteira: '#111827',
+    cor: '#fbbf24',
+  },
+];
+
+function obterTime(id) {
+  return TIMES.find((time) => time.id === id) || TIMES[0];
+}
+
+function carregarTimeSelecionado() {
+  try {
+    const salvo = localStorage.getItem(TIME_SELECIONADO_KEY);
+    if (salvo && TIMES.some((time) => time.id === salvo)) return salvo;
+  } catch {
+    // localStorage indisponível
+  }
+  return 'brasil';
+}
+
+let timeSelecionadoId = carregarTimeSelecionado();
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
 const comandos = { joystickX: 0, joystickY: 0 };
@@ -74,6 +191,9 @@ function somFim() {
 const estado = {
   rodando: false,
   acabou: false,
+  catalogoAberto: true,
+  timeNosId: timeSelecionadoId,
+  timeElesId: obterTime(timeSelecionadoId).rival,
   tempo: DURACAO,
   pontos: [0, 0],
   comemorando: 0,
@@ -92,19 +212,31 @@ const estado = {
 };
 
 function atualizarHUD() {
+  const timeNos = obterTime(estado.timeNosId);
+  const timeEles = obterTime(estado.timeElesId);
+  if (els.nomeNos) els.nomeNos.textContent = timeNos.nome;
+  if (els.nomeEles) els.nomeEles.textContent = timeEles.nome;
+  if (els.nomeNos && els.nomeNos.parentElement) {
+    els.nomeNos.parentElement.style.setProperty('--cor-time', timeNos.cor);
+  }
+  if (els.nomeEles && els.nomeEles.parentElement) {
+    els.nomeEles.parentElement.style.setProperty('--cor-time', timeEles.cor);
+  }
   if (els.nos) els.nos.textContent = String(estado.pontos[0]);
   if (els.eles) els.eles.textContent = String(estado.pontos[1]);
   if (els.tempo) els.tempo.textContent = String(Math.max(0, Math.ceil(estado.tempo)));
 }
 
 function criarJogadores() {
+  const selecaoNos = obterTime(estado.timeNosId);
+  const selecaoEles = obterTime(estado.timeElesId);
   const base = [
-    { time: 0, papel: 'goleiro', x: 74, y: 300, cor: '#2563eb', numero: 1 },
-    { time: 0, papel: 'linha', x: 250, y: 170, cor: '#2563eb', numero: 7 },
-    { time: 0, papel: 'jogador', x: 300, y: 300, cor: '#2563eb', numero: 10 },
-    { time: 1, papel: 'goleiro', x: 886, y: 300, cor: '#dc2626', numero: 1 },
-    { time: 1, papel: 'linha', x: 710, y: 430, cor: '#dc2626', numero: 9 },
-    { time: 1, papel: 'linha', x: 660, y: 300, cor: '#dc2626', numero: 11 },
+    { time: 0, papel: 'goleiro', x: 74, y: 300, numero: 1, selecao: selecaoNos },
+    { time: 0, papel: 'linha', x: 250, y: 170, numero: 7, selecao: selecaoNos },
+    { time: 0, papel: 'jogador', x: 300, y: 300, numero: 10, selecao: selecaoNos },
+    { time: 1, papel: 'goleiro', x: 886, y: 300, numero: 1, selecao: selecaoEles },
+    { time: 1, papel: 'linha', x: 710, y: 430, numero: 9, selecao: selecaoEles },
+    { time: 1, papel: 'linha', x: 660, y: 300, numero: 11, selecao: selecaoEles },
   ];
 
   return base.map((p, i) => ({
@@ -146,6 +278,16 @@ function resetarKickoff() {
 
 function iniciarJogo() {
   initAudio();
+  const time = obterTime(timeSelecionadoId);
+  estado.timeNosId = time.id;
+  estado.timeElesId = time.rival;
+  estado.catalogoAberto = false;
+  if (els.catalogo && document.activeElement instanceof HTMLElement
+    && els.catalogo.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+  if (els.catalogo) els.catalogo.hidden = true;
+  document.body.classList.remove('catalogo-aberto');
   estado.rodando = true;
   estado.acabou = false;
   estado.tempo = DURACAO;
@@ -175,6 +317,147 @@ function finalizarJogo() {
   estado.bannerT = 0;
   somFim();
   atualizarHUD();
+}
+
+function criarKitSvg(time) {
+  const idPadrao = `kit-padrao-${time.id}`;
+  let defs = '';
+  let preenchimentoCamisa = time.camisa;
+
+  if (time.padrao === 'vertical') {
+    defs = `
+      <pattern id="${idPadrao}" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="${time.camisa}" />
+        <rect width="6" height="12" fill="${time.camisa2}" />
+      </pattern>`;
+    preenchimentoCamisa = `url(#${idPadrao})`;
+  } else if (time.padrao === 'horizontal') {
+    defs = `
+      <pattern id="${idPadrao}" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="${time.camisa}" />
+        <rect y="6" width="12" height="6" fill="${time.camisa2}" />
+      </pattern>`;
+    preenchimentoCamisa = `url(#${idPadrao})`;
+  }
+
+  return `
+    <svg viewBox="0 0 80 88" role="presentation" focusable="false">
+      <defs>${defs}</defs>
+      <path
+        d="M25 11 L13 17 L4 34 L16 42 L22 34 L22 59 L58 59 L58 34 L64 42 L76 34 L67 17 L55 11 Q40 20 25 11 Z"
+        fill="${preenchimentoCamisa}"
+        stroke="#0f172a"
+        stroke-width="2.6"
+        stroke-linejoin="round"
+      />
+      <path d="M29 12 Q40 22 51 12" fill="none" stroke="${time.detalhe}" stroke-width="4" stroke-linecap="round" />
+      <path d="M6 32 L17 40" fill="none" stroke="${time.detalhe}" stroke-width="4" stroke-linecap="round" />
+      <path d="M74 32 L63 40" fill="none" stroke="${time.detalhe}" stroke-width="4" stroke-linecap="round" />
+      <path
+        d="M23 58 H57 L55 76 H44 L40 66 L36 76 H25 Z"
+        fill="${time.calcao}"
+        stroke="#0f172a"
+        stroke-width="2.6"
+        stroke-linejoin="round"
+      />
+      <rect x="27" y="75" width="9" height="10" rx="2.5" fill="${time.meiao}" stroke="#0f172a" stroke-width="2" />
+      <rect x="44" y="75" width="9" height="10" rx="2.5" fill="${time.meiao}" stroke="#0f172a" stroke-width="2" />
+    </svg>`;
+}
+
+function montarCatalogo() {
+  if (!els.listaTimes) return;
+  els.listaTimes.innerHTML = '';
+  for (const time of TIMES) {
+    const cartao = document.createElement('button');
+    cartao.type = 'button';
+    cartao.className = 'time-card';
+    cartao.dataset.time = time.id;
+    cartao.style.setProperty('--time-cor', time.cor);
+    cartao.setAttribute('aria-pressed', 'false');
+
+    const kit = document.createElement('span');
+    kit.className = 'time-kit';
+    kit.setAttribute('aria-hidden', 'true');
+    kit.innerHTML = criarKitSvg(time);
+
+    const nome = document.createElement('span');
+    nome.className = 'time-nome';
+    nome.textContent = time.nome;
+
+    const tipo = document.createElement('span');
+    tipo.className = 'time-tipo';
+    tipo.textContent = time.tipo;
+
+    cartao.append(kit, nome, tipo);
+    cartao.addEventListener('click', () => selecionarTime(time.id));
+    els.listaTimes.append(cartao);
+  }
+}
+
+function atualizarCatalogo() {
+  if (els.listaTimes) {
+    for (const cartao of els.listaTimes.querySelectorAll('.time-card')) {
+      const ativo = cartao.dataset.time === timeSelecionadoId;
+      cartao.classList.toggle('ativa', ativo);
+      cartao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    }
+  }
+  const time = obterTime(timeSelecionadoId);
+  const rival = obterTime(time.rival);
+  if (els.resumoConfronto) {
+    els.resumoConfronto.textContent =
+      `Você comanda ${time.nome} contra ${rival.nome} · ${time.confronto}`;
+  }
+  if (els.btnEntrar) els.btnEntrar.textContent = `⚽ Jogar com ${time.nome}`;
+}
+
+function selecionarTime(id) {
+  const time = obterTime(id);
+  if (!time) return;
+  timeSelecionadoId = time.id;
+  estado.timeNosId = time.id;
+  estado.timeElesId = time.rival;
+  try {
+    localStorage.setItem(TIME_SELECIONADO_KEY, time.id);
+  } catch {
+    // localStorage indisponível
+  }
+  initAudio();
+  tocar(620, 0.06, 'triangle', 0.05, 120);
+  atualizarCatalogo();
+  atualizarHUD();
+}
+
+function abrirCatalogo() {
+  soltarJoystick();
+  entrada.limpar();
+  estado.rodando = false;
+  estado.acabou = false;
+  estado.catalogoAberto = true;
+  estado.comemorando = 0;
+  estado.tempo = DURACAO;
+  estado.pontos = [0, 0];
+  estado.particulas = [];
+  estado.textos = [];
+  estado.banner = '';
+  estado.bannerT = 0;
+  estado.bolaParadaT = 0;
+  estado.timeNosId = timeSelecionadoId;
+  estado.timeElesId = obterTime(timeSelecionadoId).rival;
+  atualizarHUD();
+  if (els.catalogo) els.catalogo.hidden = false;
+  document.body.classList.add('catalogo-aberto');
+  atualizarCatalogo();
+  const cartaoAtivo = els.listaTimes
+    ? els.listaTimes.querySelector('.time-card.ativa')
+    : null;
+  if (cartaoAtivo) cartaoAtivo.focus({ preventScroll: true });
+}
+
+function inicializarCatalogo() {
+  montarCatalogo();
+  abrirCatalogo();
 }
 
 function criarParticula(x, y, cor) {
@@ -742,12 +1025,13 @@ function desenharEstadio(ctx) {
 }
 
 function desenharJogador(ctx, p, tempo) {
+  const kit = p.selecao;
   ctx.save();
   ctx.translate(p.x, p.y);
 
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath();
-  ctx.ellipse(3, 7, 18, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(3, 11, 18, 8, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const ehHumano = p === estado.jogadorHumano;
@@ -761,46 +1045,93 @@ function desenharJogador(ctx, p, tempo) {
     ctx.setLineDash([]);
   }
 
-  // Pés
-  const passo = Math.sin((p.passo + tempo) * 9) * 3;
-  ctx.fillStyle = '#111827';
+  // Corpo: camisa com padrão do time e calção
+  ctx.save();
   ctx.beginPath();
-  ctx.ellipse(-5 + passo, 12, 5, 3.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(5 - passo, 12, 5, 3.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(0, -1.5, 16, 0, Math.PI * 2);
+  ctx.clip();
 
-  // Corpo / camisa
-  ctx.fillStyle = p.cor;
+  ctx.fillStyle = kit.camisa;
+  ctx.fillRect(-18, -20, 36, 40);
+  if (kit.padrao === 'vertical') {
+    ctx.fillStyle = kit.camisa2;
+    for (let x = -18; x < 18; x += 10) ctx.fillRect(x, -20, 5, 40);
+  } else if (kit.padrao === 'horizontal') {
+    ctx.fillStyle = kit.camisa2;
+    for (let y = -17; y < 20; y += 10) ctx.fillRect(-18, y, 36, 5);
+  }
+
+  ctx.fillStyle = kit.calcao;
+  ctx.fillRect(-18, 6.5, 36, 14);
+  ctx.fillStyle = 'rgba(15,23,42,0.32)';
+  ctx.fillRect(-18, 6.5, 36, 1.5);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.beginPath();
-  ctx.arc(0, -1, 16, 0, Math.PI * 2);
+  ctx.ellipse(-6, -4, 8, 5, -0.3, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(15,23,42,0.6)';
   ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.2)';
   ctx.beginPath();
-  ctx.ellipse(-5, -6, 7, 4.5, -0.3, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(0, -1.5, 16, 0, Math.PI * 2);
+  ctx.stroke();
 
-  // Braços
+  // Gola
+  ctx.strokeStyle = kit.detalhe;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-6, 3.2);
+  ctx.quadraticCurveTo(0, 8.2, 6, 3.2);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+
+  // Meiões e chuteiras
+  const passo = Math.sin((p.passo + tempo) * 9) * 2.5;
+  for (const lado of [-1, 1]) {
+    const px = lado * 6.5 - passo * lado;
+    ctx.fillStyle = kit.meiao;
+    ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.rect(px - 3.2, 10.5, 6.4, 5.5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = kit.chuteira;
+    ctx.beginPath();
+    ctx.ellipse(px + p.dirX * 1.2, 16.4, 5.2, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Mangas e mãos
+  ctx.fillStyle = kit.camisa;
+  ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+  ctx.lineWidth = 1.5;
+  for (const lado of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(lado * 16, -3, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.fillStyle = p.corPele;
   ctx.beginPath();
-  ctx.arc(-16, -2, 4.5, 0, Math.PI * 2);
+  ctx.arc(-17.5, 1.6, 3.7, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(16, -2, 4.5, 0, Math.PI * 2);
+  ctx.arc(17.5, 1.6, 3.7, 0, Math.PI * 2);
   ctx.fill();
 
   // Cabeça / cabelo
   ctx.fillStyle = p.corPele;
   ctx.beginPath();
-  ctx.arc(1, -4, 8.5, 0, Math.PI * 2);
+  ctx.arc(1, -6, 8.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = p.corCabelo;
   ctx.beginPath();
-  ctx.arc(-1, -5, 8.5, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.arc(-1, -6.8, 8.5, Math.PI * 0.5, Math.PI * 1.5);
   ctx.fill();
 
   // Indicador de direção
@@ -913,18 +1244,14 @@ function desenhar(ctx, _delta, tempo) {
   ctx.fillStyle = vinheta;
   ctx.fillRect(0, 0, LARGURA, ALTURA);
 
-  if (!estado.rodando && !estado.acabou) {
-    desenharOverlay(ctx, 'GOL! FUTEBOL', [
-      '3 contra 3 em campo: faça mais gols que os adversários!',
-      'WASD/setas ou botões movem · Espaço ou ⚽ chuta',
-      'Clique/toque ou Espaço para começar',
-    ]);
-  } else if (estado.acabou) {
+  if (!estado.catalogoAberto && estado.acabou) {
     const [nos, eles] = estado.pontos;
+    const timeNos = obterTime(estado.timeNosId);
+    const timeEles = obterTime(estado.timeElesId);
     const resultado = nos > eles ? 'VITÓRIA!' : nos < eles ? 'DERROTA' : 'EMPATE';
     desenharOverlay(ctx, resultado, [
-      `Placar final: Nós ${nos} × ${eles} Eles`,
-      'Clique/toque para jogar de novo',
+      `Placar final: ${timeNos.nome} ${nos} × ${eles} ${timeEles.nome}`,
+      'Clique/toque, Enter ou Espaço para voltar ao catálogo',
     ]);
   }
 }
@@ -1009,31 +1336,92 @@ if (joystickBase) {
   joystickBase.addEventListener('lostpointercapture', soltarJoystick);
 }
 bindBotao('btn-chutar', () => {
-  if (!estado.rodando) iniciarJogo();
+  if (estado.catalogoAberto) return;
+  if (estado.acabou) abrirCatalogo();
   else chutarHumano();
 });
 bindBotao('btn-trocar', () => {
-  if (!estado.rodando) iniciarJogo();
+  if (estado.catalogoAberto) return;
+  if (estado.acabou) abrirCatalogo();
   else trocarJogador();
 });
 entrada.aoPressionar('KeyC', trocarJogador);
 entrada.aoPressionar('KeyQ', trocarJogador);
 
 entrada.aoPressionar('Space', () => {
-  if (!estado.rodando) iniciarJogo();
+  if (estado.catalogoAberto) return;
+  if (!estado.rodando) abrirCatalogo();
   else chutarHumano();
 });
 
-canvas.addEventListener('pointerdown', () => {
+canvas.addEventListener('click', () => {
   initAudio();
-  if (!estado.rodando) iniciarJogo();
+  if (estado.catalogoAberto) return;
+  if (estado.acabou) abrirCatalogo();
 });
 
+// No catálogo, Enter/Espaço acionam o botão focado ou entram em campo com o time escolhido.
 window.addEventListener('keydown', (evento) => {
-  if (evento.key === 'Enter' || evento.key === ' ') {
-    initAudio();
-    if (!estado.rodando) iniciarJogo();
+  if (!estado.catalogoAberto || (evento.key !== 'Enter' && evento.key !== ' ')) return;
+  evento.preventDefault();
+  evento.stopImmediatePropagation();
+  if (evento.repeat) return;
+  const foco = document.activeElement;
+  if (foco instanceof HTMLButtonElement && els.catalogo && els.catalogo.contains(foco)) {
+    foco.click();
+    return;
   }
+  iniciarJogo();
+}, true);
+
+// Mantém o foco do teclado dentro do catálogo enquanto ele estiver aberto.
+window.addEventListener('keydown', (evento) => {
+  if (!estado.catalogoAberto || evento.key !== 'Tab' || !els.catalogo) return;
+  const focaveis = [...els.catalogo.querySelectorAll('button:not([disabled])')];
+  if (focaveis.length === 0) return;
+  const primeiro = focaveis[0];
+  const ultimo = focaveis[focaveis.length - 1];
+  const atual = document.activeElement;
+  if (evento.shiftKey) {
+    if (atual === primeiro || !els.catalogo.contains(atual)) {
+      evento.preventDefault();
+      ultimo.focus();
+    }
+  } else if (atual === ultimo) {
+    evento.preventDefault();
+    primeiro.focus();
+  }
+}, true);
+
+function navegarCatalogoPorTeclado(evento) {
+  if (!estado.catalogoAberto || !els.listaTimes) return;
+  const cartao = evento.target instanceof HTMLElement ? evento.target.closest('.time-card') : null;
+  if (!cartao) return;
+  const cartoes = [...els.listaTimes.querySelectorAll('.time-card')];
+  const indice = cartoes.indexOf(cartao);
+  if (indice < 0) return;
+  const total = cartoes.length;
+  let proximo = -1;
+  if (evento.key === 'ArrowRight') {
+    proximo = (indice + 1) % total;
+  } else if (evento.key === 'ArrowLeft') {
+    proximo = (indice - 1 + total) % total;
+  } else if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+    const colunas = window.matchMedia('(min-width: 861px)').matches ? 6 : 3;
+    const candidato = indice + (evento.key === 'ArrowDown' ? colunas : -colunas);
+    if (candidato >= 0 && candidato < total) proximo = candidato;
+  }
+  if (proximo < 0) return;
+  evento.preventDefault();
+  cartoes[proximo].focus();
+}
+
+if (els.listaTimes) els.listaTimes.addEventListener('keydown', navegarCatalogoPorTeclado);
+
+window.addEventListener('keydown', (evento) => {
+  if (evento.key !== 'Enter' || estado.catalogoAberto) return;
+  initAudio();
+  if (!estado.rodando) abrirCatalogo();
 });
 
 const btnTelaCheia = document.querySelector('#btn-tela-cheia');
@@ -1041,7 +1429,6 @@ function atualizarBotaoTelaCheia() {
   if (!btnTelaCheia) return;
   const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
   btnTelaCheia.textContent = ativo ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
-  if (ativo && !estado.rodando) iniciarJogo();
 }
 
 async function alternarTelaCheia() {
@@ -1061,8 +1448,6 @@ async function alternarTelaCheia() {
     // bloqueado pelo navegador
   }
   atualizarBotaoTelaCheia();
-  const ativo = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  if (ativo && !estado.rodando) iniciarJogo();
 }
 
 if (btnTelaCheia) {
@@ -1074,7 +1459,7 @@ if (btnTelaCheia) {
 document.addEventListener('fullscreenchange', atualizarBotaoTelaCheia);
 document.addEventListener('webkitfullscreenchange', atualizarBotaoTelaCheia);
 
-atualizarHUD();
+inicializarCatalogo();
 
 const motor = criarMotor({
   canvas,
