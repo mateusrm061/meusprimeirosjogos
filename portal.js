@@ -449,6 +449,8 @@ function renderJogos() {
 
 function aplicarContaPortal() {
   const logado = !!usuarioAtual;
+  const admin = logado && ehAdmin(usuarioAtual);
+  document.body.classList.toggle('admin-ativo', admin);
 
   if (portaoJogos) portaoJogos.hidden = logado;
   if (conteudoLiberado) conteudoLiberado.hidden = !logado;
@@ -456,7 +458,6 @@ function aplicarContaPortal() {
   if (cartaoContaLateral) cartaoContaLateral.hidden = logado;
 
   if (logado) {
-    const admin = ehAdmin(usuarioAtual);
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
     if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
     if (btnAdmin) btnAdmin.hidden = !admin;

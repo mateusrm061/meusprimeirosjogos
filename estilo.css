@@ -966,7 +966,9 @@
 }
 
 .btn-admin[hidden],
-.painel-admin[hidden] {
+.painel-admin[hidden],
+body:not(.admin-ativo) #btn-admin,
+body:not(.admin-ativo) #painel-admin {
   display: none !important;
 }
 
