@@ -57,6 +57,60 @@ export function chaveConta(apelido) {
   return String(apelido || '').trim().toLocaleLowerCase('pt-BR');
 }
 
+const PALAVROES = [
+  'merda', 'merdas', 'porra', 'porras', 'caralho', 'caralhos',
+  'foda', 'fodas', 'foder', 'foderam', 'fodido', 'fodida', 'fodidos', 'fodidas',
+  'fode', 'fodem', 'fodendo', 'fodase',
+  'bosta', 'bostas', 'cacete', 'cacetes', 'buceta', 'bucetas', 'boceta', 'bocetas',
+  'xoxota', 'xoxotas', 'piroca', 'pirocas', 'pica', 'picas', 'piru', 'pirus',
+  'rola', 'rolas', 'pinto', 'pintos', 'punheta', 'punhetas',
+  'cu', 'cus', 'bunda', 'bundas', 'peido', 'peidos',
+  'arrombado', 'arrombada', 'arrombados', 'arrombadas',
+  'viado', 'viada', 'viados', 'viadas', 'veado', 'veados',
+  'bicha', 'bichas', 'boiola', 'boiolas', 'marica', 'maricas',
+  'puta', 'putas', 'puto', 'putos', 'putaria', 'putarias', 'putona', 'putonas',
+  'corno', 'cornos', 'cornuda', 'cornudo', 'cornudas', 'cornudos',
+  'escroto', 'escrota', 'escrotos', 'escrotas',
+  'otario', 'otaria', 'otarios', 'otarias', 'imbecil', 'imbecis',
+  'idiota', 'idiotas', 'babaca', 'babacas', 'canalha', 'canalhas',
+  'vagabundo', 'vagabunda', 'vagabundos', 'vagabundas',
+  'safado', 'safada', 'safados', 'safadas', 'tarado', 'tarada', 'tarados', 'taradas',
+  'desgracado', 'desgracada', 'desgracados', 'desgracadas',
+  'estupro', 'estuprar', 'estuprador', 'estupradora',
+];
+
+function normalizarParaBusca(texto) {
+  let resultado = '';
+  for (let i = 0; i < texto.length; i += 1) {
+    const ch = texto[i];
+    let base = ch;
+    try {
+      base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    } catch {
+      base = ch.toLowerCase();
+    }
+    if (base.length !== 1) base = ch.toLowerCase();
+    resultado += base;
+  }
+  return resultado;
+}
+
+export function censurarPalavroes(texto) {
+  const original = String(texto || '');
+  if (!original) return original;
+  const normalizado = normalizarParaBusca(original);
+  const lista = PALAVROES.map((palavra) => palavra.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const padrao = new RegExp(`\\b(?:${lista.join('|')})\\b`, 'g');
+  let resultado = original;
+  let encontrado;
+  while ((encontrado = padrao.exec(normalizado)) !== null) {
+    const inicio = encontrado.index;
+    const tamanho = encontrado[0].length;
+    resultado = resultado.slice(0, inicio) + '#'.repeat(tamanho) + resultado.slice(inicio + tamanho);
+  }
+  return resultado;
+}
+
 export function nomeValido(nome) {
   const texto = String(nome || '').trim();
   if (texto.length < 2 || texto.length > 40) return false;
@@ -64,9 +118,7 @@ export function nomeValido(nome) {
 }
 
 export function apelidoValido(apelido) {
-  const texto = String(apelido || '').trim();
-  if (texto.length < 3 || texto.length > 20) return false;
-  return /^[A-Za-zÀ-ÖØ-öø-ÿ]+$/.test(texto);
+  return String(apelido || '').trim().length > 0;
 }
 
 export function nascimentoValido(valor) {
@@ -87,7 +139,7 @@ export function nascimentoValido(valor) {
 }
 
 export function senhaValida(senha) {
-  return typeof senha === 'string' && senha.length >= 4 && senha.length <= 64;
+  return typeof senha === 'string' && senha.length >= 1;
 }
 
 export function gerarSalt() {
@@ -177,16 +229,17 @@ export function atualizarConta(conta) {
 }
 
 export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
-  const apelidoLimpo = String(apelido || '').trim();
+  const apelidoOriginal = String(apelido || '');
 
-  if (!apelidoValido(apelidoLimpo)) {
-    return { ok: false, erro: 'O apelido precisa ter de 3 a 20 letras, sem espaços.' };
+  if (!apelidoValido(apelidoOriginal)) {
+    return { ok: false, erro: 'Informe um apelido.' };
   }
+  const apelidoLimpo = censurarPalavroes(apelidoOriginal);
   if (!nascimentoValido(nascimento)) {
     return { ok: false, erro: 'Informe o dia em que você nasceu.' };
   }
   if (!senhaValida(senha)) {
-    return { ok: false, erro: 'A senha precisa ter entre 4 e 64 caracteres.' };
+    return { ok: false, erro: 'Informe a senha da conta.' };
   }
 
   const contas = lerContas();
