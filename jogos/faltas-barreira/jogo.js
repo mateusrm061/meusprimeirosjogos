@@ -506,9 +506,9 @@ function atualizar(dt) {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
 
-    const alvoGoleiro = limitar(b.x, 400, 560);
+    const alvoGoleiro = limitar(b.x, 330, LARGURA - 330);
     const diferenca = alvoGoleiro - estado.goleiro.x;
-    const passoGoleiro = 220 * dt;
+    const passoGoleiro = 300 * dt;
     estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
 
     b.rot += dt * 16;
