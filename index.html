@@ -33,10 +33,60 @@
             <span class="cartao-conta-icone" aria-hidden="true">👤</span>
             <strong>Crie sua conta para poder jogar</strong>
           </div>
-          <p>Apelido, dia em que nasceu e senha. Depois é só escolher o jogo!</p>
+          <p class="cartao-conta-descricao">Apelido, dia em que nasceu e senha. Depois é só escolher o jogo!</p>
           <button type="button" id="btn-criar-conta-lado" class="btn-criar-conta-lado">
             Criar conta agora
           </button>
+          <form id="form-conta-portal" class="form-conta-portal" novalidate hidden>
+            <label class="campo" for="campo-apelido">
+              <span>Apelido</span>
+              <input
+                id="campo-apelido"
+                name="apelido"
+                type="text"
+                minlength="3"
+                maxlength="20"
+                autocomplete="nickname"
+                placeholder="3 a 20 letras"
+                required
+              />
+              <small>De 3 a 20 letras, sem espaços.</small>
+            </label>
+
+            <label class="campo" for="campo-nascimento">
+              <span>Dia em que nasceu</span>
+              <input
+                id="campo-nascimento"
+                name="nascimento"
+                type="date"
+                autocomplete="bday"
+                required
+              />
+            </label>
+
+            <label class="campo" for="campo-senha">
+              <span>Senha da conta</span>
+              <input
+                id="campo-senha"
+                name="senha"
+                type="password"
+                minlength="4"
+                maxlength="64"
+                autocomplete="new-password"
+                placeholder="Mínimo 4 caracteres"
+                required
+              />
+            </label>
+
+            <p id="aviso-conta-portal" class="aviso-conta" role="alert"></p>
+
+            <button type="submit" id="btn-entrar-portal" class="btn-entrar">
+              Criar conta e liberar jogos
+            </button>
+            <p class="conta-dica">
+              Já tem uma conta? Use o mesmo apelido, data de nascimento e senha para entrar.
+            </p>
+          </form>
         </aside>
         <section class="catalogo-skins" aria-labelledby="titulo-catalogo-skins">
           <div class="loja-topo">
@@ -60,71 +110,6 @@
     </header>
 
     <main class="conteudo">
-      <section id="portao-jogos" class="portao-jogos" aria-labelledby="titulo-portao">
-        <div class="portao-icone" aria-hidden="true">🔒</div>
-        <p class="portao-selo">Acesso aos jogos</p>
-        <h2 id="titulo-portao">Crie sua conta para liberar os jogos</h2>
-        <p class="portao-texto">
-          Antes de jogar, crie sua conta com apelido, dia em que nasceu e senha.
-          Depois de criar a conta, todos os jogos são liberados.
-        </p>
-
-        <button type="button" id="btn-criar-conta" class="btn-criar-conta">
-          Crie sua conta para poder jogar
-        </button>
-
-        <form id="form-conta-portal" class="form-conta-portal" novalidate hidden>
-          <label class="campo" for="campo-apelido">
-            <span>Apelido</span>
-            <input
-              id="campo-apelido"
-              name="apelido"
-              type="text"
-              minlength="3"
-              maxlength="20"
-              autocomplete="nickname"
-              placeholder="3 a 20 letras"
-              required
-            />
-            <small>De 3 a 20 letras, sem espaços.</small>
-          </label>
-
-          <label class="campo" for="campo-nascimento">
-            <span>Dia em que nasceu</span>
-            <input
-              id="campo-nascimento"
-              name="nascimento"
-              type="date"
-              autocomplete="bday"
-              required
-            />
-          </label>
-
-          <label class="campo" for="campo-senha">
-            <span>Senha da conta</span>
-            <input
-              id="campo-senha"
-              name="senha"
-              type="password"
-              minlength="4"
-              maxlength="64"
-              autocomplete="new-password"
-              placeholder="Mínimo 4 caracteres"
-              required
-            />
-          </label>
-
-          <p id="aviso-conta-portal" class="aviso-conta" role="alert"></p>
-
-          <button type="submit" id="btn-entrar-portal" class="btn-entrar">
-            Criar conta e liberar jogos
-          </button>
-          <p class="conta-dica">
-            Já tem uma conta? Use o mesmo apelido, data de nascimento e senha para entrar.
-          </p>
-        </form>
-      </section>
-
       <div id="conteudo-liberado" hidden>
         <section class="loja" aria-labelledby="titulo-loja">
           <div class="loja-topo">

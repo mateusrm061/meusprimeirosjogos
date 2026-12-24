@@ -412,6 +412,8 @@ function aplicarContaPortal() {
     if (saldoEl) saldoEl.textContent = '0';
     if (formContaPortal) formContaPortal.hidden = true;
     if (btnCriarConta) btnCriarConta.hidden = false;
+    if (btnCriarContaLado) btnCriarContaLado.hidden = false;
+    if (cartaoContaLateral) cartaoContaLateral.classList.remove('aberto');
     limparAvisoPortal();
   }
 }
@@ -420,6 +422,11 @@ function abrirFormularioConta() {
   if (usuarioAtual) return;
   if (formContaPortal) formContaPortal.hidden = false;
   if (btnCriarConta) btnCriarConta.hidden = true;
+  if (btnCriarContaLado) btnCriarContaLado.hidden = true;
+  if (cartaoContaLateral) {
+    cartaoContaLateral.classList.add('aberto');
+    cartaoContaLateral.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   if (campoApelido) campoApelido.focus();
 }
 
@@ -428,10 +435,7 @@ if (btnCriarConta) {
 }
 
 if (btnCriarContaLado) {
-  btnCriarContaLado.addEventListener('click', () => {
-    abrirFormularioConta();
-    if (portaoJogos) portaoJogos.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
+  btnCriarContaLado.addEventListener('click', abrirFormularioConta);
 }
 
 if (formContaPortal) {

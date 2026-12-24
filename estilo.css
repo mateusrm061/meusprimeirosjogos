@@ -445,6 +445,33 @@
   display: none !important;
 }
 
+.cartao-conta-lateral.aberto {
+  width: min(100%, 310px);
+}
+
+.cartao-conta-lateral.aberto .cartao-conta-descricao {
+  display: none;
+}
+
+.cartao-conta-lateral .form-conta-portal {
+  margin-top: 0.2rem;
+  gap: 0.7rem;
+}
+
+.cartao-conta-lateral .campo input {
+  padding: 0.62rem 0.7rem;
+  font-size: 0.92rem;
+}
+
+.cartao-conta-lateral .btn-entrar {
+  padding: 0.7rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.cartao-conta-lateral .conta-dica {
+  font-size: 0.7rem;
+}
+
 .perfil-portal {
   display: inline-flex;
   align-items: center;
