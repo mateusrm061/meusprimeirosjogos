@@ -176,13 +176,9 @@ export function atualizarConta(conta) {
   return salvarContas(contas);
 }
 
-export async function criarOuEntrarConta({ nome, apelido, nascimento, senha }) {
-  const nomeLimpo = String(nome || '').trim().replace(/\s+/g, ' ');
+export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   const apelidoLimpo = String(apelido || '').trim();
 
-  if (!nomeValido(nomeLimpo)) {
-    return { ok: false, erro: 'Informe seu nome (2 a 40 letras, sem números).' };
-  }
   if (!apelidoValido(apelidoLimpo)) {
     return { ok: false, erro: 'O apelido precisa ter de 3 a 20 letras, sem espaços.' };
   }
@@ -208,18 +204,12 @@ export async function criarOuEntrarConta({ nome, apelido, nascimento, senha }) {
     if (hash !== existente.senhaHash) {
       return { ok: false, erro: 'Senha incorreta para esse apelido.' };
     }
-    if (!existente.nome) {
-      existente.nome = nomeLimpo;
-      contas[chave] = existente;
-      salvarContas(contas);
-    }
     return { ok: true, conta: existente };
   }
 
   const salt = gerarSalt();
   const senhaHash = await hashSenha(senha, salt);
   const novaConta = {
-    nome: nomeLimpo,
     apelido: apelidoLimpo,
     nascimento,
     salt,

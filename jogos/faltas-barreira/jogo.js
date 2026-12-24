@@ -44,7 +44,6 @@ const els = {
 const telaConta = document.querySelector('#tela-conta');
 const jogoArea = document.querySelector('#jogo-area');
 const formConta = document.querySelector('#form-conta');
-const campoNome = document.querySelector('#campo-nome');
 const campoApelido = document.querySelector('#campo-apelido');
 const campoNascimento = document.querySelector('#campo-nascimento');
 const campoSenha = document.querySelector('#campo-senha');
@@ -321,7 +320,7 @@ function atualizarPerfil() {
     const recorde = Math.max(0, parseInt(contaAtual.recorde, 10) || 0);
     perfilRecorde.textContent = `🏆 ${recorde}`;
   }
-  perfil.title = `${contaAtual.nome || ''} · Partidas: ${contaAtual.partidas || 0} · Gols totais: ${contaAtual.totalGols || 0}`;
+  perfil.title = `Partidas: ${contaAtual.partidas || 0} · Gols totais: ${contaAtual.totalGols || 0}`;
 }
 
 function salvarProgressoConta() {
@@ -378,9 +377,8 @@ function mostrarTelaConta() {
 async function aoEnviarFormulario(evento) {
   evento.preventDefault();
   limparAvisoConta();
-  if (!campoNome || !campoApelido || !campoNascimento || !campoSenha || !btnEntrar) return;
+  if (!campoApelido || !campoNascimento || !campoSenha || !btnEntrar) return;
 
-  const nome = campoNome.value.trim();
   const apelido = campoApelido.value.trim();
   const nascimento = campoNascimento.value;
   const senha = campoSenha.value;
@@ -390,7 +388,6 @@ async function aoEnviarFormulario(evento) {
   btnEntrar.textContent = 'Salvando...';
   try {
     const resultado = await criarOuEntrarConta({
-      nome,
       apelido,
       nascimento,
       senha,
@@ -416,7 +413,7 @@ function configurarConta() {
   }
   if (formConta) formConta.addEventListener('submit', aoEnviarFormulario);
   if (btnSair) btnSair.addEventListener('click', sairDaConta);
-  for (const campo of [campoNome, campoApelido, campoNascimento, campoSenha]) {
+  for (const campo of [campoApelido, campoNascimento, campoSenha]) {
     if (campo) campo.addEventListener('input', limparAvisoConta);
   }
 }

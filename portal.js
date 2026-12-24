@@ -15,7 +15,6 @@ const formContaPortal = document.querySelector('#form-conta-portal');
 const btnCriarConta = document.querySelector('#btn-criar-conta');
 const cartaoContaLateral = document.querySelector('#cartao-conta-lateral');
 const btnCriarContaLado = document.querySelector('#btn-criar-conta-lado');
-const campoNome = document.querySelector('#campo-nome');
 const campoApelido = document.querySelector('#campo-apelido');
 const campoNascimento = document.querySelector('#campo-nascimento');
 const campoSenha = document.querySelector('#campo-senha');
@@ -403,8 +402,8 @@ function aplicarContaPortal() {
   if (cartaoContaLateral) cartaoContaLateral.hidden = logado;
 
   if (logado) {
-    if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.nome || usuarioAtual.apelido;
-    if (perfilPortalApelido) perfilPortalApelido.textContent = `@${usuarioAtual.apelido}`;
+    if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
+    if (perfilPortalApelido) perfilPortalApelido.textContent = 'Conta ativa';
     renderJogos();
     renderLoja();
   } else {
@@ -421,7 +420,7 @@ function abrirFormularioConta() {
   if (usuarioAtual) return;
   if (formContaPortal) formContaPortal.hidden = false;
   if (btnCriarConta) btnCriarConta.hidden = true;
-  if (campoNome) campoNome.focus();
+  if (campoApelido) campoApelido.focus();
 }
 
 if (btnCriarConta) {
@@ -440,7 +439,6 @@ if (formContaPortal) {
     evento.preventDefault();
     limparAvisoPortal();
 
-    const nome = campoNome ? campoNome.value : '';
     const apelido = campoApelido ? campoApelido.value : '';
     const nascimento = campoNascimento ? campoNascimento.value : '';
     const senha = campoSenha ? campoSenha.value : '';
@@ -451,7 +449,6 @@ if (formContaPortal) {
     }
     try {
       const resultado = await contas.criarOuEntrarConta({
-        nome,
         apelido,
         nascimento,
         senha,
@@ -485,7 +482,7 @@ if (btnSairPortal) {
   });
 }
 
-for (const campo of [campoNome, campoApelido, campoNascimento, campoSenha]) {
+for (const campo of [campoApelido, campoNascimento, campoSenha]) {
   if (campo) campo.addEventListener('input', limparAvisoPortal);
 }
 
