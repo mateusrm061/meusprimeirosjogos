@@ -583,6 +583,189 @@
         .btn-chutar { width: 68px; height: 68px; font-size: 28px; right: 12px; bottom: 16px; }
         .btn-trocar { width: 52px; height: 52px; font-size: 21px; right: 20px; bottom: 94px; }
       }
+
+      .passos[hidden] { display: none; }
+
+      .lista-modos {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(8px, 1.4vw, 14px);
+      }
+
+      .lista-modos[hidden] { display: none; }
+
+      .modo-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: clamp(14px, 2.5vh, 22px) 12px;
+        border: 1.5px solid rgba(148, 163, 184, 0.24);
+        border-radius: 18px;
+        background:
+          radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.12), transparent 45%),
+          linear-gradient(180deg, rgba(23, 37, 63, 0.92), rgba(10, 18, 34, 0.94));
+        color: var(--cor-texto);
+        text-align: center;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .modo-card:hover {
+        border-color: rgba(250, 204, 21, 0.55);
+        transform: translateY(-3px);
+      }
+
+      .modo-card:focus-visible {
+        outline: 2px solid #facc15;
+        outline-offset: 2px;
+      }
+
+      .modo-card.ativo {
+        border-color: #facc15;
+        background:
+          radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.16), transparent 45%),
+          linear-gradient(180deg, rgba(45, 58, 34, 0.96), rgba(17, 32, 24, 0.96));
+        box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+        transform: translateY(-2px);
+      }
+
+      .modo-icone {
+        font-size: clamp(1.6rem, 4vw, 2.3rem);
+        line-height: 1;
+      }
+
+      .modo-card strong {
+        font-size: clamp(0.82rem, 1.9vw, 1rem);
+        line-height: 1.25;
+      }
+
+      .modo-card small {
+        color: var(--cor-suave);
+        font-size: clamp(0.68rem, 1.5vw, 0.8rem);
+        line-height: 1.35;
+      }
+
+      .painel-online {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: clamp(14px, 2.5vh, 22px) 16px;
+        border: 1.5px solid rgba(56, 189, 248, 0.3);
+        border-radius: 18px;
+        background: rgba(10, 18, 34, 0.75);
+        text-align: center;
+      }
+
+      .painel-online[hidden] { display: none; }
+
+      .online-dica {
+        margin: 0;
+        max-width: 56ch;
+        color: var(--cor-suave);
+        font-size: clamp(0.72rem, 1.7vw, 0.88rem);
+      }
+
+      .online-opcoes {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .online-entrar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .online-entrar input {
+        width: 150px;
+        padding: 9px 11px;
+        border: 1px solid var(--cor-borda);
+        border-radius: 12px;
+        background: #0b1426;
+        color: var(--cor-texto);
+        font: inherit;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .online-entrar input:focus {
+        outline: none;
+        border-color: var(--cor-destaque);
+      }
+
+      .btn-online {
+        padding: 9px 16px;
+        border: 1px solid rgba(250, 204, 21, 0.55);
+        border-radius: 999px;
+        background: rgba(250, 204, 21, 0.16);
+        color: #fde047;
+        font-size: 0.86rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .btn-online:hover { border-color: #fde047; }
+
+      .btn-online.secundario {
+        border-color: rgba(56, 189, 248, 0.55);
+        background: rgba(56, 189, 248, 0.13);
+        color: #7dd3fc;
+      }
+
+      .btn-online:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+
+      .online-codigo {
+        margin: 0;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(250, 204, 21, 0.14);
+        color: #fde047;
+        font-size: clamp(1.1rem, 3vw, 1.5rem);
+        font-weight: 900;
+        letter-spacing: 0.16em;
+      }
+
+      .online-codigo[hidden] { display: none; }
+
+      .online-status {
+        margin: 0;
+        min-height: 1.2em;
+        color: #93c5fd;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      @media (max-width: 720px) {
+        .lista-modos {
+          grid-template-columns: 1fr;
+        }
+        .modo-card {
+          flex-direction: row;
+          text-align: left;
+          align-items: flex-start;
+          padding: 10px 12px;
+          gap: 10px;
+        }
+        .modo-card .modo-icone {
+          flex: 0 0 auto;
+          font-size: 1.5rem;
+        }
+        .modo-card strong,
+        .modo-card small {
+          display: block;
+        }
+      }
     </style>
       <script src="../../biblioteca/proteger.js"></script>
 </head>
@@ -604,7 +787,7 @@
         <canvas id="tela" aria-label="Área do jogo Gol! Futebol"></canvas>
       </div>
 
-      <p class="ajuda">
+      <p class="ajuda" id="ajuda">
         WASD/setas ou joystick movem · Espaço ou botão ⚽ chuta · C ou 🔄 troca de jogador! Vencer dá 30 moedas!
       </p>
 
@@ -621,8 +804,9 @@
           <header class="catalogo-topo">
             <p class="catalogo-selo">⚽ Gol! Futebol</p>
             <div class="passos" aria-hidden="true">
-              <span class="passo ativo" id="passo-1">1 · Seu time</span>
-              <span class="passo" id="passo-2">2 · Adversário</span>
+              <span class="passo ativo" id="passo-0">1 · Modo</span>
+              <span class="passo" id="passo-1">2 · Time 1</span>
+              <span class="passo" id="passo-2">3 · Time 2</span>
             </div>
             <h2 id="titulo-catalogo">Escolha seu time</h2>
             <p class="catalogo-sub" id="descricao-catalogo">
@@ -630,7 +814,40 @@
             </p>
           </header>
 
-          <div id="lista-times" class="lista-times" role="group" aria-label="Times disponíveis"></div>
+          <div id="lista-modos" class="lista-modos" role="group" aria-label="Modo de jogo">
+            <button type="button" class="modo-card" data-modo="sozinho">
+              <span class="modo-icone" aria-hidden="true">🎮</span>
+              <strong>Jogar sozinho</strong>
+              <small>Você contra o computador.</small>
+            </button>
+            <button type="button" class="modo-card" data-modo="local">
+              <span class="modo-icone" aria-hidden="true">👥</span>
+              <strong>Jogar com a pessoa do seu lado</strong>
+              <small>Dois jogadores no mesmo aparelho: Jogador 1 usa WASD + Espaço; Jogador 2 usa setas + Enter.</small>
+            </button>
+            <button type="button" class="modo-card" data-modo="distancia">
+              <span class="modo-icone" aria-hidden="true">🌐</span>
+              <strong>Jogar com a pessoa à distância do seu amigo</strong>
+              <small>Online com código de sala: um cria a sala e o outro entra com o código.</small>
+            </button>
+          </div>
+
+          <div id="lista-times" class="lista-times" role="group" aria-label="Times disponíveis" hidden></div>
+
+          <div id="painel-online" class="painel-online" hidden>
+            <p class="online-dica">
+              Para jogar com um amigo à distância, um jogador cria a sala e passa o código; o outro entra com o código.
+            </p>
+            <div class="online-opcoes">
+              <button type="button" id="btn-criar-sala" class="btn-online">Criar sala</button>
+              <div class="online-entrar">
+                <input id="online-codigo" type="text" maxlength="6" placeholder="Código da sala" autocomplete="off" />
+                <button type="button" id="btn-entrar-sala" class="btn-online secundario">Entrar na sala</button>
+              </div>
+            </div>
+            <p id="online-codigo-sala" class="online-codigo" hidden></p>
+            <p id="online-status" class="online-status" role="status"></p>
+          </div>
 
           <footer class="catalogo-rodape">
             <p id="resumo-confronto" class="resumo-confronto" aria-live="polite"></p>

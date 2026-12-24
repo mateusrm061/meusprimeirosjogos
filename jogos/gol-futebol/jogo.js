@@ -36,6 +36,16 @@ const els = {
   resumoConfronto: document.querySelector('#resumo-confronto'),
   btnVoltar: document.querySelector('#btn-voltar'),
   btnEntrar: document.querySelector('#btn-entrar'),
+  listaModos: document.querySelector('#lista-modos'),
+  painelOnline: document.querySelector('#painel-online'),
+  btnCriarSala: document.querySelector('#btn-criar-sala'),
+  btnEntrarSala: document.querySelector('#btn-entrar-sala'),
+  onlineCodigoInput: document.querySelector('#online-codigo'),
+  onlineCodigoSala: document.querySelector('#online-codigo-sala'),
+  onlineStatus: document.querySelector('#online-status'),
+  passo0: document.querySelector('#passo-0'),
+  passos: document.querySelector('.passos'),
+  ajuda: document.querySelector('#ajuda'),
 };
 
 const TIME_SELECIONADO_KEY = 'gol_futebol_time';
@@ -225,6 +235,21 @@ const estado = {
   ultimoGol: null,
   jogadores: [],
   jogadorHumano: null,
+  jogadorHumano2: null,
+  modoJogo: 'sozinho', // sozinho | local | distancia
+  papelOnline: null, // host | guest
+  onlineAnfitriao: false,
+  recompensaOnlineDada: false,
+  online: {
+    peer: null,
+    conn: null,
+    codigo: '',
+    envioT: 0,
+    remoteDx: 0,
+    remoteDy: 0,
+    conectado: false,
+    status: '',
+  },
   bola: null,
   particulas: [],
   textos: [],
@@ -261,7 +286,7 @@ function criarJogadores() {
     { time: 0, papel: 'jogador', x: 300, y: 300, numero: 10, selecao: selecaoNos },
     { time: 1, papel: 'goleiro', x: 886, y: 300, numero: 1, selecao: selecaoEles },
     { time: 1, papel: 'linha', x: 710, y: 430, numero: 9, selecao: selecaoEles },
-    { time: 1, papel: 'linha', x: 660, y: 300, numero: 11, selecao: selecaoEles },
+    { time: 1, papel: 'jogador', x: 660, y: 300, numero: 11, selecao: selecaoEles },
   ];
 
   return base.map((p, i) => ({
@@ -293,7 +318,11 @@ function criarBola() {
 
 function resetarKickoff() {
   estado.jogadores = criarJogadores();
-  estado.jogadorHumano = estado.jogadores.find((j) => j.papel === 'jogador');
+  estado.jogadorHumano = estado.jogadores.find((j) => j.time === 0 && j.papel === 'jogador')
+    || estado.jogadores.find((j) => j.papel === 'jogador');
+  estado.jogadorHumano2 = estado.modoJogo !== 'sozinho'
+    ? estado.jogadores.find((j) => j.time === 1 && j.papel === 'jogador')
+    : null;
   estado.bola = criarBola();
   estado.comemorando = 0;
   estado.bolaParadaT = 0;
@@ -316,6 +345,8 @@ function iniciarJogo() {
   document.body.classList.remove('catalogo-aberto');
   estado.rodando = true;
   estado.acabou = false;
+  estado.recompensaOnlineDada = false;
+  estado.moedasGanhas = 0;
   estado.tempo = DURACAO;
   estado.pontos = [0, 0];
   estado.particulas = [];
@@ -333,6 +364,7 @@ function iniciarJogo() {
   estado.banner = 'APITOU!';
   estado.bannerT = 1.2;
   estado.corBanner = '#facc15';
+  atualizarAjudaModo();
   atualizarHUD();
 }
 
@@ -417,8 +449,12 @@ function criarKitSvg(time) {
 
 function montarCatalogo() {
   if (!els.listaTimes) return;
-  els.listaTimes.innerHTML = '';
   const passo = estado.passoCatalogo;
+  if (passo !== 1 && passo !== 2) {
+    els.listaTimes.innerHTML = '';
+    return;
+  }
+  els.listaTimes.innerHTML = '';
   const times = passo === 1
     ? TIMES
     : TIMES.filter((time) => time.id !== timeSelecionadoId);
@@ -458,28 +494,72 @@ function montarCatalogo() {
 
 function atualizarCatalogo() {
   const passo = estado.passoCatalogo;
-  const selecionadoId = passo === 1 ? timeSelecionadoId : timeAdversarioId;
+  const emModo = passo === 0;
+  const online = passo === 3;
+
+  if (els.listaModos) {
+    els.listaModos.hidden = !emModo;
+    for (const card of els.listaModos.querySelectorAll('.modo-card')) {
+      const ativo = card.dataset.modo === estado.modoJogo;
+      card.classList.toggle('ativo', ativo);
+      card.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    }
+  }
+  if (els.listaTimes) els.listaTimes.hidden = emModo || online;
+  if (els.painelOnline) els.painelOnline.hidden = !online;
+  if (els.passos) els.passos.hidden = emModo || online;
 
   if (els.tituloCatalogo) {
-    els.tituloCatalogo.textContent = passo === 1
-      ? 'Escolha seu time'
-      : 'Escolha o adversário';
+    if (passo === 0) {
+      els.tituloCatalogo.textContent = 'Escolha o modo de jogo';
+    } else if (passo === 1) {
+      els.tituloCatalogo.textContent = estado.modoJogo === 'local'
+        ? 'Escolha o time do jogador 1'
+        : (estado.modoJogo === 'distancia' ? 'Escolha o seu time' : 'Escolha seu time');
+    } else if (passo === 2) {
+      els.tituloCatalogo.textContent = estado.modoJogo === 'local'
+        ? 'Escolha o time do jogador 2'
+        : (estado.modoJogo === 'distancia'
+          ? 'Escolha o time do seu amigo'
+          : 'Escolha o adversário');
+    } else {
+      els.tituloCatalogo.textContent = 'Jogar com amigo à distância';
+    }
   }
+
   if (els.descricaoCatalogo) {
-    els.descricaoCatalogo.textContent = passo === 1
-      ? 'Parte 1 de 2 — escolha o time que você vai comandar.'
-      : 'Parte 2 de 2 — escolha contra quem você vai jogar.';
+    if (passo === 0) {
+      els.descricaoCatalogo.textContent = 'Escolha se quer jogar sozinho, com a pessoa do seu lado ou com um amigo à distância.';
+    } else if (passo === 1) {
+      els.descricaoCatalogo.textContent = estado.modoJogo === 'local'
+        ? 'Jogador 1 — escolha o time que vai comandar com WASD + Espaço.'
+        : 'Parte 1 — escolha o time que você vai comandar.';
+    } else if (passo === 2) {
+      els.descricaoCatalogo.textContent = estado.modoJogo === 'local'
+        ? 'Jogador 2 — escolha o time que vai comandar com as setas + Enter.'
+        : (estado.modoJogo === 'distancia'
+          ? 'Escolha o time que o seu amigo vai comandar à distância.'
+          : 'Parte 2 — escolha contra quem você vai jogar.');
+    } else {
+      els.descricaoCatalogo.textContent = 'Crie uma sala e passe o código para seu amigo ou entre com o código que ele mandou.';
+    }
+  }
+
+  if (els.passo0) {
+    els.passo0.classList.toggle('ativo', emModo);
+    els.passo0.classList.toggle('concluido', passo === 1 || passo === 2 || online);
   }
   if (els.passo1) {
     els.passo1.classList.toggle('ativo', passo === 1);
-    els.passo1.classList.toggle('concluido', passo === 2);
+    els.passo1.classList.toggle('concluido', passo === 2 || online);
   }
   if (els.passo2) {
     els.passo2.classList.toggle('ativo', passo === 2);
     els.passo2.classList.remove('concluido');
   }
 
-  if (els.listaTimes) {
+  if (els.listaTimes && (passo === 1 || passo === 2)) {
+    const selecionadoId = passo === 1 ? timeSelecionadoId : timeAdversarioId;
     for (const cartao of els.listaTimes.querySelectorAll('.time-card')) {
       const ativo = cartao.dataset.time === selecionadoId;
       cartao.classList.toggle('ativa', ativo);
@@ -490,25 +570,72 @@ function atualizarCatalogo() {
   const time = obterTime(timeSelecionadoId);
   const adversario = obterTime(timeAdversarioId);
   if (els.resumoConfronto) {
-    els.resumoConfronto.textContent = passo === 1
-      ? `Time escolhido: ${time.nome} · ${time.tipo}`
-      : `Você comanda ${time.nome} contra ${adversario.nome}`;
+    if (passo === 0) {
+      const nomes = {
+        sozinho: 'Jogar sozinho',
+        local: 'Jogar com a pessoa do seu lado',
+        distancia: 'Jogar com a pessoa à distância do seu amigo',
+      };
+      els.resumoConfronto.textContent = `Modo escolhido: ${nomes[estado.modoJogo]}`;
+    } else if (passo === 1) {
+      els.resumoConfronto.textContent = estado.modoJogo === 'local'
+        ? `Jogador 1: ${time.nome}`
+        : (estado.modoJogo === 'distancia'
+          ? `Seu time: ${time.nome}`
+          : `Time escolhido: ${time.nome} · ${time.tipo}`);
+    } else if (passo === 2) {
+      if (estado.modoJogo === 'local') {
+        els.resumoConfronto.textContent = `Jogador 1: ${time.nome} × Jogador 2: ${adversario.nome}`;
+      } else if (estado.modoJogo === 'distancia') {
+        els.resumoConfronto.textContent = `Você: ${time.nome} × Amigo: ${adversario.nome}`;
+      } else {
+        els.resumoConfronto.textContent = `Você comanda ${time.nome} contra ${adversario.nome}`;
+      }
+    } else {
+      els.resumoConfronto.textContent = estado.online.status || '';
+    }
   }
-  if (els.btnVoltar) els.btnVoltar.hidden = passo === 1;
+
+  if (els.btnVoltar) els.btnVoltar.hidden = passo === 0;
   if (els.btnEntrar) {
-    els.btnEntrar.textContent = passo === 1
-      ? 'Continuar →'
-      : `⚽ Jogar: ${time.nome} × ${adversario.nome}`;
+    els.btnEntrar.hidden = online;
+    if (!online) {
+      if (passo === 0) {
+        els.btnEntrar.textContent = 'Escolher times →';
+      } else if (passo === 1) {
+        els.btnEntrar.textContent = 'Continuar →';
+      } else {
+        els.btnEntrar.textContent = estado.modoJogo === 'distancia'
+          ? `🌐 Criar sala: ${time.nome} × ${adversario.nome}`
+          : `⚽ Jogar: ${time.nome} × ${adversario.nome}`;
+      }
+    }
   }
+}
+
+function selecionarModo(modo) {
+  if (modo !== 'sozinho' && modo !== 'local' && modo !== 'distancia') return;
+  fecharConexaoOnline();
+  estado.modoJogo = modo;
+  estado.onlineAnfitriao = false;
+  initAudio();
+  tocar(600, 0.06, 'triangle', 0.05, 100);
+  irParaPasso(0);
 }
 
 function irParaPasso(passo) {
   estado.passoCatalogo = passo;
+  if (passo !== 1 && passo !== 2) {
+    // mantém a lista de times antiga escondida sem reconstruir
+  }
   montarCatalogo();
   atualizarCatalogo();
-  const alvo = els.listaTimes
-    ? (els.listaTimes.querySelector('.time-card.ativa') || els.listaTimes.querySelector('.time-card'))
-    : null;
+  let alvo = null;
+  if (passo === 0 && els.listaModos) {
+    alvo = els.listaModos.querySelector('.modo-card.ativo') || els.listaModos.querySelector('.modo-card');
+  } else if ((passo === 1 || passo === 2) && els.listaTimes) {
+    alvo = els.listaTimes.querySelector('.time-card.ativa') || els.listaTimes.querySelector('.time-card');
+  }
   if (alvo) alvo.focus({ preventScroll: true });
 }
 
@@ -545,17 +672,39 @@ function selecionarTime(id) {
 }
 
 function avancarCatalogo() {
-  if (estado.passoCatalogo === 1) irParaPasso(2);
-  else iniciarJogo();
+  if (estado.passoCatalogo === 0) {
+    if (estado.modoJogo === 'distancia') irParaPasso(3);
+    else irParaPasso(1);
+  } else if (estado.passoCatalogo === 1) {
+    irParaPasso(2);
+  } else if (estado.passoCatalogo === 2) {
+    if (estado.modoJogo === 'distancia') {
+      estado.onlineAnfitriao = true;
+      irParaPasso(3);
+      iniciarCriacaoSalaOnline();
+    } else {
+      iniciarJogo();
+    }
+  }
 }
 
 function voltarCatalogo() {
-  if (estado.passoCatalogo === 2) irParaPasso(1);
+  if (estado.passoCatalogo === 3) {
+    fecharConexaoOnline();
+    estado.onlineAnfitriao = false;
+    irParaPasso(0);
+  } else if (estado.passoCatalogo === 2) {
+    irParaPasso(1);
+  } else if (estado.passoCatalogo === 1) {
+    irParaPasso(0);
+  }
 }
 
 function abrirCatalogo() {
   soltarJoystick();
+  fecharConexaoOnline();
   entrada.limpar();
+  estado.onlineAnfitriao = false;
   estado.rodando = false;
   estado.acabou = false;
   estado.catalogoAberto = true;
@@ -567,12 +716,21 @@ function abrirCatalogo() {
   estado.banner = '';
   estado.bannerT = 0;
   estado.bolaParadaT = 0;
+  estado.moedasGanhas = 0;
+  estado.recompensaOnlineDada = false;
   estado.timeNosId = timeSelecionadoId;
   estado.timeElesId = timeAdversarioId;
+  estado.jogadorHumano = null;
+  estado.jogadorHumano2 = null;
+  if (els.onlineStatus) els.onlineStatus.textContent = '';
+  if (els.onlineCodigoSala) {
+    els.onlineCodigoSala.hidden = true;
+    els.onlineCodigoSala.textContent = '';
+  }
   atualizarHUD();
   if (els.catalogo) els.catalogo.hidden = false;
   document.body.classList.add('catalogo-aberto');
-  irParaPasso(1);
+  irParaPasso(0);
 }
 
 function inicializarCatalogo() {
@@ -631,20 +789,7 @@ function separarJogadores() {
   }
 }
 
-function atualizarHumano(dt) {
-  const p = estado.jogadorHumano;
-  if (!p) return;
-  p.cdChute = Math.max(0, p.cdChute - dt);
-
-  let mx = 0;
-  let my = 0;
-  if (entrada.pressionada('KeyA') || entrada.pressionada('ArrowLeft')) mx -= 1;
-  if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight')) mx += 1;
-  if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp')) my -= 1;
-  if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown')) my += 1;
-  mx += comandos.joystickX;
-  my += comandos.joystickY;
-
+function aplicarMovimentoJogador(p, dt, mx, my) {
   const vel = 178;
   const forca = Math.hypot(mx, my);
   if (forca > 0.18) {
@@ -662,6 +807,41 @@ function atualizarHumano(dt) {
   p.x += p.vx * dt;
   p.y += p.vy * dt;
   limitarJogador(p);
+}
+
+function atualizarHumano(dt, p = estado.jogadorHumano, opcoes = {}) {
+  if (!p) return;
+  const usarWASD = opcoes.wasd !== false;
+  const usarSetas = opcoes.setas !== false;
+  const usarJoystick = opcoes.joystick !== false;
+  p.cdChute = Math.max(0, p.cdChute - dt);
+
+  let mx = 0;
+  let my = 0;
+  if (usarWASD) {
+    if (entrada.pressionada('KeyA')) mx -= 1;
+    if (entrada.pressionada('KeyD')) mx += 1;
+    if (entrada.pressionada('KeyW')) my -= 1;
+    if (entrada.pressionada('KeyS')) my += 1;
+  }
+  if (usarSetas) {
+    if (entrada.pressionada('ArrowLeft')) mx -= 1;
+    if (entrada.pressionada('ArrowRight')) mx += 1;
+    if (entrada.pressionada('ArrowUp')) my -= 1;
+    if (entrada.pressionada('ArrowDown')) my += 1;
+  }
+  if (usarJoystick) {
+    mx += comandos.joystickX;
+    my += comandos.joystickY;
+  }
+  aplicarMovimentoJogador(p, dt, mx, my);
+}
+
+function atualizarJogadorRemoto(dt) {
+  const p = estado.jogadorHumano2;
+  if (!p) return;
+  p.cdChute = Math.max(0, p.cdChute - dt);
+  aplicarMovimentoJogador(p, dt, estado.online.remoteDx || 0, estado.online.remoteDy || 0);
 }
 
 function escolherChuteIA(p) {
@@ -757,19 +937,20 @@ function aplicarChute(p) {
   }
 }
 
-function trocarJogador() {
+function trocarJogador(time = 0) {
   if (!estado.rodando || estado.comemorando > 0) return;
-  const azuis = estado.jogadores.filter((j) => j.time === 0 && j.papel !== 'goleiro');
-  if (azuis.length < 2) return;
+  const jogadores = estado.jogadores.filter((j) => j.time === time && j.papel !== 'goleiro');
+  if (jogadores.length < 2) return;
 
-  const atual = estado.jogadorHumano;
+  const atual = time === 0 ? estado.jogadorHumano : estado.jogadorHumano2;
   if (atual) {
     atual.vx = 0;
     atual.vy = 0;
   }
-  const idx = azuis.indexOf(atual);
-  const proximo = azuis[(idx + 1) % azuis.length];
-  estado.jogadorHumano = proximo;
+  const idx = jogadores.indexOf(atual);
+  const proximo = jogadores[(idx + 1) % jogadores.length];
+  if (time === 0) estado.jogadorHumano = proximo;
+  else estado.jogadorHumano2 = proximo;
   proximo.cdChute = Math.min(proximo.cdChute, 0.1);
   somTroca();
 }
@@ -778,12 +959,10 @@ function somTroca() {
   tocar(620, 0.07, 'triangle', 0.06, 140);
 }
 
-function chutarHumano() {
+function chutarJogador(p) {
   if (!estado.rodando || estado.comemorando > 0) return;
-  const p = estado.jogadorHumano;
   const bola = estado.bola;
   if (!p || !bola) return;
-  if (!estado.rodando) return;
   if (p.cdChute > 0) return;
 
   const dx = bola.x - p.x;
@@ -813,6 +992,14 @@ function chutarHumano() {
   for (let i = 0; i < 7; i += 1) {
     criarParticula(bola.x, bola.y, '#bbf7d0');
   }
+}
+
+function chutarHumano() {
+  chutarJogador(estado.jogadorHumano);
+}
+
+function chutarHumano2() {
+  chutarJogador(estado.jogadorHumano2);
 }
 
 function atualizarBola(dt) {
@@ -934,7 +1121,494 @@ function atualizarEfeitos(dt) {
   estado.bannerT = Math.max(0, estado.bannerT - dt);
 }
 
+let peerJsPromise = null;
+
+function ehConvidadoOnline() {
+  return estado.modoJogo === 'distancia' && estado.papelOnline === 'guest';
+}
+
+function carregarPeerJS() {
+  if (window.Peer) return Promise.resolve(window.Peer);
+  if (peerJsPromise) return peerJsPromise;
+  peerJsPromise = new Promise((resolve, reject) => {
+    const urls = [
+      'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+      'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+    ];
+    let indice = 0;
+    let finalizado = false;
+    const falhar = () => {
+      if (finalizado) return;
+      finalizado = true;
+      peerJsPromise = null;
+      reject(new Error('Falha ao carregar PeerJS'));
+    };
+    const tentar = () => {
+      if (indice >= urls.length) {
+        falhar();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = urls[indice];
+      indice += 1;
+      let terminou = false;
+      const timeout = setTimeout(() => {
+        if (terminou) return;
+        terminou = true;
+        script.remove();
+        tentar();
+      }, 7000);
+      script.onload = () => {
+        if (terminou) return;
+        terminou = true;
+        clearTimeout(timeout);
+        if (finalizado) return;
+        if (window.Peer) {
+          finalizado = true;
+          resolve(window.Peer);
+        } else {
+          tentar();
+        }
+      };
+      script.onerror = () => {
+        if (terminou) return;
+        terminou = true;
+        clearTimeout(timeout);
+        script.remove();
+        tentar();
+      };
+      document.head.append(script);
+    };
+    tentar();
+  });
+  return peerJsPromise;
+}
+
+function gerarCodigoSala() {
+  const caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let codigo = '';
+  for (let i = 0; i < 5; i += 1) {
+    codigo += caracteres[Math.floor(Math.random() * caracteres.length)];
+  }
+  return codigo;
+}
+
+function setOnlineStatus(texto) {
+  estado.online.status = texto;
+  if (els.onlineStatus) els.onlineStatus.textContent = texto;
+  if (estado.passoCatalogo === 3 && els.resumoConfronto) {
+    els.resumoConfronto.textContent = texto;
+  }
+}
+
+function mensagemErroPeer(erro) {
+  if (!erro) return 'Erro na conexão.';
+  if (erro.type === 'peer-unavailable') return 'Sala não encontrada. Confira o código.';
+  if (erro.type === 'unavailable-id') return 'Código de sala já em uso. Tente criar novamente.';
+  if (erro.type === 'network') return 'Sem conexão com o servidor de salas. Verifique sua internet.';
+  if (erro.type === 'server-error') return 'Servidor de salas indisponível. Tente novamente.';
+  return `Erro na conexão${erro.type ? ` (${erro.type})` : ''}.`;
+}
+
+function fecharConexaoOnline() {
+  const conn = estado.online.conn;
+  const peer = estado.online.peer;
+  estado.online.conn = null;
+  estado.online.peer = null;
+  try { if (conn) conn.close(); } catch (e) {}
+  try { if (peer) peer.destroy(); } catch (e) {}
+  estado.online.codigo = '';
+  estado.online.envioT = 0;
+  estado.online.remoteDx = 0;
+  estado.online.remoteDy = 0;
+  estado.online.conectado = false;
+  estado.online.status = '';
+  estado.papelOnline = null;
+  if (els.onlineStatus) els.onlineStatus.textContent = '';
+  if (els.onlineCodigoSala) {
+    els.onlineCodigoSala.hidden = true;
+    els.onlineCodigoSala.textContent = '';
+  }
+  if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+}
+
+function configurarConexaoOnline(conn, papel) {
+  estado.online.conn = conn;
+  estado.papelOnline = papel;
+
+  conn.on('data', (dados) => {
+    if (!dados || typeof dados !== 'object') return;
+    if (papel === 'host') {
+      if (dados.tipo === 'entrada') {
+        estado.online.remoteDx = limitar(Number(dados.dx) || 0, -1, 1);
+        estado.online.remoteDy = limitar(Number(dados.dy) || 0, -1, 1);
+      } else if (dados.tipo === 'acao') {
+        if (!estado.rodando || estado.comemorando > 0) return;
+        if (dados.acao === 'chutar') chutarJogador(estado.jogadorHumano2);
+        else if (dados.acao === 'trocar') trocarJogador(1);
+      }
+    } else if (papel === 'guest' && dados.tipo === 'estado') {
+      aplicarSnapshotOnline(dados);
+    }
+  });
+
+  conn.on('open', () => {
+    estado.online.conectado = true;
+  });
+
+  conn.on('close', () => {
+    estado.online.conectado = false;
+    if (els.btnEntrarSala && estado.catalogoAberto) els.btnEntrarSala.disabled = false;
+    if (estado.online.conn === conn) estado.online.conn = null;
+    if (estado.catalogoAberto) {
+      if (estado.papelOnline === 'host') {
+        setOnlineStatus('Amigo desconectou. Aguardando alguém entrar com o código...');
+      }
+      return;
+    }
+    if (estado.papelOnline === 'guest') {
+      estado.rodando = false;
+      estado.acabou = true;
+      estado.bannerT = 0;
+    } else if (estado.papelOnline === 'host') {
+      estado.online.remoteDx = 0;
+      estado.online.remoteDy = 0;
+      estado.jogadorHumano2 = null;
+      estado.banner = 'AMIGO DESCONECTOU';
+      estado.bannerT = 2.6;
+      estado.corBanner = '#f87171';
+    }
+  });
+
+  conn.on('error', () => {
+    if (estado.catalogoAberto) setOnlineStatus('Erro na conexão com o amigo.');
+  });
+}
+
+function enviarAcaoOnline(acao) {
+  const conn = estado.online.conn;
+  if (!conn || !conn.open) return;
+  try {
+    conn.send({ tipo: 'acao', acao });
+  } catch (e) {
+    // conexão fechou
+  }
+}
+
+function atualizarEntradaConvidado(dt) {
+  if (!estado.rodando) return;
+  const conn = estado.online.conn;
+  if (!conn || !conn.open) return;
+
+  let mx = 0;
+  let my = 0;
+  if (entrada.pressionada('KeyA') || entrada.pressionada('ArrowLeft')) mx -= 1;
+  if (entrada.pressionada('KeyD') || entrada.pressionada('ArrowRight')) mx += 1;
+  if (entrada.pressionada('KeyW') || entrada.pressionada('ArrowUp')) my -= 1;
+  if (entrada.pressionada('KeyS') || entrada.pressionada('ArrowDown')) my += 1;
+  mx += comandos.joystickX;
+  my += comandos.joystickY;
+  const forca = Math.hypot(mx, my);
+  if (forca > 0.18) {
+    mx /= forca;
+    my /= forca;
+  } else {
+    mx = 0;
+    my = 0;
+  }
+
+  estado.online.envioT += dt;
+  if (estado.online.envioT >= 0.04) {
+    estado.online.envioT = 0;
+    try {
+      conn.send({ tipo: 'entrada', dx: mx, dy: my });
+    } catch (e) {
+      // conexão fechou
+    }
+  }
+}
+
+function aplicarSnapshotOnline(dados) {
+  if (!dados || dados.tipo !== 'estado') return;
+  if (estado.modoJogo !== 'distancia' || estado.papelOnline !== 'guest') return;
+
+  if (estado.catalogoAberto) {
+    estado.catalogoAberto = false;
+    if (els.catalogo) els.catalogo.hidden = true;
+    document.body.classList.remove('catalogo-aberto');
+    entrada.limpar();
+    atualizarAjudaModo();
+  }
+
+  estado.timeNosId = dados.timeNosId;
+  estado.timeElesId = dados.timeElesId;
+  estado.pontos = Array.isArray(dados.pontos) ? dados.pontos.slice() : [0, 0];
+  estado.tempo = Number(dados.tempo) || 0;
+  estado.comemorando = Number(dados.comemorando) || 0;
+  estado.ultimoGol = dados.ultimoGol === undefined ? null : dados.ultimoGol;
+  estado.banner = dados.banner || '';
+  estado.bannerT = Number(dados.bannerT) || 0;
+  estado.corBanner = dados.corBanner || '#facc15';
+  estado.rodando = !!dados.rodando;
+  estado.acabou = !!dados.acabou;
+
+  const selecaoNos = obterTime(estado.timeNosId);
+  const selecaoEles = obterTime(estado.timeElesId);
+  estado.jogadores = Array.isArray(dados.jogadores)
+    ? dados.jogadores.map((p) => ({
+      ...p,
+      selecao: p.time === 0 ? selecaoNos : selecaoEles,
+    }))
+    : [];
+  estado.bola = dados.bola ? { ...dados.bola } : criarBola();
+  estado.particulas = Array.isArray(dados.particulas) ? dados.particulas : [];
+  estado.textos = Array.isArray(dados.textos) ? dados.textos : [];
+  estado.jogadorHumano = null;
+  estado.jogadorHumano2 = estado.jogadores.find((j) => j.time === 1 && j.papel === 'jogador') || null;
+
+  if (estado.acabou) {
+    if (!estado.recompensaOnlineDada) {
+      estado.recompensaOnlineDada = true;
+      const pontos = Array.isArray(estado.pontos) ? estado.pontos : [0, 0];
+      if (pontos[1] > pontos[0] && darMoedasVitoria(RECOMPENSA_VITORIA)) {
+        estado.moedasGanhas = RECOMPENSA_VITORIA;
+      } else {
+        estado.moedasGanhas = 0;
+      }
+    }
+  } else {
+    estado.moedasGanhas = 0;
+    estado.recompensaOnlineDada = false;
+  }
+
+  atualizarHUD();
+}
+
+function enviarSnapshotOnline(dt = 0, forcar = false) {
+  if (estado.modoJogo !== 'distancia' || estado.papelOnline !== 'host') return;
+  const conn = estado.online.conn;
+  if (!conn || !conn.open) return;
+  estado.online.envioT += dt;
+  if (!forcar && estado.online.envioT < 0.034) return;
+  estado.online.envioT = 0;
+
+  const snapshot = {
+    tipo: 'estado',
+    timeNosId: estado.timeNosId,
+    timeElesId: estado.timeElesId,
+    pontos: estado.pontos.slice(),
+    tempo: estado.tempo,
+    comemorando: estado.comemorando,
+    ultimoGol: estado.ultimoGol,
+    banner: estado.banner,
+    bannerT: estado.bannerT,
+    corBanner: estado.corBanner,
+    rodando: estado.rodando,
+    acabou: estado.acabou,
+    jogadores: estado.jogadores.map((p) => ({
+      time: p.time,
+      papel: p.papel,
+      x: p.x,
+      y: p.y,
+      vx: p.vx,
+      vy: p.vy,
+      dirX: p.dirX,
+      dirY: p.dirY,
+      dirAngulo: p.dirAngulo,
+      numero: p.numero,
+      raio: p.raio,
+      cdChute: p.cdChute,
+      querChutar: p.querChutar,
+      corPele: p.corPele,
+      corCabelo: p.corCabelo,
+    })),
+    bola: estado.bola ? {
+      x: estado.bola.x,
+      y: estado.bola.y,
+      vx: estado.bola.vx,
+      vy: estado.bola.vy,
+      raio: estado.bola.raio,
+      rot: estado.bola.rot,
+    } : null,
+    particulas: estado.particulas.slice(0, 70).map((p) => ({ ...p })),
+    textos: estado.textos.slice(0, 20).map((t) => ({ ...t })),
+  };
+
+  try {
+    conn.send(snapshot);
+  } catch (e) {
+    // conexão fechou
+  }
+}
+
+function iniciarPartidaOnlineHost() {
+  if (estado.modoJogo !== 'distancia' || estado.passoCatalogo !== 3 || !estado.online.conn) return;
+  estado.papelOnline = 'host';
+  iniciarJogo();
+  estado.online.remoteDx = 0;
+  estado.online.remoteDy = 0;
+  estado.online.envioT = 0;
+  enviarSnapshotOnline(0, true);
+}
+
+async function iniciarCriacaoSalaOnline() {
+  if (estado.modoJogo !== 'distancia') return;
+  fecharConexaoOnline();
+  estado.onlineAnfitriao = true;
+  setOnlineStatus('Carregando conexão...');
+
+  let Peer;
+  try {
+    Peer = await carregarPeerJS();
+  } catch (e) {
+    if (estado.catalogoAberto && estado.passoCatalogo === 3) {
+      setOnlineStatus('Não foi possível carregar a conexão online. Verifique sua internet.');
+    }
+    return;
+  }
+  if (!estado.catalogoAberto || estado.passoCatalogo !== 3 || !estado.onlineAnfitriao) return;
+
+  const codigo = gerarCodigoSala();
+  const idPeer = `mpjgol-${codigo.toLowerCase()}`;
+  let peer;
+  try {
+    peer = new Peer(idPeer, { debug: 0 });
+  } catch (e) {
+    setOnlineStatus('Não foi possível criar a sala.');
+    return;
+  }
+  estado.online.peer = peer;
+  estado.online.codigo = codigo;
+
+  peer.on('open', () => {
+    if (estado.online.peer !== peer) return;
+    if (!estado.catalogoAberto || estado.passoCatalogo !== 3) return;
+    if (els.onlineCodigoSala) {
+      els.onlineCodigoSala.hidden = false;
+      els.onlineCodigoSala.textContent = `Código da sala: ${codigo}`;
+    }
+    setOnlineStatus('Sala criada! Aguardando seu amigo entrar com o código...');
+  });
+
+  peer.on('connection', (conn) => {
+    if (estado.online.peer !== peer) {
+      try { conn.close(); } catch (e) {}
+      return;
+    }
+    if (estado.online.conn) {
+      try { conn.close(); } catch (e) {}
+      return;
+    }
+    configurarConexaoOnline(conn, 'host');
+    conn.on('open', () => {
+      if (estado.modoJogo !== 'distancia' || !estado.catalogoAberto || estado.passoCatalogo !== 3) {
+        try { conn.close(); } catch (e) {}
+        return;
+      }
+      estado.online.conectado = true;
+      setOnlineStatus('Amigo conectado! Começando a partida...');
+      iniciarPartidaOnlineHost();
+    });
+  });
+
+  peer.on('error', (erro) => {
+    if (estado.online.peer !== peer) return;
+    if (!estado.online.conectado && estado.catalogoAberto) {
+      setOnlineStatus(mensagemErroPeer(erro));
+    }
+  });
+}
+
+async function entrarSalaOnline() {
+  if (estado.modoJogo !== 'distancia') return;
+  const codigo = (els.onlineCodigoInput ? els.onlineCodigoInput.value : '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+  if (codigo.length < 4) {
+    setOnlineStatus('Digite o código da sala.');
+    if (els.onlineCodigoInput) els.onlineCodigoInput.focus();
+    return;
+  }
+
+  fecharConexaoOnline();
+  estado.onlineAnfitriao = false;
+  setOnlineStatus('Conectando à sala...');
+  if (els.btnEntrarSala) els.btnEntrarSala.disabled = true;
+
+  let Peer;
+  try {
+    Peer = await carregarPeerJS();
+  } catch (e) {
+    if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+    setOnlineStatus('Não foi possível carregar a conexão online. Verifique sua internet.');
+    return;
+  }
+  if (!estado.catalogoAberto || estado.passoCatalogo !== 3) {
+    if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+    return;
+  }
+
+  let peer;
+  try {
+    peer = new Peer({ debug: 0 });
+  } catch (e) {
+    if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+    setOnlineStatus('Não foi possível conectar.');
+    return;
+  }
+  estado.online.peer = peer;
+  estado.online.codigo = codigo;
+
+  peer.on('open', () => {
+    if (estado.online.peer !== peer) return;
+    let conn;
+    try {
+      conn = peer.connect(`mpjgol-${codigo.toLowerCase()}`, { reliable: true });
+    } catch (e) {
+      conn = null;
+    }
+    if (!conn) {
+      if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+      setOnlineStatus('Não foi possível conectar à sala.');
+      return;
+    }
+    configurarConexaoOnline(conn, 'guest');
+    conn.on('open', () => {
+      if (estado.online.conn !== conn) return;
+      estado.online.conectado = true;
+      setOnlineStatus('Conectado! Aguardando o anfitrião começar...');
+    });
+  });
+
+  peer.on('error', (erro) => {
+    if (estado.online.peer !== peer) return;
+    if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+    if (!estado.online.conectado) setOnlineStatus(mensagemErroPeer(erro));
+  });
+}
+
+function atualizarAjudaModo() {
+  if (!els.ajuda) return;
+  if (estado.modoJogo === 'local') {
+    els.ajuda.textContent = 'Jogador 1: WASD + Espaço + Q (trocar) · Jogador 2: setas + Enter + C (trocar)! Vencer dá 30 moedas!';
+  } else if (estado.modoJogo === 'distancia') {
+    els.ajuda.textContent = estado.papelOnline === 'guest'
+      ? 'Você é o convidado: mova com WASD/setas ou joystick e chute com Espaço ou ⚽. Vencer dá 30 moedas!'
+      : 'Você é o anfitrião: WASD/setas ou joystick movem · Espaço/⚽ chuta · C/Q troca! Vencer dá 30 moedas!';
+  } else {
+    els.ajuda.textContent = 'WASD/setas ou joystick movem · Espaço ou botão ⚽ chuta · C ou 🔄 troca de jogador! Vencer dá 30 moedas!';
+  }
+}
+
 function atualizar(dt) {
+  if (ehConvidadoOnline()) {
+    atualizarEntradaConvidado(dt);
+    return;
+  }
+  if (estado.modoJogo === 'distancia' && estado.papelOnline === 'host' && (estado.rodando || estado.acabou)) {
+    enviarSnapshotOnline(dt);
+  }
   atualizarEfeitos(dt);
 
   if (!estado.rodando) return;
@@ -954,11 +1628,24 @@ function atualizar(dt) {
     return;
   }
 
-  const humano = estado.jogadorHumano;
-  if (humano) atualizarHumano(dt);
+  const humanos = new Set();
+  if (estado.modoJogo === 'local') {
+    atualizarHumano(dt, estado.jogadorHumano, { wasd: true, setas: false, joystick: true });
+    atualizarHumano(dt, estado.jogadorHumano2, { wasd: false, setas: true, joystick: false });
+    if (estado.jogadorHumano) humanos.add(estado.jogadorHumano);
+    if (estado.jogadorHumano2) humanos.add(estado.jogadorHumano2);
+  } else if (estado.modoJogo === 'distancia' && estado.papelOnline === 'host') {
+    atualizarHumano(dt, estado.jogadorHumano, { wasd: true, setas: true, joystick: true });
+    atualizarJogadorRemoto(dt);
+    if (estado.jogadorHumano) humanos.add(estado.jogadorHumano);
+    if (estado.jogadorHumano2) humanos.add(estado.jogadorHumano2);
+  } else {
+    atualizarHumano(dt, estado.jogadorHumano, { wasd: true, setas: true, joystick: true });
+    if (estado.jogadorHumano) humanos.add(estado.jogadorHumano);
+  }
 
   for (const p of estado.jogadores) {
-    if (p === humano) continue;
+    if (humanos.has(p)) continue;
     atualizarIA(p, dt);
   }
 
@@ -974,7 +1661,7 @@ function atualizar(dt) {
   for (const p of estado.jogadores) colidirJogadorBola(p);
 
   for (const p of estado.jogadores) {
-    if (p === humano || !p.querChutar) continue;
+    if (humanos.has(p) || !p.querChutar) continue;
     if (Math.hypot(estado.bola.x - p.x, estado.bola.y - p.y) < 50) {
       aplicarChute(p);
     }
@@ -1153,15 +1840,22 @@ function desenharJogador(ctx, p, tempo) {
   ctx.ellipse(3, 11, 18, 8, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const ehHumano = p === estado.jogadorHumano;
-  if (ehHumano) {
-    ctx.strokeStyle = '#fde047';
+  const ehHumano1 = p === estado.jogadorHumano;
+  const ehHumano2 = p === estado.jogadorHumano2;
+  if (ehHumano1 || ehHumano2) {
+    ctx.strokeStyle = ehHumano1 ? '#fde047' : '#7dd3fc';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.arc(0, 0, 23, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    if (estado.modoJogo !== 'sozinho') {
+      ctx.fillStyle = ehHumano1 ? '#fde047' : '#7dd3fc';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ehHumano1 ? 'J1' : 'J2', 0, -27);
+    }
   }
 
   // Corpo: camisa com padrão do time e calção
@@ -1367,11 +2061,14 @@ function desenhar(ctx, _delta, tempo) {
     const [nos, eles] = estado.pontos;
     const timeNos = obterTime(estado.timeNosId);
     const timeEles = obterTime(estado.timeElesId);
-    const resultado = nos > eles ? 'VITÓRIA!' : nos < eles ? 'DERROTA' : 'EMPATE';
+    const souConvidado = ehConvidadoOnline();
+    const meus = souConvidado ? eles : nos;
+    const deles = souConvidado ? nos : eles;
+    const resultado = meus > deles ? 'VITÓRIA!' : meus < deles ? 'DERROTA' : 'EMPATE';
     const linhas = [
       `Placar final: ${timeNos.nome} ${nos} × ${eles} ${timeEles.nome}`,
     ];
-    if (nos > eles && estado.moedasGanhas > 0) {
+    if (meus > deles && estado.moedasGanhas > 0) {
       linhas.push(`+${estado.moedasGanhas} moedas pela vitória!`);
     }
     linhas.push('Clique/toque, Enter ou Espaço para voltar ao catálogo');
@@ -1461,12 +2158,14 @@ if (joystickBase) {
 bindBotao('btn-chutar', () => {
   if (estado.catalogoAberto) return;
   if (estado.acabou) abrirCatalogo();
+  else if (ehConvidadoOnline()) enviarAcaoOnline('chutar');
   else chutarHumano();
 });
 bindBotao('btn-trocar', () => {
   if (estado.catalogoAberto) return;
   if (estado.acabou) abrirCatalogo();
-  else trocarJogador();
+  else if (ehConvidadoOnline()) enviarAcaoOnline('trocar');
+  else trocarJogador(0);
 });
 if (els.btnEntrar) {
   els.btnEntrar.addEventListener('click', () => {
@@ -1482,12 +2181,44 @@ if (els.btnVoltar) {
     voltarCatalogo();
   });
 }
-entrada.aoPressionar('KeyC', trocarJogador);
-entrada.aoPressionar('KeyQ', trocarJogador);
+entrada.aoPressionar('KeyC', () => {
+  if (estado.catalogoAberto || !estado.rodando) return;
+  if (ehConvidadoOnline()) {
+    enviarAcaoOnline('trocar');
+    return;
+  }
+  if (estado.modoJogo === 'local') trocarJogador(1);
+  else trocarJogador(0);
+});
+entrada.aoPressionar('KeyQ', () => {
+  if (estado.catalogoAberto || !estado.rodando) return;
+  if (ehConvidadoOnline()) {
+    enviarAcaoOnline('trocar');
+    return;
+  }
+  trocarJogador(0);
+});
 
 entrada.aoPressionar('Space', () => {
   if (estado.catalogoAberto) return;
-  if (!estado.rodando) abrirCatalogo();
+  if (!estado.rodando) {
+    abrirCatalogo();
+    return;
+  }
+  if (ehConvidadoOnline()) {
+    enviarAcaoOnline('chutar');
+    return;
+  }
+  chutarHumano();
+});
+
+entrada.aoPressionar('Enter', () => {
+  if (estado.catalogoAberto || !estado.rodando) return;
+  if (ehConvidadoOnline()) {
+    enviarAcaoOnline('chutar');
+    return;
+  }
+  if (estado.modoJogo === 'local') chutarHumano2();
   else chutarHumano();
 });
 
@@ -1500,10 +2231,13 @@ canvas.addEventListener('click', () => {
 // No catálogo, Enter/Espaço acionam o botão focado ou avançam a etapa atual.
 window.addEventListener('keydown', (evento) => {
   if (!estado.catalogoAberto || (evento.key !== 'Enter' && evento.key !== ' ')) return;
+  const foco = document.activeElement;
+  if (foco instanceof HTMLInputElement || foco instanceof HTMLTextAreaElement || foco instanceof HTMLSelectElement) {
+    return;
+  }
   evento.preventDefault();
   evento.stopImmediatePropagation();
   if (evento.repeat) return;
-  const foco = document.activeElement;
   if (foco instanceof HTMLButtonElement && els.catalogo && els.catalogo.contains(foco)) {
     foco.click();
     return;
@@ -1560,6 +2294,45 @@ window.addEventListener('keydown', (evento) => {
   initAudio();
   if (!estado.rodando) abrirCatalogo();
 });
+
+if (els.listaModos) {
+  els.listaModos.addEventListener('click', (evento) => {
+    const cartao = evento.target instanceof HTMLElement
+      ? evento.target.closest('.modo-card')
+      : null;
+    if (!cartao) return;
+    selecionarModo(cartao.dataset.modo);
+  });
+}
+
+if (els.btnCriarSala) {
+  els.btnCriarSala.addEventListener('click', () => {
+    if (!estado.catalogoAberto) return;
+    initAudio();
+    fecharConexaoOnline();
+    estado.modoJogo = 'distancia';
+    estado.onlineAnfitriao = true;
+    irParaPasso(1);
+  });
+}
+
+if (els.btnEntrarSala) {
+  els.btnEntrarSala.addEventListener('click', () => {
+    initAudio();
+    if (!estado.catalogoAberto || estado.passoCatalogo !== 3) return;
+    entrarSalaOnline();
+  });
+}
+
+if (els.onlineCodigoInput) {
+  els.onlineCodigoInput.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter') return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    initAudio();
+    if (estado.catalogoAberto && estado.passoCatalogo === 3) entrarSalaOnline();
+  });
+}
 
 const btnTelaCheia = document.querySelector('#btn-tela-cheia');
 function atualizarBotaoTelaCheia() {
