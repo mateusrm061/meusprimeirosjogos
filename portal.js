@@ -15,6 +15,7 @@ const formContaPortal = document.querySelector('#form-conta-portal');
 const btnCriarConta = document.querySelector('#btn-criar-conta');
 const cartaoContaLateral = document.querySelector('#cartao-conta-lateral');
 const btnCriarContaLado = document.querySelector('#btn-criar-conta-lado');
+const toastPortal = document.querySelector('#toast-portal');
 const btnEntrarContaLado = document.querySelector('#btn-entrar-conta-lado');
 const contaModoTitulo = document.querySelector('#conta-modo-titulo');
 const campoApelido = document.querySelector('#campo-apelido');
@@ -60,6 +61,7 @@ const listaMeusAmigos = document.querySelector('#lista-meus-amigos');
 
 let usuarioAtual = null;
 let doacaoPendente = null;
+let toastTimeout = null;
 let modoConta = 'criar';
 
 const CATALOGO_KEY = 'mpj_catalogo_custom_v1';
@@ -987,6 +989,17 @@ function criarLinhaAmigo(nome, acoes) {
   return linha;
 }
 
+function mostrarToastPortal(mensagem) {
+  if (!toastPortal) return;
+  toastPortal.textContent = mensagem;
+  toastPortal.hidden = false;
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toastPortal.hidden = true;
+    toastTimeout = null;
+  }, 4500);
+}
+
 function renderAmigos() {
   if (!painelAmigos || !usuarioAtual) return;
   const lista = contas.lerContas();
@@ -1212,9 +1225,30 @@ if (!usuarioAtual && window.location.hash === '#criar-conta') {
 }
 
 window.addEventListener('storage', () => {
+  const chaveAnterior = usuarioAtual ? contas.chaveConta(usuarioAtual.apelido) : null;
+  const amigosAnteriores = usuarioAtual && Array.isArray(usuarioAtual.amigos)
+    ? new Set(usuarioAtual.amigos)
+    : new Set();
   const ativa = contas.contaAtiva();
   usuarioAtual = ativa || null;
   aplicarContaPortal();
+  if (usuarioAtual) {
+    const chaveAtual = contas.chaveConta(usuarioAtual.apelido);
+    if (chaveAnterior && chaveAtual === chaveAnterior) {
+      const lista = contas.lerContas();
+      const contaAtual = lista[chaveAtual] || usuarioAtual;
+      const novos = (Array.isArray(contaAtual.amigos) ? contaAtual.amigos : [])
+        .filter((chave) => !amigosAnteriores.has(chave));
+      if (novos.length > 0) {
+        const nomes = novos.map((chave) => (
+          (contaAtual.amigosApelidos && contaAtual.amigosApelidos[chave])
+          || (lista[chave] && lista[chave].apelido)
+          || chave
+        ));
+        mostrarToastPortal(`🔔 Novo amigo: ${nomes.join(', ')}!`);
+      }
+    }
+  }
   if (usuarioAtual && painelAmigos && !painelAmigos.hidden) {
     renderAmigos();
   }

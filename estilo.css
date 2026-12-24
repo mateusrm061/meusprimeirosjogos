@@ -1225,3 +1225,23 @@ body:not(.admin-ativo) #painel-admin {
   font-size: 0.86rem;
   font-weight: 800;
 }
+
+.toast-portal {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 120;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(23, 35, 63, 0.98), rgba(10, 18, 34, 0.98));
+  color: var(--cor-texto);
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 14px 32px rgb(0 0 0 / 45%);
+}
+
+.toast-portal[hidden] {
+  display: none !important;
+}
