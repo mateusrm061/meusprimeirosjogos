@@ -72,7 +72,8 @@
   }
 
   .catalogo-skins,
-  .qr-producao {
+  .qr-producao,
+  .cartao-conta-lateral {
     width: 100%;
     justify-content: center;
   }
@@ -387,6 +388,63 @@
 }
 
 /* ===== Conta do jogador ===== */
+
+.cartao-conta-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(100%, 260px);
+  padding: 0.9rem;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.16), rgba(16, 26, 48, 0.92));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 25%);
+}
+
+.cartao-conta-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cartao-conta-icone {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.cartao-conta-topo strong {
+  color: var(--cor-texto);
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.cartao-conta-lateral p {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.btn-criar-conta-lado {
+  align-self: flex-start;
+  padding: 0.48rem 0.8rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+  color: #052e16;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-criar-conta-lado:hover {
+  filter: brightness(1.06);
+}
+
+.cartao-conta-lateral[hidden] {
+  display: none !important;
+}
+
 .perfil-portal {
   display: inline-flex;
   align-items: center;

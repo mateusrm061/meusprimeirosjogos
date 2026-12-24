@@ -13,6 +13,8 @@ const portaoJogos = document.querySelector('#portao-jogos');
 const conteudoLiberado = document.querySelector('#conteudo-liberado');
 const formContaPortal = document.querySelector('#form-conta-portal');
 const btnCriarConta = document.querySelector('#btn-criar-conta');
+const cartaoContaLateral = document.querySelector('#cartao-conta-lateral');
+const btnCriarContaLado = document.querySelector('#btn-criar-conta-lado');
 const campoNome = document.querySelector('#campo-nome');
 const campoApelido = document.querySelector('#campo-apelido');
 const campoNascimento = document.querySelector('#campo-nascimento');
@@ -398,6 +400,7 @@ function aplicarContaPortal() {
   if (portaoJogos) portaoJogos.hidden = logado;
   if (conteudoLiberado) conteudoLiberado.hidden = !logado;
   if (perfilPortal) perfilPortal.hidden = !logado;
+  if (cartaoContaLateral) cartaoContaLateral.hidden = logado;
 
   if (logado) {
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.nome || usuarioAtual.apelido;
@@ -423,6 +426,13 @@ function abrirFormularioConta() {
 
 if (btnCriarConta) {
   btnCriarConta.addEventListener('click', abrirFormularioConta);
+}
+
+if (btnCriarContaLado) {
+  btnCriarContaLado.addEventListener('click', () => {
+    abrirFormularioConta();
+    if (portaoJogos) portaoJogos.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 }
 
 if (formContaPortal) {
