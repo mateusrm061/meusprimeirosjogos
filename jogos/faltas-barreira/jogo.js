@@ -13,7 +13,7 @@ const BOLA_INICIO = { x: 480, y: 470 };
 const BOLA_RAIO = 12;
 const TOTAL_CHUTES = 5;
 const RECORDE_KEY = 'faltas_barreira_recorde';
-const PAREDE_Y = 285;
+const ARRASTO_MAX = 320;
 const DEFENSOR_RAIO = 17;
 const GOLEIRO_RAIO = 19;
 const GOLEIRO_Y = 118;
@@ -55,6 +55,7 @@ const estado = {
   cobrancas: 0,
   recorde: lerRecorde(),
   novoRecorde: false,
+  bolaInicio: { x: BOLA_INICIO.x, y: BOLA_INICIO.y },
   bola: {
     x: BOLA_INICIO.x,
     y: BOLA_INICIO.y,
@@ -63,10 +64,16 @@ const estado = {
     rot: 0,
   },
   parede: [],
-  goleiro: { x: 480, y: GOLEIRO_Y },
+  goleiro: { x: 480, y: GOLEIRO_Y, puloT: 0, ladoPulo: 0 },
   arrastando: false,
   ponteiro: { x: BOLA_INICIO.x, y: BOLA_INICIO.y - 170 },
-  mira: { dx: 0, dy: -1, distancia: 0, valida: false },
+  mira: {
+    dx: 0,
+    dy: -1,
+    distancia: 170,
+    valida: false,
+    forca: { p: 0.53, zona: 'verde', cor: '#22c55e', rotulo: 'PERFEITA' },
+  },
   banner: '',
   corBanner: '#facc15',
   bannerT: 0,
@@ -150,6 +157,16 @@ function coordenadasCanvas(evento) {
   };
 }
 
+function classificarForca(p) {
+  if (p >= 0.35 && p <= 0.65) {
+    return { zona: 'verde', cor: '#22c55e', rotulo: 'PERFEITA' };
+  }
+  if (p >= 0.15 && p <= 0.85) {
+    return { zona: 'amarelo', cor: '#facc15', rotulo: p < 0.5 ? 'FRACA' : 'FORTE' };
+  }
+  return { zona: 'vermelho', cor: '#ef4444', rotulo: p < 0.5 ? 'MUITO FRACA' : 'MUITO FORTE' };
+}
+
 function atualizarMira() {
   const b = estado.bola;
   const dx = estado.ponteiro.x - b.x;
@@ -160,13 +177,36 @@ function atualizarMira() {
   estado.mira.dy = distancia > 0 ? dy / distancia : -1;
   estado.mira.distancia = distancia;
   estado.mira.valida = valida;
+  const p = limitar(distancia / ARRASTO_MAX, 0, 1);
+  estado.mira.forca = { p, ...classificarForca(p) };
 }
 
-function criarParede() {
-  const deslocamento = realAleatorio(-30, 30);
+function escolherBolaInicio() {
+  const anterior = estado.bolaInicio;
+  let bx = realAleatorio(350, 610);
+  let by = realAleatorio(435, 505);
+  for (let tentativa = 0; tentativa < 8; tentativa += 1) {
+    if (Math.hypot(bx - anterior.x, by - anterior.y) >= 70) break;
+    bx = realAleatorio(350, 610);
+    by = realAleatorio(435, 505);
+  }
+  return { x: bx, y: by };
+}
+
+function criarParede(bx, by) {
+  const anterior = estado.parede.length ? estado.parede[1] : null;
+  let centroX = 480;
+  let y = 285;
+  for (let tentativa = 0; tentativa < 8; tentativa += 1) {
+    const f = realAleatorio(0.45, 0.55);
+    const deslocamento = realAleatorio(-30, 30);
+    centroX = bx + (480 - bx) * f + deslocamento;
+    y = by + (GOL.linhaY - by) * f;
+    if (!anterior || Math.hypot(centroX - anterior.x, y - anterior.y) > 45) break;
+  }
   estado.parede = [0, 1, 2, 3].map((i) => ({
-    x: 480 + deslocamento + (i - 1.5) * 36,
-    y: PAREDE_Y + (i % 2 === 0 ? 0 : 3),
+    x: centroX + (i - 1.5) * 34,
+    y: y + (i % 2 === 0 ? 0 : 3),
     fase: realAleatorio(0, Math.PI * 2),
   }));
 }
@@ -177,16 +217,25 @@ function prepararCobranca() {
   estado.arrastando = false;
   estado.banner = '';
   estado.bannerT = 0;
-  estado.bola.x = BOLA_INICIO.x;
-  estado.bola.y = BOLA_INICIO.y;
+
+  const inicio = escolherBolaInicio();
+  estado.bolaInicio.x = inicio.x;
+  estado.bolaInicio.y = inicio.y;
+  estado.bola.x = inicio.x;
+  estado.bola.y = inicio.y;
   estado.bola.vx = 0;
   estado.bola.vy = 0;
   estado.bola.rot = 0;
-  estado.ponteiro.x = BOLA_INICIO.x;
-  estado.ponteiro.y = BOLA_INICIO.y - 170;
+
+  estado.ponteiro.x = inicio.x;
+  estado.ponteiro.y = inicio.y - 170;
+
   estado.goleiro.x = 480 + Math.sin(estado.tempo * 1.8) * 52;
   estado.goleiro.y = GOLEIRO_Y;
-  criarParede();
+  estado.goleiro.puloT = 0;
+  estado.goleiro.ladoPulo = 0;
+
+  criarParede(inicio.x, inicio.y);
   atualizarMira();
 }
 
@@ -256,15 +305,38 @@ function chutar() {
     estado.arrastando = false;
     return;
   }
-  const velocidade = limitar(560 + m.distancia * 1.5, 620, 960);
-  estado.bola.vx = m.dx * velocidade;
-  estado.bola.vy = m.dy * velocidade;
+
+  const forca = m.forca;
+  let velocidade = 900;
+  let desvio = 0;
+  if (forca.zona === 'amarelo') {
+    velocidade = 780;
+    desvio = realAleatorio(-0.022, 0.022);
+  } else if (forca.zona === 'vermelho') {
+    velocidade = 620;
+    desvio = realAleatorio(-0.055, 0.055);
+  }
+
+  const angulo = Math.atan2(m.dy, m.dx) + desvio;
+  estado.bola.vx = Math.cos(angulo) * velocidade;
+  estado.bola.vy = Math.sin(angulo) * velocidade;
   estado.bola.rot = 0;
   estado.fase = 'chute';
   estado.arrastando = false;
   estado.banner = '';
   estado.bannerT = 0;
   estado.ondas.push({ x: estado.bola.x, y: estado.bola.y, raio: BOLA_RAIO, vida: 0.5 });
+
+  estado.goleiro.puloT = 0;
+  estado.goleiro.ladoPulo = Math.abs(m.dx) > 0.12 ? Math.sign(m.dx) : 0;
+  for (let i = 0; i < 6; i += 1) {
+    criarParticula(
+      estado.goleiro.x + realAleatorio(-16, 16),
+      estado.goleiro.y + 12,
+      '#fef9c3',
+    );
+  }
+
   somChute();
 }
 
@@ -356,8 +428,10 @@ function atualizar(dt) {
 
   if (estado.fase === 'mira') {
     estado.goleiro.x = 480 + Math.sin(estado.tempo * 1.8) * 52;
+    estado.goleiro.puloT = 0;
   } else if (estado.fase === 'chute') {
     const b = estado.bola;
+    estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
 
     const alvoGoleiro = limitar(b.x, 415, 545);
     const diferenca = alvoGoleiro - estado.goleiro.x;
@@ -401,6 +475,7 @@ function atualizar(dt) {
       }
     }
   } else if (estado.fase === 'resultado') {
+    estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
     estado.tempoResultado -= dt;
     if (estado.tempoResultado <= 0) {
       if (estado.cobrancas >= TOTAL_CHUTES) {
@@ -573,7 +648,7 @@ function desenharCampo(ctx) {
   ctx.strokeStyle = 'rgba(255,255,255,0.32)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(BOLA_INICIO.x, BOLA_INICIO.y, 24, 0, Math.PI * 2);
+  ctx.arc(estado.bolaInicio.x, estado.bolaInicio.y, 24, 0, Math.PI * 2);
   ctx.stroke();
 }
 
@@ -638,23 +713,46 @@ function desenharDefensores(ctx) {
 
 function desenharGoleiro(ctx) {
   const g = estado.goleiro;
+  const emJogo = estado.fase === 'chute' || estado.fase === 'resultado';
+  const progresso = emJogo ? limitar(g.puloT / 0.55, 0, 1) : 0;
+  const arco = Math.sin(progresso * Math.PI);
+  const altura = arco * 28;
+  const escala = 1 + arco * 0.16;
+  const inclinacao = g.ladoPulo * arco * 0.5;
+  const deslocX = g.x + g.ladoPulo * arco * 8;
+
+  // Sombra no chão
   ctx.save();
-  ctx.translate(g.x, g.y);
-
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillStyle = `rgba(0,0,0,${0.28 - arco * 0.1})`;
   ctx.beginPath();
-  ctx.ellipse(0, 10, 26, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    g.x + g.ladoPulo * arco * 4,
+    g.y + 12,
+    26 * (1 - arco * 0.18),
+    10 * (1 - arco * 0.18),
+    0,
+    0,
+    Math.PI * 2,
+  );
   ctx.fill();
+  ctx.restore();
 
-  // Braços abertos
+  ctx.save();
+  ctx.translate(deslocX, g.y - altura);
+  ctx.rotate(inclinacao);
+  ctx.scale(escala, escala);
+
+  // Braços abertos (mais esticados durante o pulo)
+  const braco = 31 + arco * 12;
+  const luva = 34 + arco * 13;
   ctx.strokeStyle = '#eab308';
   ctx.lineWidth = 7;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(-17, -2);
-  ctx.lineTo(-31, -8);
+  ctx.lineTo(-braco, -8);
   ctx.moveTo(17, -2);
-  ctx.lineTo(31, -8);
+  ctx.lineTo(braco, -8);
   ctx.stroke();
 
   // Luvas
@@ -663,7 +761,7 @@ function desenharGoleiro(ctx) {
   ctx.lineWidth = 1.5;
   for (const lado of [-1, 1]) {
     ctx.beginPath();
-    ctx.arc(lado * 34, -9, 7, 0, Math.PI * 2);
+    ctx.arc(lado * luva, -9, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -794,8 +892,8 @@ function desenharMira(ctx) {
   ctx.stroke();
 
   // Anel de força ao redor da bola
-  const forca = limitar(m.distancia / 280, 0, 1);
-  ctx.strokeStyle = cor;
+  const forca = limitar(m.distancia / ARRASTO_MAX, 0, 1);
+  ctx.strokeStyle = m.forca.cor;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(b.x, b.y, BOLA_RAIO + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * forca);
@@ -883,6 +981,107 @@ function desenharParticulas(ctx) {
   }
 }
 
+function retanguloArredondado(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function desenharBarraForca(ctx) {
+  const px = 290;
+  const py = 534;
+  const pw = 380;
+  const ph = 54;
+  const bx = 304;
+  const by = 556;
+  const bw = 352;
+  const bh = 18;
+  const forca = estado.mira.forca;
+
+  ctx.save();
+
+  // Painel
+  retanguloArredondado(ctx, px, py, pw, ph, 14);
+  ctx.fillStyle = 'rgba(2,6,23,0.78)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Rótulos
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('FORÇA', px + 14, py + 14);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = forca.cor;
+  ctx.fillText(forca.rotulo, px + pw - 14, py + 14);
+
+  // Fundo da barra
+  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  ctx.fillStyle = 'rgba(15,23,42,0.9)';
+  ctx.fill();
+
+  // Segmentos: vermelho, amarelo, verde no meio, amarelo e vermelho
+  const segmentos = [
+    [0, 0.15, '#ef4444'],
+    [0.15, 0.35, '#facc15'],
+    [0.35, 0.65, '#22c55e'],
+    [0.65, 0.85, '#facc15'],
+    [0.85, 1, '#ef4444'],
+  ];
+  ctx.save();
+  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  ctx.clip();
+  for (const [a, b, cor] of segmentos) {
+    ctx.fillStyle = cor;
+    ctx.globalAlpha = 0.86;
+    ctx.fillRect(bx + a * bw, by, (b - a) * bw, bh);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(2,6,23,0.55)';
+  ctx.lineWidth = 1.5;
+  for (const corte of [0.15, 0.35, 0.65, 0.85]) {
+    const cx = bx + corte * bw;
+    ctx.beginPath();
+    ctx.moveTo(cx, by);
+    ctx.lineTo(cx, by + bh);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Contorno da barra
+  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  ctx.strokeStyle = 'rgba(226,232,240,0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Marcador de força
+  const mx = bx + limitar(forca.p, 0, 1) * bw;
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = 'rgba(2,6,23,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mx, by - 2);
+  ctx.lineTo(mx - 7, by - 12);
+  ctx.lineTo(mx + 7, by - 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(mx - 2, by - 2, 4, bh + 4);
+
+  ctx.restore();
+}
+
 function desenharBanner(ctx) {
   if (!estado.banner || estado.bannerT <= 0) return;
   const alpha = limitar(estado.bannerT / 0.4, 0, 1);
@@ -944,6 +1143,7 @@ function desenhar(ctx) {
   desenharMira(ctx);
   desenharBola(ctx);
   desenharParticulas(ctx);
+  desenharBarraForca(ctx);
   desenharBanner(ctx);
   if (estado.fase === 'fim') desenharFim(ctx);
 }
