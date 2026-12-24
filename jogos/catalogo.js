@@ -70,4 +70,11 @@ export const jogos = [
       'Cobre faltas mirando a bola com o dedo: passe pela barreira e marque gols em 5 cobranças.',
     pasta: 'faltas-barreira',
   },
+  {
+    id: 'block-blast',
+    titulo: 'Block Blast',
+    descricao:
+      'Encaixe blocos no tabuleiro 8×8, complete linhas e colunas e bata seu recorde.',
+    pasta: 'block-blast',
+  },
 ];

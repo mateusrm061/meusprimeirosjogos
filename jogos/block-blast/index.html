@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Block Blast 🧩</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+    <script src="../../biblioteca/proteger.js"></script>
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo">
+        <a href="../../index.html">← Voltar ao portal</a>
+        <h1>🧩 Block Blast <span class="selo">puzzle 8×8</span></h1>
+        <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
+      </header>
+
+      <section class="hud" aria-label="Placar">
+        <div class="pontos">Pontos <strong id="pontos">0</strong></div>
+        <div class="recorde">Recorde <strong id="recorde">0</strong></div>
+        <div class="linhas">Linhas <strong id="linhas">0</strong></div>
+      </section>
+
+      <div class="tela-wrap">
+        <canvas id="tela" aria-label="Área do jogo Block Blast"></canvas>
+      </div>
+
+      <p class="ajuda">
+        Arraste as peças até o tabuleiro para encaixar. Complete linhas ou colunas para explodi-las e fazer pontos!
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>
