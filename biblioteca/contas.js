@@ -228,6 +228,120 @@ export function atualizarConta(conta) {
   return salvarContas(contas);
 }
 
+function garantirCamposAmizade(conta) {
+  if (!Array.isArray(conta.amigos)) conta.amigos = [];
+  if (!Array.isArray(conta.pedidosRecebidos)) conta.pedidosRecebidos = [];
+  if (!Array.isArray(conta.pedidosEnviados)) conta.pedidosEnviados = [];
+}
+
+export function enviarPedidoAmizade(remetenteApelido, destinoApelido) {
+  const chaveRem = chaveConta(remetenteApelido);
+  const chaveDest = chaveConta(destinoApelido);
+  if (!chaveDest) return { ok: false, erro: 'Informe o apelido do jogador.' };
+  if (chaveRem === chaveDest) {
+    return { ok: false, erro: 'Você não pode pedir amizade para você mesmo.' };
+  }
+  const lista = lerContas();
+  const rem = lista[chaveRem];
+  const dest = lista[chaveDest];
+  if (!rem) return { ok: false, erro: 'Conta atual não encontrada.' };
+  if (!dest) {
+    return {
+      ok: false,
+      erro: 'Jogador não encontrado. A conta dele precisa existir neste navegador.',
+    };
+  }
+  garantirCamposAmizade(rem);
+  garantirCamposAmizade(dest);
+  if (rem.amigos.includes(chaveDest)) {
+    return { ok: false, erro: 'Vocês já são amigos.' };
+  }
+  if (rem.pedidosEnviados.includes(chaveDest)) {
+    return { ok: false, erro: 'Você já enviou um pedido de amizade para esse jogador.' };
+  }
+  if (dest.pedidosEnviados.includes(chaveRem)) {
+    return {
+      ok: false,
+      erro: 'Esse jogador já enviou um pedido para você. Aceite nos pedidos recebidos.',
+    };
+  }
+  rem.pedidosEnviados.push(chaveDest);
+  dest.pedidosRecebidos.push(chaveRem);
+  lista[chaveRem] = rem;
+  lista[chaveDest] = dest;
+  if (!salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível salvar o pedido neste navegador.' };
+  }
+  return { ok: true, destino: dest.apelido };
+}
+
+export function responderPedidoAmizade(usuarioApelido, solicitanteApelido, aceitar) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const chaveSolicitante = chaveConta(solicitanteApelido);
+  const lista = lerContas();
+  const usuario = lista[chaveUsuario];
+  const solicitante = lista[chaveSolicitante];
+  if (!usuario || !solicitante) {
+    return { ok: false, erro: 'Jogador não encontrado neste navegador.' };
+  }
+  garantirCamposAmizade(usuario);
+  garantirCamposAmizade(solicitante);
+  usuario.pedidosRecebidos = usuario.pedidosRecebidos.filter((chave) => chave !== chaveSolicitante);
+  solicitante.pedidosEnviados = solicitante.pedidosEnviados.filter((chave) => chave !== chaveUsuario);
+  if (aceitar) {
+    if (!usuario.amigos.includes(chaveSolicitante)) usuario.amigos.push(chaveSolicitante);
+    if (!solicitante.amigos.includes(chaveUsuario)) solicitante.amigos.push(chaveUsuario);
+  }
+  lista[chaveUsuario] = usuario;
+  lista[chaveSolicitante] = solicitante;
+  if (!salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
+  }
+  return { ok: true, apelido: solicitante.apelido };
+}
+
+export function cancelarPedidoAmizade(usuarioApelido, destinoApelido) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const chaveDestino = chaveConta(destinoApelido);
+  const lista = lerContas();
+  const usuario = lista[chaveUsuario];
+  const destino = lista[chaveDestino];
+  if (!usuario || !destino) {
+    return { ok: false, erro: 'Jogador não encontrado neste navegador.' };
+  }
+  garantirCamposAmizade(usuario);
+  garantirCamposAmizade(destino);
+  usuario.pedidosEnviados = usuario.pedidosEnviados.filter((chave) => chave !== chaveDestino);
+  destino.pedidosRecebidos = destino.pedidosRecebidos.filter((chave) => chave !== chaveUsuario);
+  lista[chaveUsuario] = usuario;
+  lista[chaveDestino] = destino;
+  if (!salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível cancelar o pedido neste navegador.' };
+  }
+  return { ok: true, apelido: destino.apelido };
+}
+
+export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const chaveAmigo = chaveConta(amigoApelido);
+  const lista = lerContas();
+  const usuario = lista[chaveUsuario];
+  const amigo = lista[chaveAmigo];
+  if (!usuario || !amigo) {
+    return { ok: false, erro: 'Jogador não encontrado neste navegador.' };
+  }
+  garantirCamposAmizade(usuario);
+  garantirCamposAmizade(amigo);
+  usuario.amigos = usuario.amigos.filter((chave) => chave !== chaveAmigo);
+  amigo.amigos = amigo.amigos.filter((chave) => chave !== chaveUsuario);
+  lista[chaveUsuario] = usuario;
+  lista[chaveAmigo] = amigo;
+  if (!salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível remover o amigo neste navegador.' };
+  }
+  return { ok: true, apelido: amigo.apelido };
+}
+
 export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   const apelidoOriginal = String(apelido || '');
 

@@ -29,6 +29,7 @@
       </div>
       <div class="cabecalho-lateral">
         <button type="button" id="btn-admin" class="btn-admin" hidden>⚙️ Admin</button>
+        <button type="button" id="btn-amigos" class="btn-amigos" hidden>👥 Amigos</button>
         <aside id="cartao-conta-lateral" class="cartao-conta-lateral" aria-label="Criar conta para jogar" hidden>
           <div class="cartao-conta-topo">
             <span class="cartao-conta-icone" aria-hidden="true">👤</span>
@@ -108,6 +109,48 @@
 
     <main class="conteudo">
       <div id="conteudo-liberado" hidden>
+        <section id="painel-amigos" class="painel-amigos" aria-labelledby="titulo-amigos" hidden>
+          <div class="painel-amigos-topo">
+            <div>
+              <p class="amigos-selo">Comunidade</p>
+              <h2 id="titulo-amigos">Amigos</h2>
+            </div>
+            <button type="button" id="btn-fechar-amigos" class="btn-fechar-admin">Fechar</button>
+          </div>
+
+          <div class="amigos-grade">
+            <div class="admin-card">
+              <h3>➕ Pedir amizade</h3>
+              <p class="admin-dica">
+                Digite o apelido de um jogador cadastrado neste navegador para enviar um pedido de amizade.
+              </p>
+              <div class="amigos-add">
+                <input id="amigo-apelido" type="text" list="amigos-disponiveis" placeholder="Apelido do jogador" />
+                <datalist id="amigos-disponiveis"></datalist>
+                <button type="button" id="btn-enviar-amizade" class="btn-admin-acao">
+                  Pedir amizade
+                </button>
+              </div>
+              <p id="aviso-amigos" class="aviso-admin" role="status"></p>
+            </div>
+
+            <div class="admin-card">
+              <h3>📥 Pedidos recebidos</h3>
+              <div id="lista-pedidos-amizade" class="amigos-lista"></div>
+            </div>
+
+            <div class="admin-card">
+              <h3>✅ Meus amigos</h3>
+              <div id="lista-meus-amigos" class="amigos-lista"></div>
+            </div>
+
+            <div class="admin-card">
+              <h3>📤 Pedidos enviados</h3>
+              <div id="lista-pedidos-enviados" class="amigos-lista"></div>
+            </div>
+          </div>
+        </section>
+
         <section id="painel-admin" class="painel-admin" aria-labelledby="titulo-admin" hidden>
           <div class="painel-admin-topo">
             <div>

@@ -1055,3 +1055,135 @@ body:not(.admin-ativo) #painel-admin {
 .admin-doacao-confirmar[hidden] {
   display: none !important;
 }
+
+/* ===== Amigos ===== */
+.btn-amigos {
+  align-self: flex-start;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-amigos:hover {
+  border-color: #7dd3fc;
+}
+
+.painel-amigos {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(56, 189, 248, 0.12), transparent 40%),
+    linear-gradient(160deg, rgba(23, 35, 63, 0.85), rgba(16, 26, 48, 0.9));
+  box-shadow: 0 14px 35px rgb(0 0 0 / 35%);
+}
+
+.painel-amigos-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.amigos-selo {
+  margin: 0 0 0.25rem;
+  color: #7dd3fc;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.conteudo .painel-amigos h2 {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 800;
+}
+
+.amigos-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.amigos-add {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.amigos-add input {
+  flex: 1 1 150px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: #0b1426;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.amigos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.amigo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 9px;
+  background: rgba(16, 26, 48, 0.55);
+}
+
+.amigo-nome {
+  flex: 1 1 100px;
+  color: var(--cor-texto);
+  font-size: 0.82rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.amigo-acoes {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.btn-amigo-aceitar {
+  border-color: rgba(34, 197, 94, 0.55) !important;
+  color: #86efac !important;
+}
+
+.btn-amigo-recusar {
+  border-color: rgba(248, 113, 113, 0.5) !important;
+  color: #fca5a5 !important;
+}
+
+.btn-amigos[hidden],
+.painel-amigos[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 560px) {
+  .painel-amigos {
+    padding: 0.9rem;
+  }
+
+  .amigos-grade {
+    grid-template-columns: 1fr;
+  }
+}

@@ -47,6 +47,16 @@ const btnAdminConfirmarDoacao = document.querySelector('#btn-admin-confirmar-doa
 const btnAdminCancelarDoacao = document.querySelector('#btn-admin-cancelar-doacao');
 const listaAdminItens = document.querySelector('#lista-admin-itens');
 const avisoAdminItens = document.querySelector('#aviso-admin-itens');
+const btnAmigos = document.querySelector('#btn-amigos');
+const painelAmigos = document.querySelector('#painel-amigos');
+const btnFecharAmigos = document.querySelector('#btn-fechar-amigos');
+const amigoApelido = document.querySelector('#amigo-apelido');
+const amigosDisponiveis = document.querySelector('#amigos-disponiveis');
+const btnEnviarAmizade = document.querySelector('#btn-enviar-amizade');
+const avisoAmigos = document.querySelector('#aviso-amigos');
+const listaPedidosAmizade = document.querySelector('#lista-pedidos-amizade');
+const listaMeusAmigos = document.querySelector('#lista-meus-amigos');
+const listaPedidosEnviados = document.querySelector('#lista-pedidos-enviados');
 
 let usuarioAtual = null;
 let doacaoPendente = null;
@@ -494,6 +504,7 @@ function aplicarContaPortal() {
     if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
     if (btnAdmin) btnAdmin.hidden = !admin;
     if (!admin && painelAdmin) painelAdmin.hidden = true;
+    if (btnAmigos) btnAmigos.hidden = false;
     renderJogos();
     renderLoja();
   } else {
@@ -506,6 +517,8 @@ function aplicarContaPortal() {
     if (cartaoContaLateral) cartaoContaLateral.classList.remove('aberto');
     if (btnAdmin) btnAdmin.hidden = true;
     if (painelAdmin) painelAdmin.hidden = true;
+    if (btnAmigos) btnAmigos.hidden = true;
+    if (painelAmigos) painelAmigos.hidden = true;
     limparAvisoPortal();
   }
 }
@@ -901,8 +914,231 @@ function cancelarDoacaoJogador() {
   mostrarAvisoAdmin(avisoAdminItens, 'Doação cancelada.');
 }
 
+function mostrarAvisoAmigos(mensagem) {
+  if (avisoAmigos) avisoAmigos.textContent = mensagem;
+}
+
+function recarregarContaAtual() {
+  try {
+    const atual = contas.contaAtiva();
+    if (atual) usuarioAtual = atual;
+  } catch {
+    // mantém a conta em memória
+  }
+}
+
+function apelidoDaChave(lista, chave) {
+  return lista[chave] && lista[chave].apelido ? lista[chave].apelido : chave;
+}
+
+function adicionarMensagemVazia(container, texto) {
+  const p = document.createElement('p');
+  p.className = 'admin-vazio';
+  p.textContent = texto;
+  container.append(p);
+}
+
+function criarLinhaAmigo(nome, acoes) {
+  const linha = document.createElement('div');
+  linha.className = 'amigo-item';
+
+  const span = document.createElement('span');
+  span.className = 'amigo-nome';
+  span.textContent = nome;
+
+  const divAcoes = document.createElement('div');
+  divAcoes.className = 'amigo-acoes';
+
+  for (const acao of acoes) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn-admin-item' + (acao.classe ? ` ${acao.classe}` : '');
+    botao.textContent = acao.rotulo;
+    botao.addEventListener('click', acao.aoClicar);
+    divAcoes.append(botao);
+  }
+
+  linha.append(span, divAcoes);
+  return linha;
+}
+
+function renderAmigos() {
+  if (!painelAmigos || !usuarioAtual) return;
+  const lista = contas.lerContas();
+  const chaveAtual = contas.chaveConta(usuarioAtual.apelido);
+  const conta = lista[chaveAtual] || {};
+  const amigos = Array.isArray(conta.amigos) ? conta.amigos : [];
+  const recebidos = Array.isArray(conta.pedidosRecebidos) ? conta.pedidosRecebidos : [];
+  const enviados = Array.isArray(conta.pedidosEnviados) ? conta.pedidosEnviados : [];
+
+  if (amigosDisponiveis) {
+    amigosDisponiveis.innerHTML = '';
+    const apelidos = Object.keys(lista)
+      .filter((chave) => chave !== chaveAtual && !amigos.includes(chave))
+      .map((chave) => lista[chave] && lista[chave].apelido)
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    for (const apelido of apelidos) {
+      const option = document.createElement('option');
+      option.value = apelido;
+      amigosDisponiveis.append(option);
+    }
+  }
+
+  if (listaPedidosAmizade) {
+    listaPedidosAmizade.innerHTML = '';
+    if (recebidos.length === 0) {
+      adicionarMensagemVazia(listaPedidosAmizade, 'Nenhum pedido recebido.');
+    } else {
+      for (const chave of recebidos) {
+        const apelido = apelidoDaChave(lista, chave);
+        listaPedidosAmizade.append(criarLinhaAmigo(apelido, [
+          {
+            rotulo: 'Aceitar',
+            classe: 'btn-amigo-aceitar',
+            aoClicar: () => responderPedidoAmigo(apelido, true),
+          },
+          {
+            rotulo: 'Recusar',
+            classe: 'btn-amigo-recusar',
+            aoClicar: () => responderPedidoAmigo(apelido, false),
+          },
+        ]));
+      }
+    }
+  }
+
+  if (listaMeusAmigos) {
+    listaMeusAmigos.innerHTML = '';
+    if (amigos.length === 0) {
+      adicionarMensagemVazia(listaMeusAmigos, 'Você ainda não tem amigos.');
+    } else {
+      for (const chave of amigos) {
+        const apelido = apelidoDaChave(lista, chave);
+        listaMeusAmigos.append(criarLinhaAmigo(apelido, [
+          {
+            rotulo: 'Remover',
+            classe: 'btn-amigo-recusar',
+            aoClicar: () => removerAmigoPortal(apelido),
+          },
+        ]));
+      }
+    }
+  }
+
+  if (listaPedidosEnviados) {
+    listaPedidosEnviados.innerHTML = '';
+    if (enviados.length === 0) {
+      adicionarMensagemVazia(listaPedidosEnviados, 'Nenhum pedido enviado.');
+    } else {
+      for (const chave of enviados) {
+        const apelido = apelidoDaChave(lista, chave);
+        listaPedidosEnviados.append(criarLinhaAmigo(apelido, [
+          {
+            rotulo: 'Cancelar',
+            classe: 'btn-amigo-recusar',
+            aoClicar: () => cancelarPedidoAmigoPortal(apelido),
+          },
+        ]));
+      }
+    }
+  }
+}
+
+function enviarPedidoAmizadePortal() {
+  if (!usuarioAtual) return;
+  const apelido = amigoApelido ? amigoApelido.value : '';
+  const resultado = contas.enviarPedidoAmizade(usuarioAtual.apelido, apelido);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível enviar o pedido.');
+    return;
+  }
+  if (amigoApelido) amigoApelido.value = '';
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`Pedido de amizade enviado para ${resultado.destino}!`);
+}
+
+function responderPedidoAmigo(solicitanteApelido, aceitar) {
+  if (!usuarioAtual) return;
+  const resultado = contas.responderPedidoAmizade(
+    usuarioAtual.apelido,
+    solicitanteApelido,
+    aceitar,
+  );
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível responder ao pedido.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(
+    aceitar
+      ? `Você e ${resultado.apelido} agora são amigos!`
+      : `Pedido de ${resultado.apelido} recusado.`,
+  );
+}
+
+function cancelarPedidoAmigoPortal(destinoApelido) {
+  if (!usuarioAtual) return;
+  const resultado = contas.cancelarPedidoAmizade(usuarioAtual.apelido, destinoApelido);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível cancelar o pedido.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`Pedido para ${resultado.apelido} cancelado.`);
+}
+
+function removerAmigoPortal(amigoApelidoAlvo) {
+  if (!usuarioAtual) return;
+  const resultado = contas.removerAmigoAmizade(usuarioAtual.apelido, amigoApelidoAlvo);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível remover o amigo.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`${resultado.apelido} foi removido da sua lista de amigos.`);
+}
+
+function abrirPainelAmigos() {
+  if (!usuarioAtual || !painelAmigos) return;
+  if (painelAdmin) painelAdmin.hidden = true;
+  mostrarAvisoAmigos('');
+  renderAmigos();
+  painelAmigos.hidden = false;
+  painelAmigos.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+if (btnAmigos) {
+  btnAmigos.addEventListener('click', () => {
+    if (!painelAmigos) return;
+    if (painelAmigos.hidden) abrirPainelAmigos();
+    else painelAmigos.hidden = true;
+  });
+}
+if (btnFecharAmigos) {
+  btnFecharAmigos.addEventListener('click', () => {
+    if (painelAmigos) painelAmigos.hidden = true;
+  });
+}
+if (btnEnviarAmizade) {
+  btnEnviarAmizade.addEventListener('click', enviarPedidoAmizadePortal);
+}
+if (amigoApelido) {
+  amigoApelido.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Enter') {
+      evento.preventDefault();
+      enviarPedidoAmizadePortal();
+    }
+  });
+}
+
 function abrirPainelAdmin() {
   if (!ehAdmin(usuarioAtual) || !painelAdmin) return;
+  if (painelAmigos) painelAmigos.hidden = true;
   limparConfirmacaoDoacao();
   catalogoAdminTrabalho = clonarCatalogo(catalogoAtual);
   renderAdminJogos();
@@ -1028,4 +1264,7 @@ window.addEventListener('storage', () => {
   const ativa = contas.contaAtiva();
   usuarioAtual = ativa || null;
   aplicarContaPortal();
+  if (usuarioAtual && painelAmigos && !painelAmigos.hidden) {
+    renderAmigos();
+  }
 });
