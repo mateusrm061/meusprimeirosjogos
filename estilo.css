@@ -1027,3 +1027,30 @@ body:not(.admin-ativo) #painel-admin {
   flex-direction: column;
   gap: 0.4rem;
 }
+
+.admin-doacao-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+.admin-doacao-confirmar p {
+  margin: 0;
+  color: #fde047;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-doacao-botoes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-doacao-confirmar[hidden] {
+  display: none !important;
+}

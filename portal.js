@@ -40,10 +40,15 @@ const adminMoedasQtd = document.querySelector('#admin-moedas-qtd');
 const btnAdminMoedasEu = document.querySelector('#btn-admin-moedas-eu');
 const adminMoedasApelido = document.querySelector('#admin-moedas-apelido');
 const btnAdminMoedasJogador = document.querySelector('#btn-admin-moedas-jogador');
+const adminDoacaoConfirmar = document.querySelector('#admin-doacao-confirmar');
+const adminDoacaoTexto = document.querySelector('#admin-doacao-texto');
+const btnAdminConfirmarDoacao = document.querySelector('#btn-admin-confirmar-doacao');
+const btnAdminCancelarDoacao = document.querySelector('#btn-admin-cancelar-doacao');
 const listaAdminItens = document.querySelector('#lista-admin-itens');
 const avisoAdminItens = document.querySelector('#aviso-admin-itens');
 
 let usuarioAtual = null;
+let doacaoPendente = null;
 
 const CATALOGO_KEY = 'mpj_catalogo_custom_v1';
 
@@ -798,10 +803,17 @@ function quantidadeMoedasAdmin() {
   return valor;
 }
 
+function limparConfirmacaoDoacao() {
+  doacaoPendente = null;
+  if (adminDoacaoConfirmar) adminDoacaoConfirmar.hidden = true;
+  if (adminDoacaoTexto) adminDoacaoTexto.textContent = '';
+}
+
 function darMoedasParaMimAdmin() {
   if (!ehAdmin(usuarioAtual)) return;
   const quantidade = quantidadeMoedasAdmin();
   if (!quantidade) return;
+  limparConfirmacaoDoacao();
   const resultado = darMoedasParaJogador(usuarioAtual.apelido, quantidade);
   if (!resultado.ok) {
     mostrarAvisoAdmin(avisoAdminItens, resultado.erro);
@@ -813,7 +825,7 @@ function darMoedasParaMimAdmin() {
   );
 }
 
-function darMoedasParaOutroJogadorAdmin() {
+function pedirConfirmacaoDoacaoJogador() {
   if (!ehAdmin(usuarioAtual)) return;
   const quantidade = quantidadeMoedasAdmin();
   if (!quantidade) return;
@@ -822,11 +834,31 @@ function darMoedasParaOutroJogadorAdmin() {
     mostrarAvisoAdmin(avisoAdminItens, 'Digite o apelido do jogador.');
     return;
   }
-  const resultado = darMoedasParaJogador(apelidoAlvo, quantidade);
-  if (!resultado.ok) {
-    mostrarAvisoAdmin(avisoAdminItens, resultado.erro);
+  const chaveAlvo = contas.chaveConta(apelidoAlvo);
+  const lista = contas.lerContas();
+  const alvo = lista[chaveAlvo];
+  if (!alvo) {
+    mostrarAvisoAdmin(avisoAdminItens, 'Jogador não encontrado neste navegador.');
     return;
   }
+  doacaoPendente = { apelido: alvo.apelido, quantidade };
+  if (adminDoacaoTexto) {
+    adminDoacaoTexto.textContent = `Confirmar doação de ${quantidade} moedas para ${alvo.apelido}?`;
+  }
+  if (adminDoacaoConfirmar) adminDoacaoConfirmar.hidden = false;
+  mostrarAvisoAdmin(avisoAdminItens, 'Clique em Confirmar para concluir a doação.');
+}
+
+function confirmarDoacaoJogador() {
+  if (!ehAdmin(usuarioAtual) || !doacaoPendente) return;
+  const { apelido, quantidade } = doacaoPendente;
+  const resultado = darMoedasParaJogador(apelido, quantidade);
+  if (!resultado.ok) {
+    mostrarAvisoAdmin(avisoAdminItens, resultado.erro);
+    limparConfirmacaoDoacao();
+    return;
+  }
+  limparConfirmacaoDoacao();
   if (adminMoedasApelido) adminMoedasApelido.value = '';
   mostrarAvisoAdmin(
     avisoAdminItens,
@@ -834,8 +866,14 @@ function darMoedasParaOutroJogadorAdmin() {
   );
 }
 
+function cancelarDoacaoJogador() {
+  limparConfirmacaoDoacao();
+  mostrarAvisoAdmin(avisoAdminItens, 'Doação cancelada.');
+}
+
 function abrirPainelAdmin() {
   if (!ehAdmin(usuarioAtual) || !painelAdmin) return;
+  limparConfirmacaoDoacao();
   catalogoAdminTrabalho = clonarCatalogo(catalogoAtual);
   renderAdminJogos();
   renderAdminItens();
@@ -930,7 +968,11 @@ if (btnSalvarCatalogo) btnSalvarCatalogo.addEventListener('click', salvarCatalog
 if (btnRestaurarCatalogo) btnRestaurarCatalogo.addEventListener('click', restaurarCatalogoAdmin);
 if (btnAdminTudo) btnAdminTudo.addEventListener('click', darTudoGratis);
 if (btnAdminMoedasEu) btnAdminMoedasEu.addEventListener('click', darMoedasParaMimAdmin);
-if (btnAdminMoedasJogador) btnAdminMoedasJogador.addEventListener('click', darMoedasParaOutroJogadorAdmin);
+if (btnAdminMoedasJogador) btnAdminMoedasJogador.addEventListener('click', pedirConfirmacaoDoacaoJogador);
+if (btnAdminConfirmarDoacao) btnAdminConfirmarDoacao.addEventListener('click', confirmarDoacaoJogador);
+if (btnAdminCancelarDoacao) btnAdminCancelarDoacao.addEventListener('click', cancelarDoacaoJogador);
+if (adminMoedasQtd) adminMoedasQtd.addEventListener('input', limparConfirmacaoDoacao);
+if (adminMoedasApelido) adminMoedasApelido.addEventListener('input', limparConfirmacaoDoacao);
 
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#criar-conta') abrirFormularioConta();
