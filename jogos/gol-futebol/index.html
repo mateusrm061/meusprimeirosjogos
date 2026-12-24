@@ -877,6 +877,42 @@
       body.catalogo-aberto .joystick {
         display: none !important;
       }
+
+      .online-opcoes[hidden],
+      .online-convite[hidden] {
+        display: none !important;
+      }
+
+      .online-convite {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border: 1.5px solid rgba(250, 204, 21, 0.45);
+        border-radius: 14px;
+        background: rgba(250, 204, 21, 0.1);
+      }
+
+      .online-convite-texto {
+        margin: 0;
+        color: #fde047;
+        font-size: clamp(0.9rem, 2.2vw, 1.05rem);
+        font-weight: 800;
+      }
+
+      .online-convite-botoes {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .btn-online.recusar {
+        border-color: rgba(248, 113, 113, 0.6);
+        background: rgba(248, 113, 113, 0.13);
+        color: #fca5a5;
+      }
     </style>
       <script src="../../biblioteca/proteger.js"></script>
 </head>
@@ -949,11 +985,18 @@
             <p class="online-dica">
               Para jogar com um amigo à distância, um jogador cria a sala e passa o código; o outro entra com o código.
             </p>
-            <div class="online-opcoes">
+            <div id="online-opcoes" class="online-opcoes">
               <button type="button" id="btn-criar-sala" class="btn-online">Criar sala</button>
               <div class="online-entrar">
                 <input id="online-codigo" type="text" maxlength="6" placeholder="Código da sala" autocomplete="off" />
                 <button type="button" id="btn-entrar-sala" class="btn-online secundario">Entrar na sala</button>
+              </div>
+            </div>
+            <div id="online-convite" class="online-convite" hidden>
+              <p id="online-convite-texto" class="online-convite-texto">Seu amigo te convidou para jogar Gol! Futebol.</p>
+              <div class="online-convite-botoes">
+                <button type="button" id="btn-aceitar-convite" class="btn-online">Aceitar</button>
+                <button type="button" id="btn-recusar-convite" class="btn-online recusar">Recusar</button>
               </div>
             </div>
             <p id="online-codigo-sala" class="online-codigo" hidden></p>

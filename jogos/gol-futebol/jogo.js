@@ -43,6 +43,11 @@ const els = {
   onlineCodigoInput: document.querySelector('#online-codigo'),
   onlineCodigoSala: document.querySelector('#online-codigo-sala'),
   onlineStatus: document.querySelector('#online-status'),
+  onlineOpcoes: document.querySelector('#online-opcoes'),
+  onlineConvite: document.querySelector('#online-convite'),
+  onlineConviteTexto: document.querySelector('#online-convite-texto'),
+  btnAceitarConvite: document.querySelector('#btn-aceitar-convite'),
+  btnRecusarConvite: document.querySelector('#btn-recusar-convite'),
   passo0: document.querySelector('#passo-0'),
   passos: document.querySelector('.passos'),
   ajuda: document.querySelector('#ajuda'),
@@ -249,6 +254,9 @@ const estado = {
     remoteDy: 0,
     conectado: false,
     status: '',
+    convitePendente: false,
+    conviteAceito: false,
+    conviteRecusado: false,
   },
   bola: null,
   particulas: [],
@@ -1226,13 +1234,41 @@ function fecharConexaoOnline() {
   estado.online.remoteDy = 0;
   estado.online.conectado = false;
   estado.online.status = '';
+  estado.online.convitePendente = false;
+  estado.online.conviteAceito = false;
+  estado.online.conviteRecusado = false;
   estado.papelOnline = null;
+  esconderConviteOnline(true);
   if (els.onlineStatus) els.onlineStatus.textContent = '';
   if (els.onlineCodigoSala) {
     els.onlineCodigoSala.hidden = true;
     els.onlineCodigoSala.textContent = '';
   }
   if (els.btnEntrarSala) els.btnEntrarSala.disabled = false;
+}
+
+function mostrarConviteOnline() {
+  if (els.onlineOpcoes) els.onlineOpcoes.hidden = true;
+  if (els.onlineConvite) els.onlineConvite.hidden = false;
+  if (els.onlineConviteTexto) {
+    els.onlineConviteTexto.textContent = 'Seu amigo te convidou para jogar Gol! Futebol.';
+  }
+  setOnlineStatus('Você recebeu um convite para jogar. Aceite ou recuse.');
+}
+
+function esconderConviteOnline(mostrarOpcoes = false) {
+  if (els.onlineConvite) els.onlineConvite.hidden = true;
+  if (els.onlineOpcoes) els.onlineOpcoes.hidden = !mostrarOpcoes;
+}
+
+function enviarRespostaConviteOnline(aceito) {
+  const conn = estado.online.conn;
+  if (!conn || !conn.open) return;
+  try {
+    conn.send({ tipo: 'resposta_convite', aceito });
+  } catch (e) {
+    // conexão fechou
+  }
 }
 
 function configurarConexaoOnline(conn, papel) {
@@ -1249,9 +1285,38 @@ function configurarConexaoOnline(conn, papel) {
         if (!estado.rodando || estado.comemorando > 0) return;
         if (dados.acao === 'chutar') chutarJogador(estado.jogadorHumano2);
         else if (dados.acao === 'trocar') trocarJogador(1);
+      } else if (dados.tipo === 'resposta_convite') {
+        if (dados.aceito) {
+          estado.online.convitePendente = false;
+          estado.online.conviteRecusado = false;
+          estado.online.conviteAceito = true;
+          if (estado.modoJogo === 'distancia' && estado.catalogoAberto && estado.passoCatalogo === 3) {
+            setOnlineStatus('Convite aceito! Começando a partida...');
+            iniciarPartidaOnlineHost();
+          }
+        } else {
+          estado.online.convitePendente = false;
+          estado.online.conviteAceito = false;
+          estado.online.conviteRecusado = true;
+          const connAtual = estado.online.conn;
+          const peerAtual = estado.online.peer;
+          estado.online.conn = null;
+          estado.online.peer = null;
+          try { if (connAtual) connAtual.close(); } catch (e) {}
+          try { if (peerAtual) peerAtual.destroy(); } catch (e) {}
+          if (els.onlineCodigoSala) els.onlineCodigoSala.hidden = true;
+          setOnlineStatus('Seu amigo recusou o convite. Não é possível jogar.');
+        }
       }
-    } else if (papel === 'guest' && dados.tipo === 'estado') {
-      aplicarSnapshotOnline(dados);
+    } else if (papel === 'guest') {
+      if (dados.tipo === 'convite') {
+        estado.online.convitePendente = true;
+        estado.online.conviteRecusado = false;
+        estado.online.conviteAceito = false;
+        mostrarConviteOnline();
+      } else if (dados.tipo === 'estado') {
+        aplicarSnapshotOnline(dados);
+      }
     }
   });
 
@@ -1264,6 +1329,7 @@ function configurarConexaoOnline(conn, papel) {
     if (els.btnEntrarSala && estado.catalogoAberto) els.btnEntrarSala.disabled = false;
     if (estado.online.conn === conn) estado.online.conn = null;
     if (estado.catalogoAberto) {
+      if (estado.online.conviteRecusado) return;
       if (estado.papelOnline === 'host') {
         setOnlineStatus('Amigo desconectou. Aguardando alguém entrar com o código...');
       }
@@ -1446,6 +1512,7 @@ function enviarSnapshotOnline(dt = 0, forcar = false) {
 
 function iniciarPartidaOnlineHost() {
   if (estado.modoJogo !== 'distancia' || estado.passoCatalogo !== 3 || !estado.online.conn) return;
+  if (!estado.online.conviteAceito) return;
   estado.papelOnline = 'host';
   iniciarJogo();
   estado.online.remoteDx = 0;
@@ -1509,8 +1576,11 @@ async function iniciarCriacaoSalaOnline() {
         return;
       }
       estado.online.conectado = true;
-      setOnlineStatus('Amigo conectado! Começando a partida...');
-      iniciarPartidaOnlineHost();
+      estado.online.convitePendente = true;
+      estado.online.conviteAceito = false;
+      estado.online.conviteRecusado = false;
+      try { conn.send({ tipo: 'convite' }); } catch (e) {}
+      setOnlineStatus('Convite enviado! Aguardando seu amigo aceitar...');
     });
   });
 
@@ -1580,7 +1650,10 @@ async function entrarSalaOnline() {
     conn.on('open', () => {
       if (estado.online.conn !== conn) return;
       estado.online.conectado = true;
-      setOnlineStatus('Conectado! Aguardando o anfitrião começar...');
+      estado.online.convitePendente = false;
+      estado.online.conviteAceito = false;
+      estado.online.conviteRecusado = false;
+      setOnlineStatus('Conectado! Aguardando o convite do anfitrião...');
     });
   });
 
@@ -2360,6 +2433,32 @@ if (els.btnEntrarSala) {
     initAudio();
     if (!estado.catalogoAberto || estado.passoCatalogo !== 3) return;
     entrarSalaOnline();
+  });
+}
+
+if (els.btnAceitarConvite) {
+  els.btnAceitarConvite.addEventListener('click', () => {
+    if (!estado.online.conn || estado.modoJogo !== 'distancia') return;
+    initAudio();
+    estado.online.convitePendente = false;
+    estado.online.conviteAceito = true;
+    estado.online.conviteRecusado = false;
+    enviarRespostaConviteOnline(true);
+    esconderConviteOnline(false);
+    setOnlineStatus('Convite aceito! Aguardando a partida começar...');
+  });
+}
+
+if (els.btnRecusarConvite) {
+  els.btnRecusarConvite.addEventListener('click', () => {
+    if (estado.modoJogo !== 'distancia') return;
+    initAudio();
+    enviarRespostaConviteOnline(false);
+    estado.online.convitePendente = false;
+    estado.online.conviteAceito = false;
+    estado.online.conviteRecusado = true;
+    esconderConviteOnline(true);
+    setOnlineStatus('Você recusou o convite. Não é possível jogar.');
   });
 }
 
