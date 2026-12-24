@@ -14,6 +14,10 @@ const BOLA_RAIO = 12;
 const TOTAL_CHUTES = 5;
 const RECORDE_KEY = 'faltas_barreira_recorde';
 const ARRASTO_MAX = 320;
+const VERDE_MEIA_INICIAL = 0.15;
+const VERDE_MEIA_MIN = 0.045;
+const VERDE_ENCOLHE_MOVIMENTO = 0.00035;
+const VERDE_ENCOLHE_TEMPO = 0.008;
 const DEFENSOR_RAIO = 17;
 const GOLEIRO_RAIO = 19;
 const GOLEIRO_Y = 118;
@@ -55,6 +59,7 @@ const estado = {
   cobrancas: 0,
   recorde: lerRecorde(),
   novoRecorde: false,
+  verdeMeiaLargura: VERDE_MEIA_INICIAL,
   bolaInicio: { x: BOLA_INICIO.x, y: BOLA_INICIO.y },
   bola: {
     x: BOLA_INICIO.x,
@@ -158,13 +163,22 @@ function coordenadasCanvas(evento) {
 }
 
 function classificarForca(p) {
-  if (p >= 0.35 && p <= 0.65) {
+  const verdeInicio = 0.5 - estado.verdeMeiaLargura;
+  const verdeFim = 0.5 + estado.verdeMeiaLargura;
+  if (p >= verdeInicio && p <= verdeFim) {
     return { zona: 'verde', cor: '#22c55e', rotulo: 'PERFEITA' };
   }
   if (p >= 0.15 && p <= 0.85) {
     return { zona: 'amarelo', cor: '#facc15', rotulo: p < 0.5 ? 'FRACA' : 'FORTE' };
   }
   return { zona: 'vermelho', cor: '#ef4444', rotulo: p < 0.5 ? 'MUITO FRACA' : 'MUITO FORTE' };
+}
+
+function encolherVerde(quantidade) {
+  estado.verdeMeiaLargura = Math.max(
+    VERDE_MEIA_MIN,
+    estado.verdeMeiaLargura - quantidade,
+  );
 }
 
 function atualizarMira() {
@@ -217,6 +231,7 @@ function prepararCobranca() {
   estado.arrastando = false;
   estado.banner = '';
   estado.bannerT = 0;
+  estado.verdeMeiaLargura = VERDE_MEIA_INICIAL;
 
   const inicio = escolherBolaInicio();
   estado.bolaInicio.x = inicio.x;
@@ -429,6 +444,10 @@ function atualizar(dt) {
   if (estado.fase === 'mira') {
     estado.goleiro.x = 480 + Math.sin(estado.tempo * 1.8) * 52;
     estado.goleiro.puloT = 0;
+    if (estado.arrastando) {
+      encolherVerde(dt * VERDE_ENCOLHE_TEMPO);
+      atualizarMira();
+    }
   } else if (estado.fase === 'chute') {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
@@ -515,6 +534,8 @@ canvas.addEventListener('pointermove', (evento) => {
   if (!estado.arrastando) return;
   evento.preventDefault();
   const p = coordenadasCanvas(evento);
+  const movimento = Math.hypot(p.x - estado.ponteiro.x, p.y - estado.ponteiro.y);
+  encolherVerde(movimento * VERDE_ENCOLHE_MOVIMENTO);
   estado.ponteiro.x = p.x;
   estado.ponteiro.y = p.y;
   atualizarMira();
@@ -1031,12 +1052,14 @@ function desenharBarraForca(ctx) {
   ctx.fillStyle = 'rgba(15,23,42,0.9)';
   ctx.fill();
 
-  // Segmentos: vermelho, amarelo, verde no meio, amarelo e vermelho
+  // Segmentos: vermelho, amarelo, verde no meio (diminui ao segurar/mexer), amarelo e vermelho
+  const verdeInicio = 0.5 - estado.verdeMeiaLargura;
+  const verdeFim = 0.5 + estado.verdeMeiaLargura;
   const segmentos = [
     [0, 0.15, '#ef4444'],
-    [0.15, 0.35, '#facc15'],
-    [0.35, 0.65, '#22c55e'],
-    [0.65, 0.85, '#facc15'],
+    [0.15, verdeInicio, '#facc15'],
+    [verdeInicio, verdeFim, '#22c55e'],
+    [verdeFim, 0.85, '#facc15'],
     [0.85, 1, '#ef4444'],
   ];
   ctx.save();
@@ -1050,7 +1073,7 @@ function desenharBarraForca(ctx) {
   ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(2,6,23,0.55)';
   ctx.lineWidth = 1.5;
-  for (const corte of [0.15, 0.35, 0.65, 0.85]) {
+  for (const corte of [0.15, verdeInicio, verdeFim, 0.85]) {
     const cx = bx + corte * bw;
     ctx.beginPath();
     ctx.moveTo(cx, by);
