@@ -270,6 +270,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
     recorde: 0,
     totalGols: 0,
     partidas: 0,
+    moedas: 0,
     criadoEm: Date.now(),
   };
   contas[chave] = novaConta;

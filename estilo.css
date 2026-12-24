@@ -981,3 +981,49 @@ body:not(.admin-ativo) #painel-admin {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Moedas no painel admin ===== */
+.admin-moedas-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: rgba(16, 26, 48, 0.55);
+}
+
+.admin-moedas-box h4 {
+  margin: 0;
+  color: #fde047;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-moeda-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--cor-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin-moeda-campo input {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: #0b1426;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.admin-moeda-linha,
+.admin-moedas-jogador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}

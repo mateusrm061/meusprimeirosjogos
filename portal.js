@@ -36,7 +36,10 @@ const btnSalvarCatalogo = document.querySelector('#btn-salvar-catalogo');
 const btnRestaurarCatalogo = document.querySelector('#btn-restaurar-catalogo');
 const avisoAdminJogos = document.querySelector('#aviso-admin-jogos');
 const btnAdminTudo = document.querySelector('#btn-admin-tudo');
-const btnAdminMoedas = document.querySelector('#btn-admin-moedas');
+const adminMoedasQtd = document.querySelector('#admin-moedas-qtd');
+const btnAdminMoedasEu = document.querySelector('#btn-admin-moedas-eu');
+const adminMoedasApelido = document.querySelector('#admin-moedas-apelido');
+const btnAdminMoedasJogador = document.querySelector('#btn-admin-moedas-jogador');
 const listaAdminItens = document.querySelector('#lista-admin-itens');
 const avisoAdminItens = document.querySelector('#aviso-admin-itens');
 
@@ -232,6 +235,9 @@ const ITENS_LOJA = [
 ];
 
 function lerSaldo() {
+  if (usuarioAtual) {
+    return Math.max(0, parseInt(usuarioAtual.moedas, 10) || 0);
+  }
   try {
     return Math.max(0, parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0);
   } catch {
@@ -267,7 +273,12 @@ function comprarItem(item) {
   if (item.tipo === 'contador' && item.max && atual >= item.max) return;
 
   try {
-    localStorage.setItem(MOEDAS_KEY, String(saldo - item.preco));
+    const novoSaldo = saldo - item.preco;
+    if (usuarioAtual) {
+      usuarioAtual.moedas = novoSaldo;
+      contas.atualizarConta(usuarioAtual);
+    }
+    localStorage.setItem(MOEDAS_KEY, String(novoSaldo));
     if (item.tipo === 'contador') {
       localStorage.setItem(item.chave, String(atual + 1));
     } else if (item.tipo === 'usos') {
@@ -458,6 +469,21 @@ function aplicarContaPortal() {
   if (cartaoContaLateral) cartaoContaLateral.hidden = logado;
 
   if (logado) {
+    if (typeof usuarioAtual.moedas !== 'number') {
+      let iniciais = 0;
+      try {
+        iniciais = Math.max(0, parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0);
+      } catch {
+        iniciais = 0;
+      }
+      usuarioAtual.moedas = iniciais;
+      contas.atualizarConta(usuarioAtual);
+    }
+    try {
+      localStorage.setItem(MOEDAS_KEY, String(Math.max(0, parseInt(usuarioAtual.moedas, 10) || 0)));
+    } catch {
+      // sem localStorage
+    }
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
     if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
     if (btnAdmin) btnAdmin.hidden = !admin;
@@ -732,17 +758,80 @@ function darTudoGratis() {
   }
 }
 
-function darMoedasGratis() {
-  if (!ehAdmin(usuarioAtual)) return;
-  try {
-    const saldo = lerSaldo();
-    localStorage.setItem(MOEDAS_KEY, String(saldo + 1000));
-    renderLoja();
-    renderAdminItens();
-    mostrarAvisoAdmin(avisoAdminItens, 'Você ganhou 1000 moedas de graça!');
-  } catch {
-    mostrarAvisoAdmin(avisoAdminItens, 'Não foi possível adicionar moedas neste navegador.');
+function darMoedasParaJogador(alvoApelido, quantidade) {
+  if (!ehAdmin(usuarioAtual)) {
+    return { ok: false, erro: 'Apenas a conta admin pode dar moedas.' };
   }
+  const chaveAlvo = contas.chaveConta(alvoApelido);
+  if (!chaveAlvo) {
+    return { ok: false, erro: 'Informe o apelido do jogador.' };
+  }
+  const lista = contas.lerContas();
+  const alvo = lista[chaveAlvo];
+  if (!alvo) {
+    return { ok: false, erro: 'Jogador não encontrado neste navegador.' };
+  }
+  const total = Math.max(0, parseInt(alvo.moedas, 10) || 0) + quantidade;
+  alvo.moedas = total;
+  lista[chaveAlvo] = alvo;
+  if (!contas.salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível salvar as moedas neste navegador.' };
+  }
+  if (usuarioAtual && contas.chaveConta(usuarioAtual.apelido) === chaveAlvo) {
+    usuarioAtual.moedas = total;
+    try {
+      localStorage.setItem(MOEDAS_KEY, String(total));
+    } catch {
+      // sem localStorage
+    }
+    renderLoja();
+  }
+  return { ok: true, conta: alvo, total };
+}
+
+function quantidadeMoedasAdmin() {
+  const valor = parseInt(adminMoedasQtd ? adminMoedasQtd.value : '', 10);
+  if (!Number.isFinite(valor) || valor <= 0) {
+    mostrarAvisoAdmin(avisoAdminItens, 'Informe uma quantidade de moedas maior que zero.');
+    return 0;
+  }
+  return valor;
+}
+
+function darMoedasParaMimAdmin() {
+  if (!ehAdmin(usuarioAtual)) return;
+  const quantidade = quantidadeMoedasAdmin();
+  if (!quantidade) return;
+  const resultado = darMoedasParaJogador(usuarioAtual.apelido, quantidade);
+  if (!resultado.ok) {
+    mostrarAvisoAdmin(avisoAdminItens, resultado.erro);
+    return;
+  }
+  mostrarAvisoAdmin(
+    avisoAdminItens,
+    `Você ganhou ${quantidade} moedas! Total: ${resultado.total}.`,
+  );
+}
+
+function darMoedasParaOutroJogadorAdmin() {
+  if (!ehAdmin(usuarioAtual)) return;
+  const quantidade = quantidadeMoedasAdmin();
+  if (!quantidade) return;
+  const apelidoAlvo = adminMoedasApelido ? adminMoedasApelido.value : '';
+  if (!apelidoAlvo.trim()) {
+    mostrarAvisoAdmin(avisoAdminItens, 'Digite o apelido do jogador.');
+    return;
+  }
+  const resultado = darMoedasParaJogador(apelidoAlvo, quantidade);
+  if (!resultado.ok) {
+    mostrarAvisoAdmin(avisoAdminItens, resultado.erro);
+    return;
+  }
+  if (adminMoedasApelido) adminMoedasApelido.value = '';
+  mostrarAvisoAdmin(
+    avisoAdminItens,
+    `${resultado.conta.apelido} ganhou ${quantidade} moedas! Total: ${resultado.total}.`,
+  );
 }
 
 function abrirPainelAdmin() {
@@ -840,7 +929,8 @@ if (btnAdminAddJogo) btnAdminAddJogo.addEventListener('click', adicionarJogoAdmi
 if (btnSalvarCatalogo) btnSalvarCatalogo.addEventListener('click', salvarCatalogoAdmin);
 if (btnRestaurarCatalogo) btnRestaurarCatalogo.addEventListener('click', restaurarCatalogoAdmin);
 if (btnAdminTudo) btnAdminTudo.addEventListener('click', darTudoGratis);
-if (btnAdminMoedas) btnAdminMoedas.addEventListener('click', darMoedasGratis);
+if (btnAdminMoedasEu) btnAdminMoedasEu.addEventListener('click', darMoedasParaMimAdmin);
+if (btnAdminMoedasJogador) btnAdminMoedasJogador.addEventListener('click', darMoedasParaOutroJogadorAdmin);
 
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#criar-conta') abrirFormularioConta();

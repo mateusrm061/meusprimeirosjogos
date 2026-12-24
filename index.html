@@ -157,10 +157,35 @@
                 <button type="button" id="btn-admin-tudo" class="btn-admin-salvar">
                   Dar todos os itens e skins grátis
                 </button>
-                <button type="button" id="btn-admin-moedas" class="btn-admin-acao">
-                  Dar 1000 moedas grátis
-                </button>
               </div>
+
+              <div class="admin-moedas-box">
+                <h4>🪙 Dar moedas</h4>
+                <p class="admin-dica">
+                  Para dar a outro jogador, a conta dele precisa estar criada neste navegador.
+                </p>
+                <label class="admin-moeda-campo" for="admin-moedas-qtd">
+                  <span>Quantidade</span>
+                  <input id="admin-moedas-qtd" type="number" min="1" step="1" value="1000" inputmode="numeric" />
+                </label>
+
+                <div class="admin-moeda-linha">
+                  <button type="button" id="btn-admin-moedas-eu" class="btn-admin-salvar">
+                    Dar moedas para mim
+                  </button>
+                </div>
+
+                <div class="admin-moedas-jogador">
+                  <label class="admin-moeda-campo" for="admin-moedas-apelido">
+                    <span>Apelido do jogador</span>
+                    <input id="admin-moedas-apelido" type="text" placeholder="Apelido do jogador" />
+                  </label>
+                  <button type="button" id="btn-admin-moedas-jogador" class="btn-admin-acao">
+                    Dar moedas para esse jogador
+                  </button>
+                </div>
+              </div>
+
               <div id="lista-admin-itens" class="admin-itens"></div>
               <p id="aviso-admin-itens" class="aviso-admin" role="status"></p>
             </div>

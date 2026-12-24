@@ -165,11 +165,49 @@
   let score = 0;
   let lives = 3;
   const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
+  const CONTAS_KEY = 'mpj_contas_v1';
+  const CONTA_ATIVA_KEY = 'mpj_conta_ativa';
+  function lerContasLocais() {
+    try {
+      const dados = JSON.parse(localStorage.getItem(CONTAS_KEY) || '{}');
+      return dados && typeof dados === 'object' && !Array.isArray(dados) ? dados : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function chaveDaContaAtiva() {
+    try { return localStorage.getItem(CONTA_ATIVA_KEY) || ''; } catch (e) { return ''; }
+  }
   let coinCount = 0;
   let coinPulse = 0;
-  try { coinCount = parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0; } catch (e) {}
+  try {
+    const chaveAtiva = chaveDaContaAtiva();
+    const contas = lerContasLocais();
+    const contaAtiva = chaveAtiva ? contas[chaveAtiva] : null;
+    if (contaAtiva && typeof contaAtiva.moedas !== 'undefined') {
+      coinCount = Math.max(0, parseInt(contaAtiva.moedas, 10) || 0);
+    } else {
+      coinCount = parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0;
+      if (contaAtiva) {
+        contaAtiva.moedas = coinCount;
+        contas[chaveAtiva] = contaAtiva;
+        localStorage.setItem(CONTAS_KEY, JSON.stringify(contas));
+      }
+    }
+    localStorage.setItem(MOEDAS_KEY, String(coinCount));
+  } catch (e) {
+    try { coinCount = parseInt(localStorage.getItem(MOEDAS_KEY), 10) || 0; } catch (e2) {}
+  }
   function salvarMoedas() {
     try { localStorage.setItem(MOEDAS_KEY, String(coinCount)); } catch (e) {}
+    try {
+      const chaveAtiva = chaveDaContaAtiva();
+      if (!chaveAtiva) return;
+      const contas = lerContasLocais();
+      if (!contas[chaveAtiva]) return;
+      contas[chaveAtiva].moedas = coinCount;
+      localStorage.setItem(CONTAS_KEY, JSON.stringify(contas));
+    } catch (e) {}
   }
   const VIDAS_EXTRAS_KEY = 'alexkid_vidas_extras';
   const ESCUDO_INICIAL_KEY = 'alexkid_escudo_inicial';
