@@ -67,6 +67,7 @@ const estado = {
   barraDir: 1,
   barraVel: 0.85,
   curva: 0,
+  chuteFora: false,
   bolaInicio: { x: BOLA_INICIO.x, y: BOLA_INICIO.y },
   bola: {
     x: BOLA_INICIO.x,
@@ -85,7 +86,7 @@ const estado = {
     dy: -1,
     distancia: 170,
     valida: false,
-    forca: { p: 0.53, zona: 'verde', cor: '#22c55e', rotulo: 'PERFEITA' },
+    forca: { p: 0.53, zona: 'verde', cor: '#22c55e', rotulo: 'CHUTE' },
   },
   banner: '',
   corBanner: '#facc15',
@@ -174,12 +175,12 @@ function classificarForca(p) {
   const verdeInicio = 0.5 - estado.verdeMeiaLargura;
   const verdeFim = 0.5 + estado.verdeMeiaLargura;
   if (p >= verdeInicio && p <= verdeFim) {
-    return { zona: 'verde', cor: '#22c55e', rotulo: 'PERFEITA' };
+    return { zona: 'verde', cor: '#22c55e', rotulo: 'CHUTE' };
   }
   if (p >= 0.15 && p <= 0.85) {
-    return { zona: 'amarelo', cor: '#facc15', rotulo: p < 0.5 ? 'FRACA' : 'FORTE' };
+    return { zona: 'amarelo', cor: '#facc15', rotulo: 'PASSE' };
   }
-  return { zona: 'vermelho', cor: '#ef4444', rotulo: p < 0.5 ? 'MUITO FRACA' : 'MUITO FORTE' };
+  return { zona: 'vermelho', cor: '#ef4444', rotulo: 'FORA' };
 }
 
 function encolherVerde(quantidade) {
@@ -256,6 +257,7 @@ function prepararCobranca() {
   estado.barraDir = 1;
   estado.barraVel = realAleatorio(0.78, 0.95);
   estado.curva = 0;
+  estado.chuteFora = false;
 
   const inicio = escolherBolaInicio();
   estado.bolaInicio.x = inicio.x;
@@ -353,16 +355,19 @@ function chutar() {
 
   const forca = m.forca;
   let velocidade = 900;
-  let desvio = 0;
+  let angulo = Math.atan2(m.dy, m.dx);
+  const fora = forca.zona === 'vermelho';
+
   if (forca.zona === 'amarelo') {
-    velocidade = 780;
-    desvio = realAleatorio(-0.022, 0.022);
-  } else if (forca.zona === 'vermelho') {
-    velocidade = 620;
-    desvio = realAleatorio(-0.055, 0.055);
+    // Força de passe: mais fraca e mais lenta.
+    velocidade = 600;
+  } else if (fora) {
+    // Se soltar no vermelho, a bola sai para fora pela lateral.
+    velocidade = 700;
+    angulo = -Math.PI / 2 + (forca.p < 0.5 ? -1.25 : 1.25);
   }
 
-  const angulo = Math.atan2(m.dy, m.dx) + desvio;
+  estado.chuteFora = fora;
   estado.bola.vx = Math.cos(angulo) * velocidade;
   estado.bola.vy = Math.sin(angulo) * velocidade;
   estado.bola.rot = 0;
@@ -508,7 +513,7 @@ function atualizar(dt) {
 
     b.rot += dt * 16;
 
-    const giro = estado.curva * CURVA_VELOCIDADE * dt;
+    const giro = estado.chuteFora ? 0 : estado.curva * CURVA_VELOCIDADE * dt;
     if (giro !== 0) {
       const cos = Math.cos(giro);
       const sin = Math.sin(giro);
@@ -525,6 +530,14 @@ function atualizar(dt) {
     for (let s = 0; s < passos; s += 1) {
       b.x += b.vx * subDt;
       b.y += b.vy * subDt;
+
+      if (estado.chuteFora) {
+        if (b.y <= GOL.linhaY || b.x < -40 || b.x > LARGURA + 40 || b.y > ALTURA + 40) {
+          resolverFora();
+          return;
+        }
+        continue;
+      }
 
       for (const d of estado.parede) {
         if (colidiuCirculo(b.x, b.y, BOLA_RAIO, d.x, d.y, DEFENSOR_RAIO)) {
@@ -995,7 +1008,9 @@ function desenharMira(ctx) {
     return;
   }
 
-  const cor = '#fde047';
+  const cor = m.forca.zona === 'vermelho'
+    ? '#f87171'
+    : (m.forca.zona === 'amarelo' ? '#fbbf24' : '#fde047');
   const pontos = simularTrajetoria(m.dx, m.dy, 900, estado.curva);
 
   // Linha pontilhada da mira (acompanha a curva)
