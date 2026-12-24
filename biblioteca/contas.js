@@ -244,7 +244,19 @@ function lerPedidosAmizadePendentes() {
   try {
     const bruto = localStorage.getItem(PEDIDOS_AMIZADE_PENDENTES_KEY);
     const dados = bruto ? JSON.parse(bruto) : {};
-    if (dados && typeof dados === 'object' && !Array.isArray(dados)) return dados;
+    if (dados && typeof dados === 'object' && !Array.isArray(dados)) {
+      for (const chave of Object.keys(dados)) {
+        const valor = dados[chave];
+        if (Array.isArray(valor)) {
+          dados[chave] = { apelido: chave, solicitantes: valor.slice() };
+        } else if (!valor || typeof valor !== 'object' || !Array.isArray(valor.solicitantes)) {
+          delete dados[chave];
+        } else if (!valor.apelido) {
+          valor.apelido = chave;
+        }
+      }
+      return dados;
+    }
   } catch {
     // ignora dados inválidos
   }
@@ -262,8 +274,11 @@ function salvarPedidosAmizadePendentes(pedidos) {
 
 function processarPedidosAmizadePendentes(chaveAlvo) {
   const pedidos = lerPedidosAmizadePendentes();
-  const solicitantes = pedidos[chaveAlvo];
-  if (!Array.isArray(solicitantes) || solicitantes.length === 0) return 0;
+  const entrada = pedidos[chaveAlvo];
+  if (!entrada || !Array.isArray(entrada.solicitantes) || entrada.solicitantes.length === 0) {
+    return 0;
+  }
+  const solicitantes = entrada.solicitantes;
 
   const contas = lerContas();
   const alvo = contas[chaveAlvo];
@@ -296,6 +311,43 @@ function processarPedidosAmizadePendentes(chaveAlvo) {
   return adicionados;
 }
 
+export function listarPedidosEnviadosPendentes(usuarioApelido) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const pedidos = lerPedidosAmizadePendentes();
+  const enviados = [];
+  for (const chaveAlvo of Object.keys(pedidos)) {
+    const entrada = pedidos[chaveAlvo];
+    if (entrada && Array.isArray(entrada.solicitantes) && entrada.solicitantes.includes(chaveUsuario)) {
+      enviados.push({
+        chave: chaveAlvo,
+        apelido: entrada.apelido || chaveAlvo,
+      });
+    }
+  }
+  return enviados.sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt-BR'));
+}
+
+export function cancelarPedidoAmizadePendente(usuarioApelido, chaveAlvo) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const chave = chaveConta(chaveAlvo);
+  const pedidos = lerPedidosAmizadePendentes();
+  const entrada = pedidos[chave];
+  if (!entrada) {
+    return { ok: false, erro: 'Pedido de amizade não encontrado.' };
+  }
+  entrada.solicitantes = entrada.solicitantes.filter((solicitante) => solicitante !== chaveUsuario);
+  const apelido = entrada.apelido || chave;
+  if (entrada.solicitantes.length === 0) {
+    delete pedidos[chave];
+  } else {
+    pedidos[chave] = entrada;
+  }
+  if (!salvarPedidosAmizadePendentes(pedidos)) {
+    return { ok: false, erro: 'Não foi possível cancelar o pedido.' };
+  }
+  return { ok: true, apelido };
+}
+
 export function adicionarAmigo(usuarioApelido, amigoApelido) {
   const apelidoLimpo = censurarPalavroes(String(amigoApelido || '')).trim();
   const chaveUsuario = chaveConta(usuarioApelido);
@@ -310,14 +362,18 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
   if (!usuario) return { ok: false, erro: 'Conta atual não encontrada.' };
   if (!amigo) {
     const pedidos = lerPedidosAmizadePendentes();
-    if (!Array.isArray(pedidos[chaveAmigo])) pedidos[chaveAmigo] = [];
-    if (!pedidos[chaveAmigo].includes(chaveUsuario)) {
-      pedidos[chaveAmigo].push(chaveUsuario);
+    const entrada = pedidos[chaveAmigo] && Array.isArray(pedidos[chaveAmigo].solicitantes)
+      ? pedidos[chaveAmigo]
+      : { apelido: apelidoLimpo, solicitantes: [] };
+    if (!entrada.apelido) entrada.apelido = apelidoLimpo;
+    if (!entrada.solicitantes.includes(chaveUsuario)) {
+      entrada.solicitantes.push(chaveUsuario);
     }
+    pedidos[chaveAmigo] = entrada;
     if (!salvarPedidosAmizadePendentes(pedidos)) {
-      return { ok: false, erro: 'Não foi possível guardar o pedido neste navegador.' };
+      return { ok: false, erro: 'Não foi possível guardar o pedido.' };
     }
-    return { ok: true, apelido: apelidoLimpo, pendente: true };
+    return { ok: true, apelido: entrada.apelido, pendente: true };
   }
   garantirCamposAmizade(usuario);
   garantirCamposAmizade(amigo);
@@ -330,6 +386,15 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
   lista[chaveAmigo] = amigo;
   if (!salvarContas(lista)) {
     return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
+  }
+  const pedidos = lerPedidosAmizadePendentes();
+  if (pedidos[chaveAmigo]) {
+    pedidos[chaveAmigo].solicitantes = pedidos[chaveAmigo].solicitantes.filter(
+      (solicitante) => solicitante !== chaveUsuario,
+    );
+    if (pedidos[chaveAmigo].solicitantes.length === 0) delete pedidos[chaveAmigo];
+    else pedidos[chaveAmigo] = pedidos[chaveAmigo];
+    salvarPedidosAmizadePendentes(pedidos);
   }
   return { ok: true, apelido: amigo.apelido };
 }
