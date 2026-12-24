@@ -146,6 +146,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_videogame',
     tipo: 'unico',
   },
+  {
+    id: 'skin_carro',
+    icone: '🚗',
+    nome: 'Carro',
+    descricao: 'Transforma o Alex Kid em um carro que lança barulho.',
+    preco: 200,
+    chave: 'alexkid_skin_carro',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

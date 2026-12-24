@@ -183,6 +183,7 @@
   const SKIN_MACACO_KEY = 'alexkid_skin_macaco';
   const SKIN_EMPRESARIO_KEY = 'alexkid_skin_empresario';
   const SKIN_VIDEOGAME_KEY = 'alexkid_skin_videogame';
+  const SKIN_CARRO_KEY = 'alexkid_skin_carro';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -196,6 +197,7 @@
   let skinMacaco = false;
   let skinEmpresario = false;
   let skinVideogame = false;
+  let skinCarro = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -215,6 +217,7 @@
     skinMacaco = lerFlag(SKIN_MACACO_KEY);
     skinEmpresario = lerFlag(SKIN_EMPRESARIO_KEY);
     skinVideogame = lerFlag(SKIN_VIDEOGAME_KEY);
+    skinCarro = lerFlag(SKIN_CARRO_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -228,6 +231,7 @@
       skin_macaco: skinMacaco,
       skin_empresario: skinEmpresario,
       skin_videogame: skinVideogame,
+      skin_carro: skinCarro,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -240,6 +244,7 @@
       skinMacaco = skinAtiva === 'skin_macaco';
       skinEmpresario = skinAtiva === 'skin_empresario';
       skinVideogame = skinAtiva === 'skin_videogame';
+      skinCarro = skinAtiva === 'skin_carro';
     }
   }
   let camX = 0;
@@ -538,6 +543,28 @@
     "..iiii....iiii..",
     "..kkkk....kkkk..",
   ];
+  // Skin Carro: carro vermelho com para-brisa azul, faróis, grade e rodas
+  const CARRO = [
+    "....zzzzzzzz....",
+    "...zzzzzzzzzz...",
+    "..zzzzzzzzzzzz..",
+    "..zkkkkkkkkkkz..",
+    "..zkrrrrrrrrkz..",
+    "..zkrwwrrrrrkz..",
+    "..zkrrrrrrrrkz..",
+    "..zzzzzzzzzzzz..",
+    ".zzzzzzzzzzzzzz.",
+    "zzzzzzzzzzzzzzzz",
+    "zzwwzzzzzzzzwwzz",
+    "zzwzzzzzzzzzzwzz",
+    "zzzzkkkkkkkkzzzz",
+    "zzzzzzzzzzzzzzzz",
+    ".znnnnnnnnnnnnz.",
+    "..zzzzzzzzzzzz..",
+    "..kkkk....kkkk..",
+    ".kknnkk..kknnkk.",
+    ".kknnkk..kknnkk.",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -655,6 +682,16 @@
     "..iiii....iiii..",
     "..iiii....kkkk..",
     "..kkkk..........",
+  ]);
+  const CARRO_WALK_A = criarQuadro(CARRO, 16, [
+    "..kkkk....kkkk..",
+    ".kknnkk..kkkkkk.",
+    ".kkkkkk..kknnkk.",
+  ]);
+  const CARRO_WALK_B = criarQuadro(CARRO, 16, [
+    "..kkkk....kkkk..",
+    ".kkkkkk..kknnkk.",
+    ".kknnkk..kkkkkk.",
   ]);
 
   // ===== Construção do nível =====
@@ -2580,7 +2617,74 @@
     ctx.restore();
   }
 
+  function drawBarulho(x, y, dir, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.sin(time * 20) * 0.1);
+
+    // Rastro de velocidade
+    ctx.strokeStyle = 'rgba(250,204,21,0.65)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(-25 - i * 4, -5 + i * 10);
+      ctx.lineTo(-34 - i * 5, -6 + i * 11);
+      ctx.stroke();
+    }
+
+    // Caixa de som
+    ctx.fillStyle = '#1f2937';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-21, -9, 14, 18);
+    ctx.strokeRect(-21, -9, 14, 18);
+
+    // Cone do alto-falante
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(-17, -4);
+    ctx.lineTo(-8, -10);
+    ctx.lineTo(-8, 10);
+    ctx.lineTo(-17, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Ondas de barulho
+    const cores = ['#facc15', '#fb923c', '#ef4444'];
+    for (let i = 0; i < 3; i += 1) {
+      ctx.strokeStyle = cores[i];
+      ctx.lineWidth = 3 - i * 0.5;
+      ctx.beginPath();
+      const baseX = -4 + i * 7;
+      for (let j = 0; j <= 16; j += 1) {
+        const py = -10 + j * 1.25;
+        const px = baseX + Math.sin(time * 34 + j * 1.4 + i) * (2.2 + i);
+        if (j === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Faíscas de barulho
+    ctx.fillStyle = '#fff7cc';
+    for (let i = 0; i < 3; i += 1) {
+      const sy = -8 + i * 8 + Math.sin(time * 28 + i) * 2;
+      ctx.beginPath();
+      ctx.arc(17 + i * 2, sy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinCarro) {
+      drawBarulho(x, y, dir, rot);
+      return;
+    }
     if (skinVideogame) {
       drawControle(x, y, dir, rot);
       return;
@@ -2661,23 +2765,27 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinVideogame
-      ? VIDEOGAME
-      : (skinEmpresario
-        ? EMPRESARIO
-        : (skinMacaco
-          ? MACACO
-          : (skinPinguim
-            ? PINGUIM
-            : (skinPapaiNoel
-              ? PAPAI_NOEL
-              : (skinCachorro
-                ? CACHORRO
-                : (skinTigre
-                  ? TIGRE
-                  : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))))))));
+    let spr = skinCarro
+      ? CARRO
+      : (skinVideogame
+        ? VIDEOGAME
+        : (skinEmpresario
+          ? EMPRESARIO
+          : (skinMacaco
+            ? MACACO
+            : (skinPinguim
+              ? PINGUIM
+              : (skinPapaiNoel
+                ? PAPAI_NOEL
+                : (skinCachorro
+                  ? CACHORRO
+                  : (skinTigre
+                    ? TIGRE
+                    : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))))))))));
     if (andando) {
-      if (skinVideogame) {
+      if (skinCarro) {
+        spr = passo === 0 ? CARRO_WALK_A : CARRO_WALK_B;
+      } else if (skinVideogame) {
         spr = passo === 0 ? VIDEOGAME_WALK_A : VIDEOGAME_WALK_B;
       } else if (skinEmpresario) {
         spr = passo === 0 ? EMPRESARIO_WALK_A : EMPRESARIO_WALK_B;
