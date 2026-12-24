@@ -343,7 +343,7 @@ function atualizarEfeitos(dt) {
 function deslocamentoLateralGoleiro(g) {
   const progresso = limitar(g.puloT / 0.55, 0, 1);
   const arco = Math.sin(progresso * Math.PI);
-  return g.ladoPulo * arco * 36;
+  return g.ladoPulo * arco * 52;
 }
 
 function chutar() {
@@ -506,9 +506,9 @@ function atualizar(dt) {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
 
-    const alvoGoleiro = limitar(b.x, 405, 555);
+    const alvoGoleiro = limitar(b.x, 400, 560);
     const diferenca = alvoGoleiro - estado.goleiro.x;
-    const passoGoleiro = 190 * dt;
+    const passoGoleiro = 220 * dt;
     estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
 
     b.rot += dt * 16;
@@ -841,9 +841,9 @@ function desenharGoleiro(ctx) {
   const emJogo = estado.fase === 'chute' || estado.fase === 'resultado';
   const progresso = emJogo ? limitar(g.puloT / 0.55, 0, 1) : 0;
   const arco = Math.sin(progresso * Math.PI);
-  const altura = arco * 18;
-  const escala = 1 + arco * 0.18;
-  const inclinacao = g.ladoPulo * arco * 1.05;
+  const altura = arco * 16;
+  const escala = 1 + arco * 0.2;
+  const inclinacao = g.ladoPulo * arco * 1.15;
   const deslocX = g.x + deslocamentoLateralGoleiro(g);
 
   // Sombra no chão
@@ -851,7 +851,7 @@ function desenharGoleiro(ctx) {
   ctx.fillStyle = `rgba(0,0,0,${0.28 - arco * 0.12})`;
   ctx.beginPath();
   ctx.ellipse(
-    g.x + g.ladoPulo * arco * 30,
+    g.x + g.ladoPulo * arco * 44,
     g.y + 12,
     26 * (1 - arco * 0.25),
     10 * (1 - arco * 0.25),
@@ -871,8 +871,8 @@ function desenharGoleiro(ctx) {
     const dirRastro = -g.ladoPulo;
     for (let i = 0; i < 2; i += 1) {
       ctx.beginPath();
-      ctx.moveTo(g.x + dirRastro * (18 + i * 9), g.y - 12 - i * 8);
-      ctx.lineTo(g.x + dirRastro * (40 + i * 11), g.y - 16 - i * 8);
+      ctx.moveTo(g.x + dirRastro * (24 + i * 11), g.y - 12 - i * 8);
+      ctx.lineTo(g.x + dirRastro * (56 + i * 14), g.y - 16 - i * 8);
       ctx.stroke();
     }
     ctx.restore();
