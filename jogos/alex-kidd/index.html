@@ -182,6 +182,7 @@
   const SKIN_PINGUIM_KEY = 'alexkid_skin_pinguim';
   const SKIN_MACACO_KEY = 'alexkid_skin_macaco';
   const SKIN_EMPRESARIO_KEY = 'alexkid_skin_empresario';
+  const SKIN_VIDEOGAME_KEY = 'alexkid_skin_videogame';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -194,6 +195,7 @@
   let skinPinguim = false;
   let skinMacaco = false;
   let skinEmpresario = false;
+  let skinVideogame = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -212,6 +214,7 @@
     skinPinguim = lerFlag(SKIN_PINGUIM_KEY);
     skinMacaco = lerFlag(SKIN_MACACO_KEY);
     skinEmpresario = lerFlag(SKIN_EMPRESARIO_KEY);
+    skinVideogame = lerFlag(SKIN_VIDEOGAME_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -224,6 +227,7 @@
       skin_pinguim: skinPinguim,
       skin_macaco: skinMacaco,
       skin_empresario: skinEmpresario,
+      skin_videogame: skinVideogame,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -235,6 +239,7 @@
       skinPinguim = skinAtiva === 'skin_pinguim';
       skinMacaco = skinAtiva === 'skin_macaco';
       skinEmpresario = skinAtiva === 'skin_empresario';
+      skinVideogame = skinAtiva === 'skin_videogame';
     }
   }
   let camX = 0;
@@ -511,6 +516,28 @@
     "..qqqq....qqqq..",
     "..kkkk....kkkk..",
   ];
+  // Skin Videogame: console roxo com tela azul, controles coloridos, braços e pernas
+  const VIDEOGAME = [
+    "....xxxxxxxx....",
+    "...xiiiiiiiix...",
+    "..xiiiiiiiiiix..",
+    "..xinnnnnnnnix..",
+    "..xineeeeeenix..",
+    "..xineoeeoenix..",
+    "..xineoeeoenix..",
+    "..xineeeeeenix..",
+    "..xineewweenix..",
+    "..xiiiiiiiiiix..",
+    "..xiiiiiiiiiix..",
+    "aaxiiyyiiiiggxaa",
+    "aaxiiiiizziiixaa",
+    "..xiiiiiiiiiix..",
+    "..xiiiiiiiiiix..",
+    "...xiiiiiiiix...",
+    "..iiii....iiii..",
+    "..iiii....iiii..",
+    "..kkkk....kkkk..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -520,6 +547,7 @@
     t: '#f97316', m: '#c08457', d: '#8d5524',
     n: '#1f2937', a: '#fb923c',
     q: '#1f3a5f', e: '#3b6ea5', z: '#d62839',
+    i: '#6d28d9', x: '#a78bfa',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -616,6 +644,16 @@
   const EMPRESARIO_WALK_B = criarQuadro(EMPRESARIO, 16, [
     "..qqqq....qqqq..",
     "..qqqq....kkkk..",
+    "..kkkk..........",
+  ]);
+  const VIDEOGAME_WALK_A = criarQuadro(VIDEOGAME, 16, [
+    "..iiii....iiii..",
+    "..kkkk....iiii..",
+    "..........kkkk..",
+  ]);
+  const VIDEOGAME_WALK_B = criarQuadro(VIDEOGAME, 16, [
+    "..iiii....iiii..",
+    "..iiii....kkkk..",
     "..kkkk..........",
   ]);
 
@@ -2478,7 +2516,75 @@
     ctx.restore();
   }
 
+  function drawControle(x, y, dir, rot) {
+    const balanco = Math.sin(time * 18) * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir < 0 ? -1 : 1, 1);
+    ctx.rotate(rot * 0.35 + balanco);
+
+    // Rastro de velocidade
+    ctx.strokeStyle = 'rgba(167,139,250,0.75)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(-20 - i * 4, -5 + i * 9);
+      ctx.lineTo(-30 - i * 5, -6 + i * 10);
+      ctx.stroke();
+    }
+
+    // Corpo do controle
+    ctx.fillStyle = '#6d28d9';
+    ctx.strokeStyle = '#2e1065';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-13, -10);
+    ctx.lineTo(13, -10);
+    ctx.quadraticCurveTo(20, -10, 20, -2);
+    ctx.lineTo(18, 10);
+    ctx.quadraticCurveTo(17, 16, 12, 13);
+    ctx.lineTo(6, 8);
+    ctx.lineTo(-6, 8);
+    ctx.lineTo(-12, 13);
+    ctx.quadraticCurveTo(-17, 16, -18, 10);
+    ctx.lineTo(-20, -2);
+    ctx.quadraticCurveTo(-20, -10, -13, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // D-pad
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(-13, -4, 9, 3);
+    ctx.fillRect(-10, -7, 3, 9);
+
+    // Botões coloridos
+    const botoes = [
+      ['#facc15', 9, -4],
+      ['#ef4444', 13, 0],
+      ['#22c55e', 9, 3],
+      ['#38bdf8', 5, 0],
+    ];
+    for (const [cor, bx, by] of botoes) {
+      ctx.fillStyle = cor;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Brilho
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-8, -9, 12, 2);
+
+    ctx.restore();
+  }
+
   function drawSurfboard(x, y, dir, rot) {
+    if (skinVideogame) {
+      drawControle(x, y, dir, rot);
+      return;
+    }
     if (skinEmpresario) {
       drawMaleta(x, y, dir, rot);
       return;
@@ -2555,21 +2661,25 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinEmpresario
-      ? EMPRESARIO
-      : (skinMacaco
-        ? MACACO
-        : (skinPinguim
-          ? PINGUIM
-          : (skinPapaiNoel
-            ? PAPAI_NOEL
-            : (skinCachorro
-              ? CACHORRO
-              : (skinTigre
-                ? TIGRE
-                : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))))))));
+    let spr = skinVideogame
+      ? VIDEOGAME
+      : (skinEmpresario
+        ? EMPRESARIO
+        : (skinMacaco
+          ? MACACO
+          : (skinPinguim
+            ? PINGUIM
+            : (skinPapaiNoel
+              ? PAPAI_NOEL
+              : (skinCachorro
+                ? CACHORRO
+                : (skinTigre
+                  ? TIGRE
+                  : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))))))));
     if (andando) {
-      if (skinEmpresario) {
+      if (skinVideogame) {
+        spr = passo === 0 ? VIDEOGAME_WALK_A : VIDEOGAME_WALK_B;
+      } else if (skinEmpresario) {
         spr = passo === 0 ? EMPRESARIO_WALK_A : EMPRESARIO_WALK_B;
       } else if (skinMacaco) {
         spr = passo === 0 ? MACACO_WALK_A : MACACO_WALK_B;

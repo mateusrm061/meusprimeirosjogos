@@ -137,6 +137,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_empresario',
     tipo: 'unico',
   },
+  {
+    id: 'skin_videogame',
+    icone: '🎮',
+    nome: 'Videogame',
+    descricao: 'Transforma o Alex Kid em um videogame com braços e pernas que lança controles.',
+    preco: 200,
+    chave: 'alexkid_skin_videogame',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
