@@ -5,10 +5,12 @@ import {
   escolher,
   limitar,
 } from '../../biblioteca/index.js';
+import { contaAtiva, atualizarConta } from '../../biblioteca/contas.js';
 
 const LARGURA = 960;
 const ALTURA = 600;
 const DURACAO = 90;
+const RECOMPENSA_VITORIA = 30;
 const RAIO_BOLA = 10;
 const RAIO_JOGADOR = 16;
 const CAMPO = { x: 36, y: 36, w: 888, h: 528 };
@@ -218,6 +220,7 @@ const estado = {
   timeElesId: timeAdversarioId,
   tempo: DURACAO,
   pontos: [0, 0],
+  moedasGanhas: 0,
   comemorando: 0,
   ultimoGol: null,
   jogadores: [],
@@ -333,11 +336,35 @@ function iniciarJogo() {
   atualizarHUD();
 }
 
+function darMoedasVitoria(quantidade) {
+  try {
+    const conta = contaAtiva();
+    if (!conta) return false;
+    const total = Math.max(0, parseInt(conta.moedas, 10) || 0) + quantidade;
+    conta.moedas = total;
+    atualizarConta(conta);
+    try {
+      localStorage.setItem('alexkid_moedas_acumuladas', String(total));
+    } catch (e) {
+      // sem localStorage
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function finalizarJogo() {
+  if (estado.acabou) return;
   estado.rodando = false;
   estado.acabou = true;
   estado.comemorando = 0;
   estado.bannerT = 0;
+  estado.moedasGanhas = 0;
+  const [nos, eles] = estado.pontos;
+  if (nos > eles && darMoedasVitoria(RECOMPENSA_VITORIA)) {
+    estado.moedasGanhas = RECOMPENSA_VITORIA;
+  }
   somFim();
   atualizarHUD();
 }
@@ -1341,10 +1368,14 @@ function desenhar(ctx, _delta, tempo) {
     const timeNos = obterTime(estado.timeNosId);
     const timeEles = obterTime(estado.timeElesId);
     const resultado = nos > eles ? 'VITÓRIA!' : nos < eles ? 'DERROTA' : 'EMPATE';
-    desenharOverlay(ctx, resultado, [
+    const linhas = [
       `Placar final: ${timeNos.nome} ${nos} × ${eles} ${timeEles.nome}`,
-      'Clique/toque, Enter ou Espaço para voltar ao catálogo',
-    ]);
+    ];
+    if (nos > eles && estado.moedasGanhas > 0) {
+      linhas.push(`+${estado.moedasGanhas} moedas pela vitória!`);
+    }
+    linhas.push('Clique/toque, Enter ou Espaço para voltar ao catálogo');
+    desenharOverlay(ctx, resultado, linhas);
   }
 }
 
