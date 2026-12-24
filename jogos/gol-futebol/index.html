@@ -766,6 +766,117 @@
           display: block;
         }
       }
+
+      /* ===== Controles para dois jogadores locais ===== */
+      .joystick {
+        flex-direction: column;
+        gap: 2px;
+        height: auto;
+      }
+
+      .rotulo-joystick,
+      .rotulo-btn {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        color: rgba(255, 255, 255, 0.88);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        pointer-events: none;
+      }
+
+      .btn-chutar,
+      .btn-trocar {
+        flex-direction: column;
+        gap: 1px;
+        line-height: 1;
+      }
+
+      .joystick-j2,
+      .btn-chutar-j2,
+      .btn-trocar-j2 {
+        display: none !important;
+      }
+
+      body.modo-local.touch .joystick-j2 {
+        display: flex !important;
+      }
+
+      body.modo-local .btn-chutar-j2,
+      body.modo-local .btn-trocar-j2 {
+        display: flex !important;
+      }
+
+      body.modo-local .joystick-j1 {
+        left: 8px;
+        bottom: 12px;
+        transform: scale(0.75);
+        transform-origin: bottom left;
+      }
+
+      body.modo-local .joystick-j2 {
+        left: auto;
+        right: 8px;
+        bottom: 12px;
+        transform: scale(0.75);
+        transform-origin: bottom right;
+      }
+
+      body.modo-local .btn-chutar-j1 {
+        left: 100px;
+        right: auto;
+        bottom: 14px;
+        width: 62px;
+        height: 62px;
+        font-size: 26px;
+      }
+
+      body.modo-local .btn-trocar-j1 {
+        left: 108px;
+        right: auto;
+        bottom: 84px;
+        width: 48px;
+        height: 48px;
+        font-size: 18px;
+      }
+
+      body.modo-local .btn-chutar-j2 {
+        right: 100px;
+        left: auto;
+        bottom: 14px;
+        width: 62px;
+        height: 62px;
+        font-size: 26px;
+      }
+
+      body.modo-local .btn-trocar-j2 {
+        right: 108px;
+        left: auto;
+        bottom: 84px;
+        width: 48px;
+        height: 48px;
+        font-size: 18px;
+      }
+
+      body.catalogo-aberto .joystick-j2,
+      body.catalogo-aberto .btn-chutar-j2,
+      body.catalogo-aberto .btn-trocar-j2 {
+        display: none !important;
+      }
+
+      @media (max-width: 380px) {
+        body.modo-local .btn-chutar-j1 { left: 94px; }
+        body.modo-local .btn-chutar-j2 { right: 94px; }
+        body.modo-local .btn-trocar-j1 { left: 102px; }
+        body.modo-local .btn-trocar-j2 { right: 102px; }
+      }
+
+      body.modo-local .joystick {
+        display: flex !important;
+      }
+
+      body.catalogo-aberto .joystick {
+        display: none !important;
+      }
     </style>
       <script src="../../biblioteca/proteger.js"></script>
 </head>
@@ -860,13 +971,35 @@
       </section>
     </main>
 
-    <div id="joystick" class="joystick" aria-label="Joystick de movimento">
+    <div id="joystick" class="joystick joystick-j1" aria-label="Joystick de movimento do jogador 1">
       <div id="joystick-base" class="joystick-base">
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
+      <span class="rotulo-joystick">MEXER</span>
     </div>
-    <button type="button" class="btn-trocar" id="btn-trocar" aria-label="Trocar de jogador">🔄</button>
-    <button type="button" class="btn-chutar" id="btn-chutar" aria-label="Chutar">⚽</button>
+    <button type="button" class="btn-trocar btn-trocar-j1" id="btn-trocar" aria-label="Trocar de jogador 1">
+      <span aria-hidden="true">🔄</span>
+      <span class="rotulo-btn">TROCAR</span>
+    </button>
+    <button type="button" class="btn-chutar btn-chutar-j1" id="btn-chutar" aria-label="Chutar jogador 1">
+      <span aria-hidden="true">⚽</span>
+      <span class="rotulo-btn">CHUTE</span>
+    </button>
+
+    <div id="joystick-2" class="joystick joystick-j2" aria-label="Joystick de movimento do jogador 2">
+      <div id="joystick-base-2" class="joystick-base">
+        <div id="joystick-knob-2" class="joystick-knob"></div>
+      </div>
+      <span class="rotulo-joystick">MEXER</span>
+    </div>
+    <button type="button" class="btn-trocar btn-trocar-j2" id="btn-trocar-2" aria-label="Trocar de jogador 2">
+      <span aria-hidden="true">🔄</span>
+      <span class="rotulo-btn">TROCAR</span>
+    </button>
+    <button type="button" class="btn-chutar btn-chutar-j2" id="btn-chutar-2" aria-label="Chutar jogador 2">
+      <span aria-hidden="true">⚽</span>
+      <span class="rotulo-btn">CHUTE</span>
+    </button>
 
     <script type="module">
       import(`./jogo.js?t=${Date.now()}`);

@@ -176,7 +176,7 @@ let timeSelecionadoId = carregarTimeSelecionado();
 let timeAdversarioId = carregarAdversarioSelecionado(timeSelecionadoId);
 
 const entrada = criarEntrada(canvas, { largura: LARGURA, altura: ALTURA });
-const comandos = { joystickX: 0, joystickY: 0 };
+const comandos = { joystickX: 0, joystickY: 0, joystick2X: 0, joystick2Y: 0 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add('touch');
 
@@ -337,6 +337,7 @@ function iniciarJogo() {
   estado.timeNosId = time.id;
   estado.timeElesId = adversario.id === time.id ? obterTime(time.rival).id : adversario.id;
   estado.catalogoAberto = false;
+  document.body.classList.toggle('modo-local', estado.modoJogo === 'local');
   if (els.catalogo && document.activeElement instanceof HTMLElement
     && els.catalogo.contains(document.activeElement)) {
     document.activeElement.blur();
@@ -703,6 +704,7 @@ function voltarCatalogo() {
 function abrirCatalogo() {
   soltarJoystick();
   fecharConexaoOnline();
+  document.body.classList.remove('modo-local');
   entrada.limpar();
   estado.onlineAnfitriao = false;
   estado.rodando = false;
@@ -814,6 +816,7 @@ function atualizarHumano(dt, p = estado.jogadorHumano, opcoes = {}) {
   const usarWASD = opcoes.wasd !== false;
   const usarSetas = opcoes.setas !== false;
   const usarJoystick = opcoes.joystick !== false;
+  const idJoystick = opcoes.joystick === 2 ? 2 : 1;
   p.cdChute = Math.max(0, p.cdChute - dt);
 
   let mx = 0;
@@ -831,8 +834,8 @@ function atualizarHumano(dt, p = estado.jogadorHumano, opcoes = {}) {
     if (entrada.pressionada('ArrowDown')) my += 1;
   }
   if (usarJoystick) {
-    mx += comandos.joystickX;
-    my += comandos.joystickY;
+    mx += idJoystick === 2 ? comandos.joystick2X : comandos.joystickX;
+    my += idJoystick === 2 ? comandos.joystick2Y : comandos.joystickY;
   }
   aplicarMovimentoJogador(p, dt, mx, my);
 }
@@ -1631,7 +1634,7 @@ function atualizar(dt) {
   const humanos = new Set();
   if (estado.modoJogo === 'local') {
     atualizarHumano(dt, estado.jogadorHumano, { wasd: true, setas: false, joystick: true });
-    atualizarHumano(dt, estado.jogadorHumano2, { wasd: false, setas: true, joystick: false });
+    atualizarHumano(dt, estado.jogadorHumano2, { wasd: false, setas: true, joystick: 2 });
     if (estado.jogadorHumano) humanos.add(estado.jogadorHumano);
     if (estado.jogadorHumano2) humanos.add(estado.jogadorHumano2);
   } else if (estado.modoJogo === 'distancia' && estado.papelOnline === 'host') {
@@ -2097,64 +2100,90 @@ function bindBotao(id, onStart, onEnd = () => {}) {
 }
 
 // Joystick analógico: um único controle para todas as direções
-const joystickBase = document.getElementById('joystick-base');
-const joystickKnob = document.getElementById('joystick-knob');
-let joystickAtivo = false;
-let joystickPointerId = null;
+function configurarJoystickControle(baseId, knobId, aoMover) {
+  const base = document.getElementById(baseId);
+  const knob = document.getElementById(knobId);
+  if (!base || !knob) return null;
+  let ativo = false;
+  let pointerId = null;
 
-function atualizarJoystick(clientX, clientY) {
-  if (!joystickBase || !joystickKnob) return;
-  const rect = joystickBase.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const raio = rect.width * 0.34;
-  let dx = clientX - cx;
-  let dy = clientY - cy;
-  const dist = Math.hypot(dx, dy);
-  if (dist > raio) {
-    dx = (dx / dist) * raio;
-    dy = (dy / dist) * raio;
-  }
-  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  let nx = dx / raio;
-  let ny = dy / raio;
-  if (Math.hypot(nx, ny) < 0.12) {
-    nx = 0;
-    ny = 0;
-  }
-  comandos.joystickX = nx;
-  comandos.joystickY = ny;
-}
+  const atualizar = (clientX, clientY) => {
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const raio = rect.width * 0.34;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > raio) {
+      dx = (dx / dist) * raio;
+      dy = (dy / dist) * raio;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    let nx = dx / raio;
+    let ny = dy / raio;
+    if (Math.hypot(nx, ny) < 0.12) {
+      nx = 0;
+      ny = 0;
+    }
+    aoMover(nx, ny);
+  };
 
-function soltarJoystick() {
-  joystickAtivo = false;
-  joystickPointerId = null;
-  comandos.joystickX = 0;
-  comandos.joystickY = 0;
-  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
-}
+  const soltar = () => {
+    ativo = false;
+    pointerId = null;
+    knob.style.transform = 'translate(0px, 0px)';
+    aoMover(0, 0);
+  };
 
-if (joystickBase) {
-  joystickBase.addEventListener('pointerdown', (e) => {
+  base.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     initAudio();
-    joystickAtivo = true;
-    joystickPointerId = e.pointerId;
-    joystickBase.setPointerCapture?.(e.pointerId);
-    atualizarJoystick(e.clientX, e.clientY);
+    ativo = true;
+    pointerId = e.pointerId;
+    base.setPointerCapture?.(e.pointerId);
+    atualizar(e.clientX, e.clientY);
   });
-  joystickBase.addEventListener('pointermove', (e) => {
-    if (!joystickAtivo || e.pointerId !== joystickPointerId) return;
+  base.addEventListener('pointermove', (e) => {
+    if (!ativo || e.pointerId !== pointerId) return;
     e.preventDefault();
-    atualizarJoystick(e.clientX, e.clientY);
+    atualizar(e.clientX, e.clientY);
   });
-  joystickBase.addEventListener('pointerup', (e) => {
-    if (e.pointerId !== joystickPointerId) return;
-    soltarJoystick();
+  base.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== pointerId) return;
+    soltar();
   });
-  joystickBase.addEventListener('pointercancel', soltarJoystick);
-  joystickBase.addEventListener('lostpointercapture', soltarJoystick);
+  base.addEventListener('pointercancel', soltar);
+  base.addEventListener('lostpointercapture', soltar);
+  return { soltar };
 }
+
+const joystickP1 = configurarJoystickControle(
+  'joystick-base',
+  'joystick-knob',
+  (x, y) => {
+    comandos.joystickX = x;
+    comandos.joystickY = y;
+  },
+);
+const joystickP2 = configurarJoystickControle(
+  'joystick-base-2',
+  'joystick-knob-2',
+  (x, y) => {
+    comandos.joystick2X = x;
+    comandos.joystick2Y = y;
+  },
+);
+
+function soltarJoystick() {
+  if (joystickP1) joystickP1.soltar();
+  if (joystickP2) joystickP2.soltar();
+  comandos.joystickX = 0;
+  comandos.joystickY = 0;
+  comandos.joystick2X = 0;
+  comandos.joystick2Y = 0;
+}
+
 bindBotao('btn-chutar', () => {
   if (estado.catalogoAberto) return;
   if (estado.acabou) abrirCatalogo();
@@ -2166,6 +2195,16 @@ bindBotao('btn-trocar', () => {
   if (estado.acabou) abrirCatalogo();
   else if (ehConvidadoOnline()) enviarAcaoOnline('trocar');
   else trocarJogador(0);
+});
+bindBotao('btn-chutar-2', () => {
+  if (estado.catalogoAberto || estado.modoJogo !== 'local') return;
+  if (estado.acabou) abrirCatalogo();
+  else chutarHumano2();
+});
+bindBotao('btn-trocar-2', () => {
+  if (estado.catalogoAberto || estado.modoJogo !== 'local') return;
+  if (estado.acabou) abrirCatalogo();
+  else trocarJogador(1);
 });
 if (els.btnEntrar) {
   els.btnEntrar.addEventListener('click', () => {
