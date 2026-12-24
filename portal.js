@@ -57,7 +57,6 @@ const amigosDisponiveis = document.querySelector('#amigos-disponiveis');
 const btnEnviarAmizade = document.querySelector('#btn-enviar-amizade');
 const avisoAmigos = document.querySelector('#aviso-amigos');
 const listaMeusAmigos = document.querySelector('#lista-meus-amigos');
-const listaPedidosEnviados = document.querySelector('#lista-pedidos-enviados');
 
 let usuarioAtual = null;
 let doacaoPendente = null;
@@ -950,7 +949,10 @@ function recarregarContaAtual() {
   }
 }
 
-function apelidoDaChave(lista, chave) {
+function apelidoDaChave(lista, chave, conta) {
+  if (conta && conta.amigosApelidos && conta.amigosApelidos[chave]) {
+    return conta.amigosApelidos[chave];
+  }
   return lista[chave] && lista[chave].apelido ? lista[chave].apelido : chave;
 }
 
@@ -1012,7 +1014,7 @@ function renderAmigos() {
       adicionarMensagemVazia(listaMeusAmigos, 'Você ainda não tem amigos.');
     } else {
       for (const chave of amigos) {
-        const apelido = apelidoDaChave(lista, chave);
+        const apelido = apelidoDaChave(lista, chave, conta);
         listaMeusAmigos.append(criarLinhaAmigo(apelido, [
           {
             rotulo: 'Remover',
@@ -1024,23 +1026,6 @@ function renderAmigos() {
     }
   }
 
-  if (listaPedidosEnviados) {
-    listaPedidosEnviados.innerHTML = '';
-    const pendentes = contas.listarPedidosEnviadosPendentes(usuarioAtual.apelido);
-    if (pendentes.length === 0) {
-      adicionarMensagemVazia(listaPedidosEnviados, 'Nenhum pedido enviado.');
-    } else {
-      for (const pedido of pendentes) {
-        listaPedidosEnviados.append(criarLinhaAmigo(pedido.apelido, [
-          {
-            rotulo: 'Cancelar',
-            classe: 'btn-amigo-recusar',
-            aoClicar: () => cancelarPedidoPendentePortal(pedido.chave),
-          },
-        ]));
-      }
-    }
-  }
 }
 
 function adicionarAmigoPortal() {
@@ -1054,22 +1039,7 @@ function adicionarAmigoPortal() {
   if (amigoApelido) amigoApelido.value = '';
   recarregarContaAtual();
   renderAmigos();
-  if (resultado.pendente) {
-    mostrarAvisoAmigos(`Pedido de amizade enviado para ${resultado.apelido}!`);
-  } else {
-    mostrarAvisoAmigos(`${resultado.apelido} foi adicionado aos seus amigos!`);
-  }
-}
-
-function cancelarPedidoPendentePortal(chaveAlvo) {
-  if (!usuarioAtual) return;
-  const resultado = contas.cancelarPedidoAmizadePendente(usuarioAtual.apelido, chaveAlvo);
-  if (!resultado.ok) {
-    mostrarAvisoAmigos(resultado.erro || 'Não foi possível cancelar o pedido.');
-    return;
-  }
-  renderAmigos();
-  mostrarAvisoAmigos(`Pedido para ${resultado.apelido} cancelado.`);
+  mostrarAvisoAmigos(`${resultado.apelido} foi adicionado aos seus amigos!`);
 }
 
 function removerAmigoPortal(amigoApelidoAlvo) {

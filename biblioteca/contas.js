@@ -198,8 +198,9 @@ export function contaAtiva() {
     const contas = lerContas();
     const conta = contas[chave];
     if (!conta) return null;
+    const promoveu = promoverPedidosEnviados(chave);
     const aceitos = processarPedidosAmizadePendentes(chave);
-    if (aceitos > 0) {
+    if (promoveu || aceitos > 0) {
       const atualizadas = lerContas();
       return atualizadas[chave] || conta;
     }
@@ -238,6 +239,37 @@ export function atualizarConta(conta) {
 
 function garantirCamposAmizade(conta) {
   if (!Array.isArray(conta.amigos)) conta.amigos = [];
+  if (!conta.amigosApelidos || typeof conta.amigosApelidos !== 'object' || Array.isArray(conta.amigosApelidos)) {
+    conta.amigosApelidos = {};
+  }
+}
+
+function promoverPedidosEnviados(chaveUsuario) {
+  const pedidos = lerPedidosAmizadePendentes();
+  const contas = lerContas();
+  const usuario = contas[chaveUsuario];
+  if (!usuario) return false;
+  garantirCamposAmizade(usuario);
+  let mudou = false;
+  for (const chaveAlvo of Object.keys(pedidos)) {
+    const entrada = pedidos[chaveAlvo];
+    if (!entrada || !Array.isArray(entrada.solicitantes) || !entrada.solicitantes.includes(chaveUsuario)) {
+      continue;
+    }
+    if (!usuario.amigos.includes(chaveAlvo)) {
+      usuario.amigos.push(chaveAlvo);
+      mudou = true;
+    }
+    if (!usuario.amigosApelidos[chaveAlvo]) {
+      usuario.amigosApelidos[chaveAlvo] = entrada.apelido || chaveAlvo;
+      mudou = true;
+    }
+  }
+  if (mudou) {
+    contas[chaveUsuario] = usuario;
+    salvarContas(contas);
+  }
+  return mudou;
 }
 
 function lerPedidosAmizadePendentes() {
@@ -285,7 +317,6 @@ function processarPedidosAmizadePendentes(chaveAlvo) {
   if (!alvo) return 0;
   garantirCamposAmizade(alvo);
 
-  let adicionados = 0;
   let mudouContas = false;
   for (const chaveSolicitante of solicitantes) {
     if (!chaveSolicitante || chaveSolicitante === chaveAlvo) continue;
@@ -294,21 +325,22 @@ function processarPedidosAmizadePendentes(chaveAlvo) {
     garantirCamposAmizade(solicitante);
     if (!solicitante.amigos.includes(chaveAlvo)) {
       solicitante.amigos.push(chaveAlvo);
+      solicitante.amigosApelidos[chaveAlvo] = alvo.apelido || chaveAlvo;
       mudouContas = true;
-      adicionados += 1;
     }
     if (!alvo.amigos.includes(chaveSolicitante)) {
       alvo.amigos.push(chaveSolicitante);
+      alvo.amigosApelidos[chaveSolicitante] = solicitante.apelido || chaveSolicitante;
       mudouContas = true;
     }
     contas[chaveSolicitante] = solicitante;
   }
-  if (adicionados > 0) contas[chaveAlvo] = alvo;
+  if (mudouContas) contas[chaveAlvo] = alvo;
 
   delete pedidos[chaveAlvo];
   salvarPedidosAmizadePendentes(pedidos);
   if (mudouContas) salvarContas(contas);
-  return adicionados;
+  return mudouContas ? 1 : 0;
 }
 
 export function listarPedidosEnviadosPendentes(usuarioApelido) {
@@ -360,7 +392,19 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
   const usuario = lista[chaveUsuario];
   const amigo = lista[chaveAmigo];
   if (!usuario) return { ok: false, erro: 'Conta atual não encontrada.' };
+  garantirCamposAmizade(usuario);
+  if (usuario.amigos.includes(chaveAmigo)) {
+    return { ok: false, erro: 'Vocês já são amigos.' };
+  }
+
   if (!amigo) {
+    usuario.amigos.push(chaveAmigo);
+    usuario.amigosApelidos[chaveAmigo] = apelidoLimpo;
+    lista[chaveUsuario] = usuario;
+    if (!salvarContas(lista)) {
+      return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
+    }
+    // Guarda o vínculo para quando uma conta com esse apelido existir.
     const pedidos = lerPedidosAmizadePendentes();
     const entrada = pedidos[chaveAmigo] && Array.isArray(pedidos[chaveAmigo].solicitantes)
       ? pedidos[chaveAmigo]
@@ -370,18 +414,15 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
       entrada.solicitantes.push(chaveUsuario);
     }
     pedidos[chaveAmigo] = entrada;
-    if (!salvarPedidosAmizadePendentes(pedidos)) {
-      return { ok: false, erro: 'Não foi possível guardar o pedido.' };
-    }
-    return { ok: true, apelido: entrada.apelido, pendente: true };
+    salvarPedidosAmizadePendentes(pedidos);
+    return { ok: true, apelido: apelidoLimpo };
   }
-  garantirCamposAmizade(usuario);
+
   garantirCamposAmizade(amigo);
-  if (usuario.amigos.includes(chaveAmigo)) {
-    return { ok: false, erro: 'Vocês já são amigos.' };
-  }
   usuario.amigos.push(chaveAmigo);
+  usuario.amigosApelidos[chaveAmigo] = amigo.apelido || apelidoLimpo;
   amigo.amigos.push(chaveUsuario);
+  amigo.amigosApelidos[chaveUsuario] = usuario.apelido || usuarioApelido;
   lista[chaveUsuario] = usuario;
   lista[chaveAmigo] = amigo;
   if (!salvarContas(lista)) {
@@ -396,7 +437,7 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
     else pedidos[chaveAmigo] = pedidos[chaveAmigo];
     salvarPedidosAmizadePendentes(pedidos);
   }
-  return { ok: true, apelido: amigo.apelido };
+  return { ok: true, apelido: amigo.apelido || apelidoLimpo };
 }
 
 export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
@@ -405,19 +446,35 @@ export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
   const lista = lerContas();
   const usuario = lista[chaveUsuario];
   const amigo = lista[chaveAmigo];
-  if (!usuario || !amigo) {
-    return { ok: false, erro: 'Jogador não encontrado neste navegador.' };
+  if (!usuario) {
+    return { ok: false, erro: 'Conta atual não encontrada.' };
   }
   garantirCamposAmizade(usuario);
-  garantirCamposAmizade(amigo);
+  const apelido = (usuario.amigosApelidos[chaveAmigo])
+    || (amigo && amigo.apelido)
+    || String(amigoApelido || chaveAmigo);
   usuario.amigos = usuario.amigos.filter((chave) => chave !== chaveAmigo);
-  amigo.amigos = amigo.amigos.filter((chave) => chave !== chaveUsuario);
+  delete usuario.amigosApelidos[chaveAmigo];
   lista[chaveUsuario] = usuario;
-  lista[chaveAmigo] = amigo;
+  if (amigo) {
+    garantirCamposAmizade(amigo);
+    amigo.amigos = amigo.amigos.filter((chave) => chave !== chaveUsuario);
+    delete amigo.amigosApelidos[chaveUsuario];
+    lista[chaveAmigo] = amigo;
+  }
   if (!salvarContas(lista)) {
     return { ok: false, erro: 'Não foi possível remover o amigo neste navegador.' };
   }
-  return { ok: true, apelido: amigo.apelido };
+  const pedidos = lerPedidosAmizadePendentes();
+  if (pedidos[chaveAmigo]) {
+    pedidos[chaveAmigo].solicitantes = pedidos[chaveAmigo].solicitantes.filter(
+      (solicitante) => solicitante !== chaveUsuario,
+    );
+    if (pedidos[chaveAmigo].solicitantes.length === 0) delete pedidos[chaveAmigo];
+    else pedidos[chaveAmigo] = pedidos[chaveAmigo];
+    salvarPedidosAmizadePendentes(pedidos);
+  }
+  return { ok: true, apelido };
 }
 
 export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
@@ -449,6 +506,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
     if (hash !== existente.senhaHash) {
       return { ok: false, erro: 'Senha incorreta para esse apelido.' };
     }
+    promoverPedidosEnviados(chave);
     processarPedidosAmizadePendentes(chave);
     const atualizada = lerContas()[chave] || existente;
     return { ok: true, conta: atualizada };
@@ -471,6 +529,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   if (!salvarContas(contas)) {
     return { ok: false, erro: 'Não foi possível salvar a conta neste navegador.' };
   }
+  promoverPedidosEnviados(chave);
   processarPedidosAmizadePendentes(chave);
   const criada = lerContas()[chave] || novaConta;
   return { ok: true, conta: criada };
