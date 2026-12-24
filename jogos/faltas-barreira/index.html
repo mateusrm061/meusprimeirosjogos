@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Faltas com Barreira ⚽</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo">
+        <a href="../../index.html">← Voltar ao portal</a>
+        <h1>⚽ Faltas com Barreira <span class="selo">5 cobranças</span></h1>
+        <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
+      </header>
+
+      <section class="hud" aria-label="Placar">
+        <div class="gols">Gols <strong id="gols">0</strong></div>
+        <div class="barreira">Barreira <strong id="barreira">0</strong></div>
+        <div class="cobrancas">Cobranças <strong id="cobrancas">0/5</strong></div>
+        <div class="recorde">Recorde <strong id="recorde">0</strong></div>
+      </section>
+
+      <div class="tela-wrap">
+        <canvas id="tela" aria-label="Área do jogo Faltas com Barreira"></canvas>
+      </div>
+
+      <p class="ajuda">
+        Use o dedo (ou o mouse) para arrastar a bola e mirar. Solte para chutar por cima ou pelas laterais da barreira!
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>

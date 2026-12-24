@@ -63,4 +63,11 @@ export const jogos = [
       'Clique na bola para mantê-la no ar e bater o seu recorde de embaixadinhas.',
     pasta: 'embaixadinha',
   },
+  {
+    id: 'faltas-barreira',
+    titulo: 'Faltas com Barreira',
+    descricao:
+      'Cobre faltas mirando a bola com o dedo: passe pela barreira e marque gols em 5 cobranças.',
+    pasta: 'faltas-barreira',
+  },
 ];
