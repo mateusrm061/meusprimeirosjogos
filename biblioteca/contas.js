@@ -198,10 +198,8 @@ export function contaAtiva() {
     const contas = lerContas();
     const conta = contas[chave];
     if (!conta) return null;
-    const promoveu = promoverPedidosEnviados(chave);
-    const aceitos = processarPedidosAmizadePendentes(chave);
     const pediuBatman = garantirPedidoBatman(chave);
-    if (promoveu || aceitos > 0 || pediuBatman) {
+    if (pediuBatman) {
       const atualizadas = lerContas();
       return atualizadas[chave] || conta;
     }
@@ -245,34 +243,6 @@ function garantirCamposAmizade(conta) {
   }
 }
 
-function promoverPedidosEnviados(chaveUsuario) {
-  const pedidos = lerPedidosAmizadePendentes();
-  const contas = lerContas();
-  const usuario = contas[chaveUsuario];
-  if (!usuario) return false;
-  garantirCamposAmizade(usuario);
-  let mudou = false;
-  for (const chaveAlvo of Object.keys(pedidos)) {
-    const entrada = pedidos[chaveAlvo];
-    if (!entrada || !Array.isArray(entrada.solicitantes) || !entrada.solicitantes.includes(chaveUsuario)) {
-      continue;
-    }
-    if (!usuario.amigos.includes(chaveAlvo)) {
-      usuario.amigos.push(chaveAlvo);
-      mudou = true;
-    }
-    if (!usuario.amigosApelidos[chaveAlvo]) {
-      usuario.amigosApelidos[chaveAlvo] = entrada.apelido || chaveAlvo;
-      mudou = true;
-    }
-  }
-  if (mudou) {
-    contas[chaveUsuario] = usuario;
-    salvarContas(contas);
-  }
-  return mudou;
-}
-
 function lerPedidosAmizadePendentes() {
   try {
     const bruto = localStorage.getItem(PEDIDOS_AMIZADE_PENDENTES_KEY);
@@ -305,52 +275,73 @@ function salvarPedidosAmizadePendentes(pedidos) {
   }
 }
 
-function processarPedidosAmizadePendentes(chaveAlvo) {
+export function enviarPedidoAmizade(remetenteApelido, destinoApelido) {
+  const apelidoLimpo = censurarPalavroes(String(destinoApelido || '')).trim();
+  const chaveRemetente = chaveConta(remetenteApelido);
+  const chaveDestino = chaveConta(apelidoLimpo);
+  if (!chaveDestino) return { ok: false, erro: 'Informe o apelido do jogador.' };
+  if (chaveRemetente === chaveDestino) {
+    return { ok: false, erro: 'Você não pode pedir amizade para você mesmo.' };
+  }
+  const lista = lerContas();
+  const remetente = lista[chaveRemetente];
+  const destino = lista[chaveDestino];
+  if (!remetente) return { ok: false, erro: 'Conta atual não encontrada.' };
+  garantirCamposAmizade(remetente);
+  if (remetente.amigos.includes(chaveDestino)) {
+    return { ok: false, erro: 'Vocês já são amigos.' };
+  }
+
   const pedidos = lerPedidosAmizadePendentes();
-  const entrada = pedidos[chaveAlvo];
-  if (!entrada || !Array.isArray(entrada.solicitantes) || entrada.solicitantes.length === 0) {
-    return 0;
+  const entradaDestino = pedidos[chaveDestino];
+  if (entradaDestino && Array.isArray(entradaDestino.solicitantes)
+    && entradaDestino.solicitantes.includes(chaveRemetente)) {
+    return { ok: false, erro: 'Você já enviou um pedido de amizade para esse jogador.' };
   }
-  const solicitantes = entrada.solicitantes;
-
-  const contas = lerContas();
-  const alvo = contas[chaveAlvo];
-  if (!alvo) return 0;
-  garantirCamposAmizade(alvo);
-
-  let mudouContas = false;
-  for (const chaveSolicitante of solicitantes) {
-    if (!chaveSolicitante || chaveSolicitante === chaveAlvo) continue;
-    const solicitante = contas[chaveSolicitante];
-    if (!solicitante) continue;
-    garantirCamposAmizade(solicitante);
-    if (!solicitante.amigos.includes(chaveAlvo)) {
-      solicitante.amigos.push(chaveAlvo);
-      solicitante.amigosApelidos[chaveAlvo] = alvo.apelido || chaveAlvo;
-      mudouContas = true;
-    }
-    if (!alvo.amigos.includes(chaveSolicitante)) {
-      alvo.amigos.push(chaveSolicitante);
-      alvo.amigosApelidos[chaveSolicitante] = solicitante.apelido || chaveSolicitante;
-      mudouContas = true;
-    }
-    contas[chaveSolicitante] = solicitante;
+  const entradaRemetente = pedidos[chaveRemetente];
+  if (entradaRemetente && Array.isArray(entradaRemetente.solicitantes)
+    && entradaRemetente.solicitantes.includes(chaveDestino)) {
+    return {
+      ok: false,
+      erro: 'Esse jogador já te enviou um pedido. Aceite nos pedidos recebidos.',
+    };
   }
-  if (mudouContas) contas[chaveAlvo] = alvo;
 
-  delete pedidos[chaveAlvo];
-  salvarPedidosAmizadePendentes(pedidos);
-  if (mudouContas) salvarContas(contas);
-  return mudouContas ? 1 : 0;
+  const apelidoDestino = (destino && destino.apelido) || apelidoLimpo;
+  const entrada = entradaDestino && Array.isArray(entradaDestino.solicitantes)
+    ? entradaDestino
+    : { apelido: apelidoDestino, solicitantes: [] };
+  if (!entrada.apelido) entrada.apelido = apelidoDestino;
+  entrada.solicitantes.push(chaveRemetente);
+  pedidos[chaveDestino] = entrada;
+  if (!salvarPedidosAmizadePendentes(pedidos)) {
+    return { ok: false, erro: 'Não foi possível enviar o pedido neste navegador.' };
+  }
+  return { ok: true, apelido: entrada.apelido };
 }
 
-export function listarPedidosEnviadosPendentes(usuarioApelido) {
+export function listarPedidosRecebidos(usuarioApelido) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const pedidos = lerPedidosAmizadePendentes();
+  const entrada = pedidos[chaveUsuario];
+  if (!entrada || !Array.isArray(entrada.solicitantes)) return [];
+  const lista = lerContas();
+  return entrada.solicitantes
+    .map((chave) => ({
+      chave,
+      apelido: (lista[chave] && lista[chave].apelido) || chave,
+    }))
+    .sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt-BR'));
+}
+
+export function listarPedidosEnviados(usuarioApelido) {
   const chaveUsuario = chaveConta(usuarioApelido);
   const pedidos = lerPedidosAmizadePendentes();
   const enviados = [];
   for (const chaveAlvo of Object.keys(pedidos)) {
     const entrada = pedidos[chaveAlvo];
-    if (entrada && Array.isArray(entrada.solicitantes) && entrada.solicitantes.includes(chaveUsuario)) {
+    if (entrada && Array.isArray(entrada.solicitantes)
+      && entrada.solicitantes.includes(chaveUsuario)) {
       enviados.push({
         chave: chaveAlvo,
         apelido: entrada.apelido || chaveAlvo,
@@ -360,85 +351,86 @@ export function listarPedidosEnviadosPendentes(usuarioApelido) {
   return enviados.sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt-BR'));
 }
 
-export function cancelarPedidoAmizadePendente(usuarioApelido, chaveAlvo) {
+export function aceitarPedidoAmizade(usuarioApelido, solicitanteChaveOuApelido) {
   const chaveUsuario = chaveConta(usuarioApelido);
-  const chave = chaveConta(chaveAlvo);
+  const chaveSolicitante = chaveConta(solicitanteChaveOuApelido);
   const pedidos = lerPedidosAmizadePendentes();
-  const entrada = pedidos[chave];
-  if (!entrada) {
+  const entrada = pedidos[chaveUsuario];
+  if (!entrada || !Array.isArray(entrada.solicitantes)
+    || !entrada.solicitantes.includes(chaveSolicitante)) {
     return { ok: false, erro: 'Pedido de amizade não encontrado.' };
   }
-  entrada.solicitantes = entrada.solicitantes.filter((solicitante) => solicitante !== chaveUsuario);
-  const apelido = entrada.apelido || chave;
-  if (entrada.solicitantes.length === 0) {
-    delete pedidos[chave];
-  } else {
-    pedidos[chave] = entrada;
+  const lista = lerContas();
+  const usuario = lista[chaveUsuario];
+  const solicitante = lista[chaveSolicitante];
+  if (!usuario) return { ok: false, erro: 'Conta atual não encontrada.' };
+  if (!solicitante) {
+    entrada.solicitantes = entrada.solicitantes.filter((chave) => chave !== chaveSolicitante);
+    if (entrada.solicitantes.length === 0) delete pedidos[chaveUsuario];
+    else pedidos[chaveUsuario] = entrada;
+    salvarPedidosAmizadePendentes(pedidos);
+    return { ok: false, erro: 'A conta de quem enviou o pedido não existe mais.' };
   }
+  garantirCamposAmizade(usuario);
+  garantirCamposAmizade(solicitante);
+  if (!usuario.amigos.includes(chaveSolicitante)) {
+    usuario.amigos.push(chaveSolicitante);
+  }
+  usuario.amigosApelidos[chaveSolicitante] = solicitante.apelido || chaveSolicitante;
+  if (!solicitante.amigos.includes(chaveUsuario)) {
+    solicitante.amigos.push(chaveUsuario);
+  }
+  solicitante.amigosApelidos[chaveUsuario] = usuario.apelido || chaveUsuario;
+  lista[chaveUsuario] = usuario;
+  lista[chaveSolicitante] = solicitante;
+  if (!salvarContas(lista)) {
+    return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
+  }
+  entrada.solicitantes = entrada.solicitantes.filter((chave) => chave !== chaveSolicitante);
+  if (entrada.solicitantes.length === 0) delete pedidos[chaveUsuario];
+  else pedidos[chaveUsuario] = entrada;
+  salvarPedidosAmizadePendentes(pedidos);
+  return { ok: true, apelido: solicitante.apelido || chaveSolicitante };
+}
+
+export function recusarPedidoAmizade(usuarioApelido, solicitanteChaveOuApelido) {
+  const chaveUsuario = chaveConta(usuarioApelido);
+  const chaveSolicitante = chaveConta(solicitanteChaveOuApelido);
+  const pedidos = lerPedidosAmizadePendentes();
+  const entrada = pedidos[chaveUsuario];
+  if (!entrada || !Array.isArray(entrada.solicitantes)
+    || !entrada.solicitantes.includes(chaveSolicitante)) {
+    return { ok: false, erro: 'Pedido de amizade não encontrado.' };
+  }
+  const lista = lerContas();
+  const solicitante = lista[chaveSolicitante];
+  const apelido = (solicitante && solicitante.apelido) || chaveSolicitante;
+  entrada.solicitantes = entrada.solicitantes.filter((chave) => chave !== chaveSolicitante);
+  if (entrada.solicitantes.length === 0) delete pedidos[chaveUsuario];
+  else pedidos[chaveUsuario] = entrada;
   if (!salvarPedidosAmizadePendentes(pedidos)) {
-    return { ok: false, erro: 'Não foi possível cancelar o pedido.' };
+    return { ok: false, erro: 'Não foi possível recusar o pedido.' };
   }
   return { ok: true, apelido };
 }
 
-export function adicionarAmigo(usuarioApelido, amigoApelido) {
-  const apelidoLimpo = censurarPalavroes(String(amigoApelido || '')).trim();
+export function cancelarPedidoAmizadeEnviado(usuarioApelido, alvoChaveOuApelido) {
   const chaveUsuario = chaveConta(usuarioApelido);
-  const chaveAmigo = chaveConta(apelidoLimpo);
-  if (!chaveAmigo) return { ok: false, erro: 'Informe o apelido do jogador.' };
-  if (chaveUsuario === chaveAmigo) {
-    return { ok: false, erro: 'Você não pode adicionar você mesmo.' };
-  }
-  const lista = lerContas();
-  const usuario = lista[chaveUsuario];
-  const amigo = lista[chaveAmigo];
-  if (!usuario) return { ok: false, erro: 'Conta atual não encontrada.' };
-  garantirCamposAmizade(usuario);
-  if (usuario.amigos.includes(chaveAmigo)) {
-    return { ok: false, erro: 'Vocês já são amigos.' };
-  }
-
-  if (!amigo) {
-    usuario.amigos.push(chaveAmigo);
-    usuario.amigosApelidos[chaveAmigo] = apelidoLimpo;
-    lista[chaveUsuario] = usuario;
-    if (!salvarContas(lista)) {
-      return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
-    }
-    // Guarda o vínculo para quando uma conta com esse apelido existir.
-    const pedidos = lerPedidosAmizadePendentes();
-    const entrada = pedidos[chaveAmigo] && Array.isArray(pedidos[chaveAmigo].solicitantes)
-      ? pedidos[chaveAmigo]
-      : { apelido: apelidoLimpo, solicitantes: [] };
-    if (!entrada.apelido) entrada.apelido = apelidoLimpo;
-    if (!entrada.solicitantes.includes(chaveUsuario)) {
-      entrada.solicitantes.push(chaveUsuario);
-    }
-    pedidos[chaveAmigo] = entrada;
-    salvarPedidosAmizadePendentes(pedidos);
-    return { ok: true, apelido: apelidoLimpo };
-  }
-
-  garantirCamposAmizade(amigo);
-  usuario.amigos.push(chaveAmigo);
-  usuario.amigosApelidos[chaveAmigo] = amigo.apelido || apelidoLimpo;
-  amigo.amigos.push(chaveUsuario);
-  amigo.amigosApelidos[chaveUsuario] = usuario.apelido || usuarioApelido;
-  lista[chaveUsuario] = usuario;
-  lista[chaveAmigo] = amigo;
-  if (!salvarContas(lista)) {
-    return { ok: false, erro: 'Não foi possível salvar a amizade neste navegador.' };
-  }
+  const chaveAlvo = chaveConta(alvoChaveOuApelido);
   const pedidos = lerPedidosAmizadePendentes();
-  if (pedidos[chaveAmigo]) {
-    pedidos[chaveAmigo].solicitantes = pedidos[chaveAmigo].solicitantes.filter(
-      (solicitante) => solicitante !== chaveUsuario,
-    );
-    if (pedidos[chaveAmigo].solicitantes.length === 0) delete pedidos[chaveAmigo];
-    else pedidos[chaveAmigo] = pedidos[chaveAmigo];
-    salvarPedidosAmizadePendentes(pedidos);
+  const entrada = pedidos[chaveAlvo];
+  if (!entrada || !Array.isArray(entrada.solicitantes)
+    || !entrada.solicitantes.includes(chaveUsuario)) {
+    return { ok: false, erro: 'Pedido de amizade não encontrado.' };
   }
-  return { ok: true, apelido: amigo.apelido || apelidoLimpo };
+  const apelido = entrada.apelido || chaveAlvo;
+  entrada.solicitantes = entrada.solicitantes.filter((chave) => chave !== chaveUsuario);
+  if (entrada.solicitantes.length === 0) delete pedidos[chaveAlvo];
+  else pedidos[chaveAlvo] = entrada;
+  if (!salvarPedidosAmizadePendentes(pedidos)) {
+    return { ok: false, erro: 'Não foi possível cancelar o pedido.' };
+  }
+  return { ok: true, apelido };
 }
 
 function garantirPedidoBatman(chaveUsuario) {
@@ -448,16 +440,20 @@ function garantirPedidoBatman(chaveUsuario) {
   const usuario = lista[chaveUsuario];
   if (!batman || !usuario) return false;
   garantirCamposAmizade(usuario);
-  garantirCamposAmizade(batman);
-  if (usuario.amigos.includes('batman') && batman.amigos.includes(chaveUsuario)) {
-    return false;
-  }
-  if (batman.amigos.includes(chaveUsuario) && usuario.amigos.includes('batman')) {
-    return false;
-  }
+  if (usuario.pediuBatman) return false;
   if (usuario.amigos.includes('batman')) return false;
-  const resultado = adicionarAmigo(usuario.apelido || chaveUsuario, batman.apelido || 'Batman');
-  return !!resultado.ok;
+  const pedidos = lerPedidosAmizadePendentes();
+  const entrada = pedidos.batman;
+  const jaPendente = entrada && Array.isArray(entrada.solicitantes)
+    && entrada.solicitantes.includes(chaveUsuario);
+  if (!jaPendente) {
+    const resultado = enviarPedidoAmizade(usuario.apelido || chaveUsuario, batman.apelido || 'Batman');
+    if (!resultado.ok) return false;
+  }
+  usuario.pediuBatman = true;
+  lista[chaveUsuario] = usuario;
+  salvarContas(lista);
+  return true;
 }
 
 export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
@@ -484,15 +480,6 @@ export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
   }
   if (!salvarContas(lista)) {
     return { ok: false, erro: 'Não foi possível remover o amigo neste navegador.' };
-  }
-  const pedidos = lerPedidosAmizadePendentes();
-  if (pedidos[chaveAmigo]) {
-    pedidos[chaveAmigo].solicitantes = pedidos[chaveAmigo].solicitantes.filter(
-      (solicitante) => solicitante !== chaveUsuario,
-    );
-    if (pedidos[chaveAmigo].solicitantes.length === 0) delete pedidos[chaveAmigo];
-    else pedidos[chaveAmigo] = pedidos[chaveAmigo];
-    salvarPedidosAmizadePendentes(pedidos);
   }
   return { ok: true, apelido };
 }
@@ -526,8 +513,6 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
     if (hash !== existente.senhaHash) {
       return { ok: false, erro: 'Senha incorreta para esse apelido.' };
     }
-    promoverPedidosEnviados(chave);
-    processarPedidosAmizadePendentes(chave);
     garantirPedidoBatman(chave);
     const atualizada = lerContas()[chave] || existente;
     return { ok: true, conta: atualizada };
@@ -550,8 +535,6 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   if (!salvarContas(contas)) {
     return { ok: false, erro: 'Não foi possível salvar a conta neste navegador.' };
   }
-  promoverPedidosEnviados(chave);
-  processarPedidosAmizadePendentes(chave);
   garantirPedidoBatman(chave);
   const criada = lerContas()[chave] || novaConta;
   return { ok: true, conta: criada };

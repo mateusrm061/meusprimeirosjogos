@@ -58,6 +58,8 @@ const amigosDisponiveis = document.querySelector('#amigos-disponiveis');
 const btnEnviarAmizade = document.querySelector('#btn-enviar-amizade');
 const avisoAmigos = document.querySelector('#aviso-amigos');
 const listaMeusAmigos = document.querySelector('#lista-meus-amigos');
+const listaPedidosRecebidos = document.querySelector('#lista-pedidos-recebidos');
+const listaPedidosEnviados = document.querySelector('#lista-pedidos-enviados');
 
 let usuarioAtual = null;
 let doacaoPendente = null;
@@ -514,6 +516,10 @@ function aplicarContaPortal() {
     }
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
     if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
+    if (btnAmigos) {
+      const recebidos = contas.listarPedidosRecebidos(usuarioAtual.apelido);
+      btnAmigos.textContent = recebidos.length > 0 ? `👥 Amigos (${recebidos.length})` : '👥 Amigos';
+    }
     if (btnAdmin) btnAdmin.hidden = !admin;
     if (!admin && painelAdmin) painelAdmin.hidden = true;
     if (btnAmigos) btnAmigos.hidden = false;
@@ -1000,12 +1006,26 @@ function mostrarToastPortal(mensagem) {
   }, 4500);
 }
 
+function atualizarBotaoAmigos() {
+  if (!btnAmigos) return;
+  if (!usuarioAtual) {
+    btnAmigos.textContent = '👥 Amigos';
+    return;
+  }
+  const recebidos = contas.listarPedidosRecebidos(usuarioAtual.apelido);
+  btnAmigos.textContent = recebidos.length > 0
+    ? `👥 Amigos (${recebidos.length})`
+    : '👥 Amigos';
+}
+
 function renderAmigos() {
   if (!painelAmigos || !usuarioAtual) return;
   const lista = contas.lerContas();
   const chaveAtual = contas.chaveConta(usuarioAtual.apelido);
   const conta = lista[chaveAtual] || {};
   const amigos = Array.isArray(conta.amigos) ? conta.amigos : [];
+  const recebidos = contas.listarPedidosRecebidos(usuarioAtual.apelido);
+  const enviados = contas.listarPedidosEnviados(usuarioAtual.apelido);
 
   if (amigosDisponiveis) {
     amigosDisponiveis.innerHTML = '';
@@ -1018,6 +1038,28 @@ function renderAmigos() {
       const option = document.createElement('option');
       option.value = apelido;
       amigosDisponiveis.append(option);
+    }
+  }
+
+  if (listaPedidosRecebidos) {
+    listaPedidosRecebidos.innerHTML = '';
+    if (recebidos.length === 0) {
+      adicionarMensagemVazia(listaPedidosRecebidos, 'Nenhum pedido recebido.');
+    } else {
+      for (const pedido of recebidos) {
+        listaPedidosRecebidos.append(criarLinhaAmigo(pedido.apelido, [
+          {
+            rotulo: 'Aceitar',
+            classe: 'btn-amigo-aceitar',
+            aoClicar: () => aceitarPedidoAmigoPortal(pedido.chave),
+          },
+          {
+            rotulo: 'Recusar',
+            classe: 'btn-amigo-recusar',
+            aoClicar: () => recusarPedidoAmigoPortal(pedido.chave),
+          },
+        ]));
+      }
     }
   }
 
@@ -1039,20 +1081,74 @@ function renderAmigos() {
     }
   }
 
+  if (listaPedidosEnviados) {
+    listaPedidosEnviados.innerHTML = '';
+    if (enviados.length === 0) {
+      adicionarMensagemVazia(listaPedidosEnviados, 'Nenhum pedido enviado.');
+    } else {
+      for (const pedido of enviados) {
+        listaPedidosEnviados.append(criarLinhaAmigo(pedido.apelido, [
+          {
+            rotulo: 'Cancelar',
+            classe: 'btn-amigo-recusar',
+            aoClicar: () => cancelarPedidoEnviadoPortal(pedido.chave),
+          },
+        ]));
+      }
+    }
+  }
+
+  atualizarBotaoAmigos();
 }
 
 function adicionarAmigoPortal() {
   if (!usuarioAtual) return;
   const apelido = amigoApelido ? amigoApelido.value : '';
-  const resultado = contas.adicionarAmigo(usuarioAtual.apelido, apelido);
+  const resultado = contas.enviarPedidoAmizade(usuarioAtual.apelido, apelido);
   if (!resultado.ok) {
-    mostrarAvisoAmigos(resultado.erro || 'Não foi possível adicionar o amigo.');
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível enviar o pedido de amizade.');
     return;
   }
   if (amigoApelido) amigoApelido.value = '';
   recarregarContaAtual();
   renderAmigos();
-  mostrarAvisoAmigos(`${resultado.apelido} foi adicionado aos seus amigos!`);
+  mostrarAvisoAmigos(`Pedido de amizade enviado para ${resultado.apelido}! Aguardando a pessoa aceitar.`);
+}
+
+function aceitarPedidoAmigoPortal(chaveSolicitante) {
+  if (!usuarioAtual) return;
+  const resultado = contas.aceitarPedidoAmizade(usuarioAtual.apelido, chaveSolicitante);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível aceitar o pedido.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`${resultado.apelido} agora é seu amigo!`);
+}
+
+function recusarPedidoAmigoPortal(chaveSolicitante) {
+  if (!usuarioAtual) return;
+  const resultado = contas.recusarPedidoAmizade(usuarioAtual.apelido, chaveSolicitante);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível recusar o pedido.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`Pedido de ${resultado.apelido} recusado.`);
+}
+
+function cancelarPedidoEnviadoPortal(chaveAlvo) {
+  if (!usuarioAtual) return;
+  const resultado = contas.cancelarPedidoAmizadeEnviado(usuarioAtual.apelido, chaveAlvo);
+  if (!resultado.ok) {
+    mostrarAvisoAmigos(resultado.erro || 'Não foi possível cancelar o pedido.');
+    return;
+  }
+  recarregarContaAtual();
+  renderAmigos();
+  mostrarAvisoAmigos(`Pedido para ${resultado.apelido} cancelado.`);
 }
 
 function removerAmigoPortal(amigoApelidoAlvo) {
@@ -1229,6 +1325,9 @@ window.addEventListener('storage', () => {
   const amigosAnteriores = usuarioAtual && Array.isArray(usuarioAtual.amigos)
     ? new Set(usuarioAtual.amigos)
     : new Set();
+  const pedidosAnteriores = usuarioAtual
+    ? new Set(contas.listarPedidosRecebidos(usuarioAtual.apelido).map((p) => p.chave))
+    : new Set();
   const ativa = contas.contaAtiva();
   usuarioAtual = ativa || null;
   aplicarContaPortal();
@@ -1246,6 +1345,11 @@ window.addEventListener('storage', () => {
           || chave
         ));
         mostrarToastPortal(`🔔 Novo amigo: ${nomes.join(', ')}!`);
+      }
+      const pedidosAtuais = contas.listarPedidosRecebidos(usuarioAtual.apelido);
+      const novosPedidos = pedidosAtuais.filter((p) => !pedidosAnteriores.has(p.chave));
+      if (novosPedidos.length > 0) {
+        mostrarToastPortal(`🔔 Pedido de amizade de ${novosPedidos.map((p) => p.apelido).join(', ')}!`);
       }
     }
   }

@@ -130,16 +130,21 @@
             <div class="admin-card">
               <h3>➕ Adicionar amigo</h3>
               <p class="admin-dica">
-                Digite o apelido de qualquer jogador para adicionar como amigo automaticamente, sem precisar que a conta esteja neste navegador.
+                Digite o apelido de qualquer jogador para enviar um convite de amizade. A pessoa precisa aceitar para virarem amigos.
               </p>
               <div class="amigos-add">
                 <input id="amigo-apelido" type="text" list="amigos-disponiveis" placeholder="Apelido do jogador" />
                 <datalist id="amigos-disponiveis"></datalist>
                 <button type="button" id="btn-enviar-amizade" class="btn-admin-acao">
-                  Adicionar amigo
+                  Enviar pedido de amizade
                 </button>
               </div>
               <p id="aviso-amigos" class="aviso-admin" role="status"></p>
+            </div>
+
+            <div class="admin-card">
+              <h3>📥 Pedidos recebidos</h3>
+              <div id="lista-pedidos-recebidos" class="amigos-lista"></div>
             </div>
 
             <div class="admin-card">
@@ -147,6 +152,10 @@
               <div id="lista-meus-amigos" class="amigos-lista"></div>
             </div>
 
+            <div class="admin-card">
+              <h3>📨 Pedidos enviados</h3>
+              <div id="lista-pedidos-enviados" class="amigos-lista"></div>
+            </div>
           </div>
         </section>
 
