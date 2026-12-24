@@ -4,6 +4,13 @@ import {
   escolher,
   limitar,
 } from '../../biblioteca/index.js';
+import {
+  contaAtiva,
+  definirContaAtiva,
+  limparContaAtiva,
+  criarOuEntrarConta,
+  atualizarConta,
+} from '../../biblioteca/contas.js';
 
 const LARGURA = 960;
 const ALTURA = 600;
@@ -12,8 +19,6 @@ const GOL = { x1: 270, x2: 690, fundoY: 32, linhaY: 92 };
 const BOLA_INICIO = { x: 480, y: 470 };
 const BOLA_RAIO = 12;
 const TOTAL_CHUTES = 5;
-const CONTAS_KEY = 'faltas_barreira_contas_v1';
-const CONTA_ATIVA_KEY = 'faltas_barreira_conta_ativa';
 const CURVA_VELOCIDADE = 1.9;
 const PAINEL_CONTROLES = { x: 160, y: 534, w: 640, h: 54 };
 const BARRA_FORCA = { x: 176, y: 558, w: 292, h: 18 };
@@ -39,6 +44,7 @@ const els = {
 const telaConta = document.querySelector('#tela-conta');
 const jogoArea = document.querySelector('#jogo-area');
 const formConta = document.querySelector('#form-conta');
+const campoNome = document.querySelector('#campo-nome');
 const campoApelido = document.querySelector('#campo-apelido');
 const campoNascimento = document.querySelector('#campo-nascimento');
 const campoSenha = document.querySelector('#campo-senha');
@@ -295,92 +301,6 @@ function iniciarJogo() {
   atualizarHUD();
 }
 
-function lerContas() {
-  try {
-    const dados = JSON.parse(localStorage.getItem(CONTAS_KEY) || '{}');
-    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return {};
-    return dados;
-  } catch {
-    return {};
-  }
-}
-
-function salvarContas(contas) {
-  try {
-    localStorage.setItem(CONTAS_KEY, JSON.stringify(contas));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function chaveConta(apelido) {
-  return apelido.trim().toLocaleLowerCase('pt-BR');
-}
-
-function apelidoValido(apelido) {
-  if (apelido.length < 3 || apelido.length > 20) return false;
-  return /^[A-Za-zÀ-ÖØ-öø-ÿ]+$/.test(apelido);
-}
-
-function nascimentoValido(valor) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
-  const [ano, mes, dia] = valor.split('-').map(Number);
-  if (ano < 1900) return false;
-  const data = new Date(ano, mes - 1, dia);
-  if (
-    data.getFullYear() !== ano
-    || data.getMonth() !== mes - 1
-    || data.getDate() !== dia
-  ) {
-    return false;
-  }
-  const agora = new Date();
-  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-  return data <= hoje;
-}
-
-function gerarSalt() {
-  const bytes = new Uint8Array(16);
-  try {
-    if (window.crypto && window.crypto.getRandomValues) {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-    }
-  } catch {
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function hashSenha(senha, salt) {
-  const texto = `${salt}:${senha}`;
-  if (window.crypto && window.crypto.subtle) {
-    try {
-      const buffer = await window.crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(texto),
-      );
-      return Array.from(new Uint8Array(buffer))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
-    } catch {
-      // usa o hash alternativo abaixo
-    }
-  }
-  let h1 = 0xdeadbeef ^ texto.length;
-  let h2 = 0x41c6ce57 ^ texto.length;
-  for (let i = 0; i < texto.length; i += 1) {
-    const ch = texto.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
-}
-
 function mostrarAvisoConta(mensagem) {
   if (avisoConta) avisoConta.textContent = mensagem;
 }
@@ -401,27 +321,17 @@ function atualizarPerfil() {
     const recorde = Math.max(0, parseInt(contaAtual.recorde, 10) || 0);
     perfilRecorde.textContent = `🏆 ${recorde}`;
   }
-  perfil.title = `Partidas: ${contaAtual.partidas || 0} · Gols totais: ${contaAtual.totalGols || 0}`;
+  perfil.title = `${contaAtual.nome || ''} · Partidas: ${contaAtual.partidas || 0} · Gols totais: ${contaAtual.totalGols || 0}`;
 }
 
 function salvarProgressoConta() {
   if (!contaAtual) return;
-  const contas = lerContas();
-  const chave = chaveConta(contaAtual.apelido);
-  if (!contas[chave]) return;
-  contas[chave].recorde = contaAtual.recorde || 0;
-  contas[chave].totalGols = contaAtual.totalGols || 0;
-  contas[chave].partidas = contaAtual.partidas || 0;
-  salvarContas(contas);
+  atualizarConta(contaAtual);
 }
 
 function entrarNaConta(conta) {
   contaAtual = conta;
-  try {
-    localStorage.setItem(CONTA_ATIVA_KEY, chaveConta(conta.apelido));
-  } catch {
-    // segue sem lembrar a sessão
-  }
+  definirContaAtiva(conta);
   estado.autenticado = true;
   estado.arrastando = false;
   estado.arrastandoCurva = false;
@@ -439,11 +349,7 @@ function sairDaConta() {
   estado.autenticado = false;
   estado.arrastando = false;
   estado.arrastandoCurva = false;
-  try {
-    localStorage.removeItem(CONTA_ATIVA_KEY);
-  } catch {
-    // sem localStorage
-  }
+  limparContaAtiva();
   if (perfil) perfil.hidden = true;
   if (jogoArea) jogoArea.hidden = true;
   if (telaConta) telaConta.hidden = false;
@@ -453,10 +359,7 @@ function sairDaConta() {
 
 function restaurarSessao() {
   try {
-    const chave = localStorage.getItem(CONTA_ATIVA_KEY);
-    if (!chave) return false;
-    const contas = lerContas();
-    const conta = contas[chave];
+    const conta = contaAtiva();
     if (!conta) return false;
     entrarNaConta(conta);
     return true;
@@ -475,67 +378,30 @@ function mostrarTelaConta() {
 async function aoEnviarFormulario(evento) {
   evento.preventDefault();
   limparAvisoConta();
-  if (!campoApelido || !campoNascimento || !campoSenha || !btnEntrar) return;
+  if (!campoNome || !campoApelido || !campoNascimento || !campoSenha || !btnEntrar) return;
 
+  const nome = campoNome.value.trim();
   const apelido = campoApelido.value.trim();
   const nascimento = campoNascimento.value;
   const senha = campoSenha.value;
-
-  if (!apelidoValido(apelido)) {
-    mostrarAvisoConta('O apelido precisa ter de 3 a 20 letras, sem espaços.');
-    campoApelido.focus();
-    return;
-  }
-  if (!nascimentoValido(nascimento)) {
-    mostrarAvisoConta('Informe o dia em que você nasceu.');
-    campoNascimento.focus();
-    return;
-  }
-  if (senha.length < 4) {
-    mostrarAvisoConta('A senha precisa ter pelo menos 4 caracteres.');
-    campoSenha.focus();
-    return;
-  }
 
   btnEntrar.disabled = true;
   const textoOriginal = btnEntrar.textContent;
   btnEntrar.textContent = 'Salvando...';
   try {
-    const contas = lerContas();
-    const chave = chaveConta(apelido);
-    const existente = contas[chave];
-
-    if (existente) {
-      if (existente.nascimento !== nascimento) {
-        mostrarAvisoConta('Esse apelido já existe, mas a data de nascimento não confere.');
-        return;
-      }
-      const hash = await hashSenha(senha, existente.salt);
-      if (hash !== existente.senhaHash) {
-        mostrarAvisoConta('Senha incorreta para esse apelido.');
-        return;
-      }
-      entrarNaConta(existente);
-    } else {
-      const salt = gerarSalt();
-      const senhaHash = await hashSenha(senha, salt);
-      const novaConta = {
-        apelido,
-        nascimento,
-        salt,
-        senhaHash,
-        recorde: 0,
-        totalGols: 0,
-        partidas: 0,
-        criadoEm: Date.now(),
-      };
-      contas[chave] = novaConta;
-      if (!salvarContas(contas)) {
-        mostrarAvisoConta('Não foi possível salvar a conta neste navegador.');
-        return;
-      }
-      entrarNaConta(novaConta);
+    const resultado = await criarOuEntrarConta({
+      nome,
+      apelido,
+      nascimento,
+      senha,
+    });
+    if (!resultado.ok) {
+      mostrarAvisoConta(resultado.erro || 'Não foi possível criar a conta.');
+      return;
     }
+    entrarNaConta(resultado.conta);
+  } catch {
+    mostrarAvisoConta('Não foi possível salvar a conta neste navegador.');
   } finally {
     btnEntrar.disabled = false;
     btnEntrar.textContent = textoOriginal;
@@ -550,7 +416,7 @@ function configurarConta() {
   }
   if (formConta) formConta.addEventListener('submit', aoEnviarFormulario);
   if (btnSair) btnSair.addEventListener('click', sairDaConta);
-  for (const campo of [campoApelido, campoNascimento, campoSenha]) {
+  for (const campo of [campoNome, campoApelido, campoNascimento, campoSenha]) {
     if (campo) campo.addEventListener('input', limparAvisoConta);
   }
 }

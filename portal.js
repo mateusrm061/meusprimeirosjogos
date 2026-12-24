@@ -1,10 +1,30 @@
-const { jogos } = await import(`./jogos/catalogo.js?t=${Date.now()}`);
+const [{ jogos }, contas] = await Promise.all([
+  import(`./jogos/catalogo.js?t=${Date.now()}`),
+  import(`./biblioteca/contas.js?t=${Date.now()}`),
+]);
 
 const lista = document.querySelector('#lista-jogos');
 const saldoEl = document.querySelector('#saldoMoedas');
 const listaShop = document.querySelector('#lista-loja');
 const avisoLoja = document.querySelector('#aviso-loja');
 const listaSkins = document.querySelector('#lista-skins');
+
+const portaoJogos = document.querySelector('#portao-jogos');
+const conteudoLiberado = document.querySelector('#conteudo-liberado');
+const formContaPortal = document.querySelector('#form-conta-portal');
+const btnCriarConta = document.querySelector('#btn-criar-conta');
+const campoNome = document.querySelector('#campo-nome');
+const campoApelido = document.querySelector('#campo-apelido');
+const campoNascimento = document.querySelector('#campo-nascimento');
+const campoSenha = document.querySelector('#campo-senha');
+const avisoContaPortal = document.querySelector('#aviso-conta-portal');
+const btnEntrarPortal = document.querySelector('#btn-entrar-portal');
+const perfilPortal = document.querySelector('#perfil-portal');
+const perfilPortalNome = document.querySelector('#perfil-portal-nome');
+const perfilPortalApelido = document.querySelector('#perfil-portal-apelido');
+const btnSairPortal = document.querySelector('#btn-sair-portal');
+
+let usuarioAtual = null;
 
 const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
 const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
@@ -346,21 +366,138 @@ function criarCartao(jogo) {
   return link;
 }
 
-if (!lista) {
-  throw new Error('Elemento #lista-jogos não encontrado.');
+function mostrarAvisoPortal(mensagem) {
+  if (avisoContaPortal) avisoContaPortal.textContent = mensagem;
 }
 
-if (jogos.length === 0) {
-  const vazio = document.createElement('p');
-  vazio.className = 'vazio';
-  vazio.textContent =
-    'Nenhum jogo cadastrado ainda. Copie jogos/_modelo e registre o jogo em jogos/catalogo.js.';
-  lista.append(vazio);
-} else {
+function limparAvisoPortal() {
+  if (avisoContaPortal) avisoContaPortal.textContent = '';
+}
+
+function renderJogos() {
+  if (!lista) {
+    throw new Error('Elemento #lista-jogos não encontrado.');
+  }
+  lista.innerHTML = '';
+  if (jogos.length === 0) {
+    const vazio = document.createElement('p');
+    vazio.className = 'vazio';
+    vazio.textContent =
+      'Nenhum jogo cadastrado ainda. Copie jogos/_modelo e registre o jogo em jogos/catalogo.js.';
+    lista.append(vazio);
+    return;
+  }
   for (const jogo of jogos) {
     lista.append(criarCartao(jogo));
   }
 }
 
-renderLoja();
-window.addEventListener('storage', () => renderLoja());
+function aplicarContaPortal() {
+  const logado = !!usuarioAtual;
+
+  if (portaoJogos) portaoJogos.hidden = logado;
+  if (conteudoLiberado) conteudoLiberado.hidden = !logado;
+  if (perfilPortal) perfilPortal.hidden = !logado;
+
+  if (logado) {
+    if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.nome || usuarioAtual.apelido;
+    if (perfilPortalApelido) perfilPortalApelido.textContent = `@${usuarioAtual.apelido}`;
+    renderJogos();
+    renderLoja();
+  } else {
+    if (lista) lista.innerHTML = '';
+    if (listaShop) listaShop.innerHTML = '';
+    if (saldoEl) saldoEl.textContent = '0';
+    if (formContaPortal) formContaPortal.hidden = true;
+    if (btnCriarConta) btnCriarConta.hidden = false;
+    limparAvisoPortal();
+  }
+}
+
+function abrirFormularioConta() {
+  if (usuarioAtual) return;
+  if (formContaPortal) formContaPortal.hidden = false;
+  if (btnCriarConta) btnCriarConta.hidden = true;
+  if (campoNome) campoNome.focus();
+}
+
+if (btnCriarConta) {
+  btnCriarConta.addEventListener('click', abrirFormularioConta);
+}
+
+if (formContaPortal) {
+  formContaPortal.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limparAvisoPortal();
+
+    const nome = campoNome ? campoNome.value : '';
+    const apelido = campoApelido ? campoApelido.value : '';
+    const nascimento = campoNascimento ? campoNascimento.value : '';
+    const senha = campoSenha ? campoSenha.value : '';
+
+    if (btnEntrarPortal) {
+      btnEntrarPortal.disabled = true;
+      btnEntrarPortal.textContent = 'Salvando...';
+    }
+    try {
+      const resultado = await contas.criarOuEntrarConta({
+        nome,
+        apelido,
+        nascimento,
+        senha,
+      });
+      if (!resultado.ok) {
+        mostrarAvisoPortal(resultado.erro || 'Não foi possível criar a conta.');
+        return;
+      }
+      usuarioAtual = resultado.conta;
+      contas.definirContaAtiva(usuarioAtual);
+      formContaPortal.reset();
+      aplicarContaPortal();
+      const tituloJogos = document.querySelector('#titulo-jogos');
+      if (tituloJogos) tituloJogos.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch {
+      mostrarAvisoPortal('Não foi possível salvar a conta neste navegador.');
+    } finally {
+      if (btnEntrarPortal) {
+        btnEntrarPortal.disabled = false;
+        btnEntrarPortal.textContent = 'Criar conta e liberar jogos';
+      }
+    }
+  });
+}
+
+if (btnSairPortal) {
+  btnSairPortal.addEventListener('click', () => {
+    usuarioAtual = null;
+    contas.limparContaAtiva();
+    aplicarContaPortal();
+  });
+}
+
+for (const campo of [campoNome, campoApelido, campoNascimento, campoSenha]) {
+  if (campo) campo.addEventListener('input', limparAvisoPortal);
+}
+
+if (campoNascimento) {
+  const hoje = new Date();
+  const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  campoNascimento.max = isoHoje;
+}
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#criar-conta') abrirFormularioConta();
+});
+
+const contaRestaurada = contas.contaAtiva();
+if (contaRestaurada) usuarioAtual = contaRestaurada;
+aplicarContaPortal();
+if (!usuarioAtual && window.location.hash === '#criar-conta') {
+  abrirFormularioConta();
+}
+
+window.addEventListener('storage', () => {
+  const ativa = contas.contaAtiva();
+  usuarioAtual = ativa || null;
+  aplicarContaPortal();
+});

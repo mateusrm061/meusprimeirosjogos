@@ -18,6 +18,14 @@
         <p class="subtitulo">
           Uma coleção de joguinhos feitos para rodar direto no navegador.
         </p>
+        <div id="perfil-portal" class="perfil-portal" hidden>
+          <span class="perfil-avatar" aria-hidden="true">👤</span>
+          <span class="perfil-dados">
+            <strong id="perfil-portal-nome"></strong>
+            <small id="perfil-portal-apelido"></small>
+          </span>
+          <button type="button" id="btn-sair-portal" class="btn-sair-portal">Sair</button>
+        </div>
       </div>
       <div class="cabecalho-lateral">
         <section class="catalogo-skins" aria-labelledby="titulo-catalogo-skins">
@@ -42,27 +50,108 @@
     </header>
 
     <main class="conteudo">
-      <section class="loja" aria-labelledby="titulo-loja">
-        <div class="loja-topo">
-          <div>
-            <h2 id="titulo-loja">Lojinha</h2>
-            <p class="loja-sub">
-              Use as moedas que você juntou no Alex Kid antes de escolher seu jogo.
-            </p>
-          </div>
-          <div class="saldo-moedas" aria-live="polite">
-            <span class="icone" aria-hidden="true">🪙</span>
-            <span><strong id="saldoMoedas">0</strong> moedas</span>
-          </div>
-        </div>
-        <div id="lista-loja" class="grade-loja"></div>
-        <p id="aviso-loja" class="aviso-loja" role="status"></p>
+      <section id="portao-jogos" class="portao-jogos" aria-labelledby="titulo-portao">
+        <div class="portao-icone" aria-hidden="true">🔒</div>
+        <p class="portao-selo">Acesso aos jogos</p>
+        <h2 id="titulo-portao">Crie sua conta para liberar os jogos</h2>
+        <p class="portao-texto">
+          Antes de jogar, crie sua conta com nome, apelido, dia em que nasceu e senha.
+          Depois de criar a conta, todos os jogos são liberados.
+        </p>
+
+        <button type="button" id="btn-criar-conta" class="btn-criar-conta">
+          Criar conta para jogar
+        </button>
+
+        <form id="form-conta-portal" class="form-conta-portal" novalidate hidden>
+          <label class="campo" for="campo-nome">
+            <span>Nome</span>
+            <input
+              id="campo-nome"
+              name="nome"
+              type="text"
+              minlength="2"
+              maxlength="40"
+              autocomplete="name"
+              placeholder="Seu nome"
+              required
+            />
+          </label>
+
+          <label class="campo" for="campo-apelido">
+            <span>Apelido</span>
+            <input
+              id="campo-apelido"
+              name="apelido"
+              type="text"
+              minlength="3"
+              maxlength="20"
+              autocomplete="nickname"
+              placeholder="3 a 20 letras"
+              required
+            />
+            <small>De 3 a 20 letras, sem espaços.</small>
+          </label>
+
+          <label class="campo" for="campo-nascimento">
+            <span>Dia em que nasceu</span>
+            <input
+              id="campo-nascimento"
+              name="nascimento"
+              type="date"
+              autocomplete="bday"
+              required
+            />
+          </label>
+
+          <label class="campo" for="campo-senha">
+            <span>Senha da conta</span>
+            <input
+              id="campo-senha"
+              name="senha"
+              type="password"
+              minlength="4"
+              maxlength="64"
+              autocomplete="new-password"
+              placeholder="Mínimo 4 caracteres"
+              required
+            />
+          </label>
+
+          <p id="aviso-conta-portal" class="aviso-conta" role="alert"></p>
+
+          <button type="submit" id="btn-entrar-portal" class="btn-entrar">
+            Criar conta e liberar jogos
+          </button>
+          <p class="conta-dica">
+            Já tem uma conta? Use o mesmo apelido, data de nascimento e senha para entrar.
+          </p>
+        </form>
       </section>
 
-      <section aria-labelledby="titulo-jogos">
-        <h2 id="titulo-jogos">Jogos disponíveis</h2>
-        <div id="lista-jogos" class="grade-jogos"></div>
-      </section>
+      <div id="conteudo-liberado" hidden>
+        <section class="loja" aria-labelledby="titulo-loja">
+          <div class="loja-topo">
+            <div>
+              <h2 id="titulo-loja">Lojinha</h2>
+              <p class="loja-sub">
+                Use as moedas que você juntou no Alex Kid antes de escolher seu jogo.
+              </p>
+            </div>
+            <div class="saldo-moedas" aria-live="polite">
+              <span class="icone" aria-hidden="true">🪙</span>
+              <span><strong id="saldoMoedas">0</strong> moedas</span>
+            </div>
+          </div>
+          <div id="lista-loja" class="grade-loja"></div>
+          <p id="aviso-loja" class="aviso-loja" role="status"></p>
+        </section>
+
+        <section aria-labelledby="titulo-jogos">
+          <h2 id="titulo-jogos">Jogos disponíveis</h2>
+          <div id="lista-jogos" class="grade-jogos"></div>
+        </section>
+      </div>
     </main>
 
     <script type="module">
