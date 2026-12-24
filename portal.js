@@ -249,6 +249,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_carro',
     tipo: 'unico',
   },
+  {
+    id: 'skin_boneco_neve',
+    icone: '⛄',
+    nome: 'Boneco de Neve',
+    descricao: 'Transforma o Alex Kid em um boneco de neve que lança bolas de neve.',
+    preco: 200,
+    chave: 'alexkid_skin_boneco_neve',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {

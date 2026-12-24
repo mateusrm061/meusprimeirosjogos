@@ -223,6 +223,7 @@
   const SKIN_EMPRESARIO_KEY = 'alexkid_skin_empresario';
   const SKIN_VIDEOGAME_KEY = 'alexkid_skin_videogame';
   const SKIN_CARRO_KEY = 'alexkid_skin_carro';
+  const SKIN_BONECO_NEVE_KEY = 'alexkid_skin_boneco_neve';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -237,6 +238,7 @@
   let skinEmpresario = false;
   let skinVideogame = false;
   let skinCarro = false;
+  let skinBonecoNeve = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -257,6 +259,7 @@
     skinEmpresario = lerFlag(SKIN_EMPRESARIO_KEY);
     skinVideogame = lerFlag(SKIN_VIDEOGAME_KEY);
     skinCarro = lerFlag(SKIN_CARRO_KEY);
+    skinBonecoNeve = lerFlag(SKIN_BONECO_NEVE_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -271,6 +274,7 @@
       skin_empresario: skinEmpresario,
       skin_videogame: skinVideogame,
       skin_carro: skinCarro,
+      skin_boneco_neve: skinBonecoNeve,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -284,6 +288,7 @@
       skinEmpresario = skinAtiva === 'skin_empresario';
       skinVideogame = skinAtiva === 'skin_videogame';
       skinCarro = skinAtiva === 'skin_carro';
+      skinBonecoNeve = skinAtiva === 'skin_boneco_neve';
     }
   }
   let camX = 0;
@@ -604,6 +609,28 @@
     ".kknnkk..kknnkk.",
     ".kknnkk..kknnkk.",
   ];
+  // Skin Boneco de Neve: cartola preta, cachecol vermelho, nariz de cenoura, botões e braços de graveto
+  const BONECO_NEVE = [
+    ".....kkkkkk.....",
+    "....kkkkkkkk....",
+    "....kkkkkkkk....",
+    "....zzzzzzzz....",
+    "...wwwwwwwwww...",
+    "..wwwwwwwwwwww..",
+    "..wwwwwwwwwwww..",
+    "..wwoowwwwooww..",
+    "..wwwwwaawwwww..",
+    "..wwwwwwwwwwww..",
+    "..zzzzzzzzzzzz..",
+    "....wwwwwwww....",
+    "d..wwwwwwwwww..d",
+    ".dwwwwwwwwwwwwd.",
+    "..wwwwwkkwwwww..",
+    "..wwwwwwwwwwww..",
+    "..wwwwwwwwwwww..",
+    "...wwwwwwwwww...",
+    "....wwwwwwww....",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -731,6 +758,16 @@
     "..kkkk....kkkk..",
     ".kkkkkk..kknnkk.",
     ".kknnkk..kkkkkk.",
+  ]);
+  const BONECO_NEVE_WALK_A = criarQuadro(BONECO_NEVE, 16, [
+    "...wwwwwwwwww...",
+    "..wwwwwwwwwwww..",
+    "....wwwwwwww....",
+  ]);
+  const BONECO_NEVE_WALK_B = criarQuadro(BONECO_NEVE, 16, [
+    "..wwwwwwwwwwww..",
+    "....wwwwwwww....",
+    "...wwwwwwwwww...",
   ]);
 
   // ===== Construção do nível =====
@@ -2720,6 +2757,10 @@
   }
 
   function drawSurfboard(x, y, dir, rot) {
+    if (skinBonecoNeve) {
+      drawBolaDeNeve(x, y, dir, rot);
+      return;
+    }
     if (skinCarro) {
       drawBarulho(x, y, dir, rot);
       return;
@@ -2804,25 +2845,29 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinCarro
-      ? CARRO
-      : (skinVideogame
-        ? VIDEOGAME
-        : (skinEmpresario
-          ? EMPRESARIO
-          : (skinMacaco
-            ? MACACO
-            : (skinPinguim
-              ? PINGUIM
-              : (skinPapaiNoel
-                ? PAPAI_NOEL
-                : (skinCachorro
-                  ? CACHORRO
-                  : (skinTigre
-                    ? TIGRE
-                    : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX))))))))));
+    let spr = skinBonecoNeve
+      ? BONECO_NEVE
+      : (skinCarro
+        ? CARRO
+        : (skinVideogame
+          ? VIDEOGAME
+          : (skinEmpresario
+            ? EMPRESARIO
+            : (skinMacaco
+              ? MACACO
+              : (skinPinguim
+                ? PINGUIM
+                : (skinPapaiNoel
+                  ? PAPAI_NOEL
+                  : (skinCachorro
+                    ? CACHORRO
+                    : (skinTigre
+                      ? TIGRE
+                      : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))))))))));
     if (andando) {
-      if (skinCarro) {
+      if (skinBonecoNeve) {
+        spr = passo === 0 ? BONECO_NEVE_WALK_A : BONECO_NEVE_WALK_B;
+      } else if (skinCarro) {
         spr = passo === 0 ? CARRO_WALK_A : CARRO_WALK_B;
       } else if (skinVideogame) {
         spr = passo === 0 ? VIDEOGAME_WALK_A : VIDEOGAME_WALK_B;
