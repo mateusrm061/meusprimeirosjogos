@@ -15,23 +15,93 @@
       <header class="topo">
         <a href="../../index.html">← Voltar ao portal</a>
         <h1>⚽ Faltas com Barreira <span class="selo">5 cobranças</span></h1>
-        <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
+        <div class="topo-acoes">
+          <div id="perfil" class="perfil" hidden>
+            <span id="perfil-apelido" class="perfil-apelido"></span>
+            <span id="perfil-recorde" class="perfil-recorde"></span>
+            <button type="button" id="btn-sair" class="btn-perfil">Sair</button>
+          </div>
+          <button type="button" class="btn-tela-cheia" id="btn-tela-cheia">⛶ Tela cheia</button>
+        </div>
       </header>
 
-      <section class="hud" aria-label="Placar">
-        <div class="gols">Gols <strong id="gols">0</strong></div>
-        <div class="barreira">Barreira <strong id="barreira">0</strong></div>
-        <div class="cobrancas">Cobranças <strong id="cobrancas">0/5</strong></div>
-        <div class="recorde">Recorde <strong id="recorde">0</strong></div>
+      <section id="tela-conta" class="conta-painel" aria-labelledby="titulo-conta">
+        <div class="conta-cabecalho">
+          <p class="conta-selo">Antes de jogar</p>
+          <h2 id="titulo-conta">Salve o seu progresso</h2>
+          <p class="conta-sub">
+            Crie um apelido para guardar seu recorde, gols e partidas neste navegador. Não use seu nome real!
+          </p>
+        </div>
+
+        <form id="form-conta" class="form-conta" novalidate>
+          <label class="campo" for="campo-apelido">
+            <span>Apelido</span>
+            <input
+              id="campo-apelido"
+              name="apelido"
+              type="text"
+              minlength="3"
+              maxlength="20"
+              autocomplete="nickname"
+              placeholder="3 a 20 letras"
+              required
+            />
+            <small>De 3 a 20 letras, sem espaços.</small>
+          </label>
+
+          <label class="campo" for="campo-nascimento">
+            <span>Dia em que nasceu</span>
+            <input
+              id="campo-nascimento"
+              name="nascimento"
+              type="date"
+              autocomplete="bday"
+              required
+            />
+          </label>
+
+          <label class="campo" for="campo-senha">
+            <span>Senha da conta</span>
+            <input
+              id="campo-senha"
+              name="senha"
+              type="password"
+              minlength="4"
+              maxlength="64"
+              autocomplete="new-password"
+              placeholder="Mínimo 4 caracteres"
+              required
+            />
+          </label>
+
+          <p id="aviso-conta" class="aviso-conta" role="alert"></p>
+
+          <button type="submit" id="btn-entrar" class="btn-entrar">
+            Salvar progresso e jogar
+          </button>
+          <p class="conta-dica">
+            Já tem uma conta? Use o mesmo apelido, data de nascimento e senha para entrar.
+          </p>
+        </form>
       </section>
 
-      <div class="tela-wrap">
-        <canvas id="tela" aria-label="Área do jogo Faltas com Barreira"></canvas>
-      </div>
+      <div id="jogo-area" class="jogo-area" hidden>
+        <section class="hud" aria-label="Placar">
+          <div class="gols">Gols <strong id="gols">0</strong></div>
+          <div class="barreira">Barreira <strong id="barreira">0</strong></div>
+          <div class="cobrancas">Cobranças <strong id="cobrancas">0/5</strong></div>
+          <div class="recorde">Recorde <strong id="recorde">0</strong></div>
+        </section>
 
-      <p class="ajuda">
-        Arraste a bola com o dedo (ou mouse) para mirar e solte na barra de força: no verde é um chute forte que o goleiro não consegue defender se a bola for no gol, no amarelo é um passe mais fraco e no vermelho a bola vai para fora. Quanto mais você segura e mexe, menor o verde fica. Use a barra CURVA para entortar a bola!
-      </p>
+        <div class="tela-wrap">
+          <canvas id="tela" aria-label="Área do jogo Faltas com Barreira"></canvas>
+        </div>
+
+        <p class="ajuda">
+          Arraste a bola com o dedo (ou mouse) para mirar e solte na barra de força: no verde é um chute forte que o goleiro não consegue defender se a bola for no gol, no amarelo é um passe mais fraco e no vermelho a bola vai para fora. Quanto mais você segura e mexe, menor o verde fica. Use a barra CURVA para entortar a bola!
+        </p>
+      </div>
     </main>
 
     <script type="module">
