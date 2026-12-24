@@ -13,7 +13,10 @@ const BOLA_INICIO = { x: 480, y: 470 };
 const BOLA_RAIO = 12;
 const TOTAL_CHUTES = 5;
 const RECORDE_KEY = 'faltas_barreira_recorde';
-const ARRASTO_MAX = 320;
+const CURVA_VELOCIDADE = 1.9;
+const PAINEL_CONTROLES = { x: 160, y: 534, w: 640, h: 54 };
+const BARRA_FORCA = { x: 176, y: 558, w: 292, h: 18 };
+const BARRA_CURVA = { x: 492, y: 558, w: 292, h: 18 };
 const VERDE_MEIA_INICIAL = 0.15;
 const VERDE_MEIA_MIN = 0.045;
 const VERDE_ENCOLHE_MOVIMENTO = 0.00035;
@@ -60,6 +63,10 @@ const estado = {
   recorde: lerRecorde(),
   novoRecorde: false,
   verdeMeiaLargura: VERDE_MEIA_INICIAL,
+  barraP: 0.15,
+  barraDir: 1,
+  barraVel: 0.85,
+  curva: 0,
   bolaInicio: { x: BOLA_INICIO.x, y: BOLA_INICIO.y },
   bola: {
     x: BOLA_INICIO.x,
@@ -71,6 +78,7 @@ const estado = {
   parede: [],
   goleiro: { x: 480, y: GOLEIRO_Y, puloT: 0, ladoPulo: 0 },
   arrastando: false,
+  arrastandoCurva: false,
   ponteiro: { x: BOLA_INICIO.x, y: BOLA_INICIO.y - 170 },
   mira: {
     dx: 0,
@@ -191,8 +199,19 @@ function atualizarMira() {
   estado.mira.dy = distancia > 0 ? dy / distancia : -1;
   estado.mira.distancia = distancia;
   estado.mira.valida = valida;
-  const p = limitar(distancia / ARRASTO_MAX, 0, 1);
+  const p = limitar(estado.barraP, 0, 1);
   estado.mira.forca = { p, ...classificarForca(p) };
+}
+
+function atualizarCurva(x) {
+  const valor = limitar(((x - BARRA_CURVA.x) / BARRA_CURVA.w) * 2 - 1, -1, 1);
+  estado.curva = Math.abs(valor) < 0.08 ? 0 : valor;
+}
+
+function rotuloCurva(valor) {
+  if (valor < -0.08) return 'ESQUERDA';
+  if (valor > 0.08) return 'DIREITA';
+  return 'RETA';
 }
 
 function escolherBolaInicio() {
@@ -229,9 +248,14 @@ function prepararCobranca() {
   estado.fase = 'mira';
   estado.tempoResultado = 0;
   estado.arrastando = false;
+  estado.arrastandoCurva = false;
   estado.banner = '';
   estado.bannerT = 0;
   estado.verdeMeiaLargura = VERDE_MEIA_INICIAL;
+  estado.barraP = realAleatorio(0.08, 0.22);
+  estado.barraDir = 1;
+  estado.barraVel = realAleatorio(0.78, 0.95);
+  estado.curva = 0;
 
   const inicio = escolherBolaInicio();
   estado.bolaInicio.x = inicio.x;
@@ -338,6 +362,7 @@ function chutar() {
   estado.bola.rot = 0;
   estado.fase = 'chute';
   estado.arrastando = false;
+  estado.arrastandoCurva = false;
   estado.banner = '';
   estado.bannerT = 0;
   estado.ondas.push({ x: estado.bola.x, y: estado.bola.y, raio: BOLA_RAIO, vida: 0.5 });
@@ -444,10 +469,20 @@ function atualizar(dt) {
   if (estado.fase === 'mira') {
     estado.goleiro.x = 480 + Math.sin(estado.tempo * 1.8) * 52;
     estado.goleiro.puloT = 0;
+
+    estado.barraP += estado.barraDir * estado.barraVel * dt;
+    if (estado.barraP >= 1) {
+      estado.barraP = 1;
+      estado.barraDir = -1;
+    } else if (estado.barraP <= 0) {
+      estado.barraP = 0;
+      estado.barraDir = 1;
+    }
+
     if (estado.arrastando) {
       encolherVerde(dt * VERDE_ENCOLHE_TEMPO);
-      atualizarMira();
     }
+    atualizarMira();
   } else if (estado.fase === 'chute') {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
@@ -458,6 +493,16 @@ function atualizar(dt) {
     estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
 
     b.rot += dt * 16;
+
+    const giro = estado.curva * CURVA_VELOCIDADE * dt;
+    if (giro !== 0) {
+      const cos = Math.cos(giro);
+      const sin = Math.sin(giro);
+      const vx = b.vx * cos - b.vy * sin;
+      const vy = b.vx * sin + b.vy * cos;
+      b.vx = vx;
+      b.vy = vy;
+    }
 
     const velocidade = Math.hypot(b.vx, b.vy);
     const passos = Math.max(1, Math.ceil((velocidade * dt) / 7));
@@ -517,6 +562,24 @@ canvas.addEventListener('pointerdown', (evento) => {
   }
   if (estado.fase !== 'mira') return;
 
+  const naCurva = p.x >= BARRA_CURVA.x - 10
+    && p.x <= BARRA_CURVA.x + BARRA_CURVA.w + 10
+    && p.y >= PAINEL_CONTROLES.y + 4
+    && p.y <= PAINEL_CONTROLES.y + PAINEL_CONTROLES.h - 4;
+  if (naCurva) {
+    estado.arrastandoCurva = true;
+    estado.arrastando = false;
+    atualizarCurva(p.x);
+    canvas.setPointerCapture?.(evento.pointerId);
+    return;
+  }
+
+  const noPainel = p.x >= PAINEL_CONTROLES.x
+    && p.x <= PAINEL_CONTROLES.x + PAINEL_CONTROLES.w
+    && p.y >= PAINEL_CONTROLES.y
+    && p.y <= PAINEL_CONTROLES.y + PAINEL_CONTROLES.h;
+  if (noPainel) return;
+
   const b = estado.bola;
   if (Math.hypot(p.x - b.x, p.y - b.y) > 120) {
     estado.ondas.push({ x: p.x, y: p.y, raio: 4, vida: 0.4, miss: true });
@@ -531,6 +594,12 @@ canvas.addEventListener('pointerdown', (evento) => {
 }, { passive: false });
 
 canvas.addEventListener('pointermove', (evento) => {
+  if (estado.arrastandoCurva) {
+    evento.preventDefault();
+    const p = coordenadasCanvas(evento);
+    atualizarCurva(p.x);
+    return;
+  }
   if (!estado.arrastando) return;
   evento.preventDefault();
   const p = coordenadasCanvas(evento);
@@ -542,6 +611,10 @@ canvas.addEventListener('pointermove', (evento) => {
 }, { passive: false });
 
 function soltarPonteiro(evento) {
+  if (estado.arrastandoCurva) {
+    estado.arrastandoCurva = false;
+    return;
+  }
   if (!estado.arrastando) return;
   if (evento) {
     const p = coordenadasCanvas(evento);
@@ -563,19 +636,22 @@ canvas.addEventListener('pointerup', (evento) => {
 
 canvas.addEventListener('pointercancel', () => {
   estado.arrastando = false;
+  estado.arrastandoCurva = false;
 });
 
 window.addEventListener('pointerup', (evento) => {
-  if (!estado.arrastando) return;
+  if (!estado.arrastando && !estado.arrastandoCurva) return;
   soltarPonteiro(evento);
 });
 
 window.addEventListener('pointercancel', () => {
   estado.arrastando = false;
+  estado.arrastandoCurva = false;
 });
 
 window.addEventListener('blur', () => {
   estado.arrastando = false;
+  estado.arrastandoCurva = false;
 });
 
 window.addEventListener('keydown', (evento) => {
@@ -819,6 +895,33 @@ function desenharGoleiro(ctx) {
   ctx.restore();
 }
 
+function simularTrajetoria(dx, dy, velocidade, curva) {
+  const b = estado.bola;
+  let x = b.x;
+  let y = b.y;
+  const angulo = Math.atan2(dy, dx);
+  let vx = Math.cos(angulo) * velocidade;
+  let vy = Math.sin(angulo) * velocidade;
+  const pontos = [{ x, y }];
+  const dt = 1 / 120;
+
+  for (let i = 0; i < 480; i += 1) {
+    const giro = curva * CURVA_VELOCIDADE * dt;
+    const cos = Math.cos(giro);
+    const sin = Math.sin(giro);
+    const nvx = vx * cos - vy * sin;
+    const nvy = vx * sin + vy * cos;
+    vx = nvx;
+    vy = nvy;
+    x += vx * dt;
+    y += vy * dt;
+    pontos.push({ x, y });
+    if (y <= GOL.linhaY) break;
+    if (x < 0 || x > LARGURA || y > ALTURA) break;
+  }
+  return pontos;
+}
+
 function desenharMira(ctx) {
   const b = estado.bola;
 
@@ -834,7 +937,7 @@ function desenharMira(ctx) {
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 17px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Arraste a bola para mirar ↑', b.x, b.y - 42);
+      ctx.fillText('Arraste a bola e solte no verde ↑', b.x, b.y - 42);
     }
     ctx.restore();
   }
@@ -842,29 +945,29 @@ function desenharMira(ctx) {
   if (estado.fase !== 'mira' || !estado.arrastando) return;
 
   const m = estado.mira;
-  const cor = m.valida ? '#fde047' : '#94a3b8';
-
-  let tMax = Infinity;
-  if (m.dx !== 0) {
-    const tx = m.dx > 0 ? (LARGURA - 10 - b.x) / m.dx : (10 - b.x) / m.dx;
-    if (tx > 0) tMax = Math.min(tMax, tx);
-  }
-  if (m.dy < 0) {
-    const ty = (GOL.linhaY - b.y) / m.dy;
-    if (ty > 0) tMax = Math.min(tMax, ty);
-  } else if (m.dy > 0) {
-    const ty = (ALTURA - 10 - b.y) / m.dy;
-    if (ty > 0) tMax = Math.min(tMax, ty);
-  }
-  if (!isFinite(tMax) || tMax <= 0) tMax = 0;
-
-  const fimX = limitar(b.x + m.dx * tMax, 10, LARGURA - 10);
-  const fimY = limitar(b.y + m.dy * tMax, GOL.linhaY, ALTURA - 10);
-  const comprimento = Math.hypot(fimX - b.x, fimY - b.y);
-
   ctx.save();
 
-  // Linha pontilhada da mira
+  if (!m.valida) {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(estado.ponteiro.x, estado.ponteiro.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Arraste para cima ↑', estado.ponteiro.x, estado.ponteiro.y + 38);
+    ctx.restore();
+    return;
+  }
+
+  const cor = '#fde047';
+  const pontos = simularTrajetoria(m.dx, m.dy, 900, estado.curva);
+
+  // Linha pontilhada da mira (acompanha a curva)
   ctx.strokeStyle = cor;
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
@@ -872,33 +975,43 @@ function desenharMira(ctx) {
   ctx.lineDashOffset = -(estado.tempo * 75) % 23;
   ctx.globalAlpha = 0.9;
   ctx.beginPath();
-  ctx.moveTo(b.x, b.y);
-  ctx.lineTo(fimX, fimY);
+  ctx.moveTo(pontos[0].x, pontos[0].y);
+  for (let i = 1; i < pontos.length; i += 1) {
+    ctx.lineTo(pontos[i].x, pontos[i].y);
+  }
   ctx.stroke();
   ctx.setLineDash([]);
 
   // Pontinhos ao longo da trajetória
   ctx.fillStyle = cor;
-  for (let d = 46; d < comprimento; d += 42) {
-    const p = d / comprimento;
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    ctx.arc(b.x + (fimX - b.x) * p, b.y + (fimY - b.y) * p, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+  let percorrido = 0;
+  for (let i = 1; i < pontos.length; i += 1) {
+    const dxp = pontos[i].x - pontos[i - 1].x;
+    const dyp = pontos[i].y - pontos[i - 1].y;
+    percorrido += Math.hypot(dxp, dyp);
+    if (percorrido >= 42) {
+      percorrido = 0;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(pontos[i].x, pontos[i].y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+
+  const fim = pontos[pontos.length - 1];
 
   // Alvo
   ctx.globalAlpha = 1;
   ctx.strokeStyle = cor;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(fimX, fimY, 12, 0, Math.PI * 2);
+  ctx.arc(fim.x, fim.y, 12, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(fimX - 18, fimY);
-  ctx.lineTo(fimX + 18, fimY);
-  ctx.moveTo(fimX, fimY - 18);
-  ctx.lineTo(fimX, fimY + 18);
+  ctx.moveTo(fim.x - 18, fim.y);
+  ctx.lineTo(fim.x + 18, fim.y);
+  ctx.moveTo(fim.x, fim.y - 18);
+  ctx.lineTo(fim.x, fim.y + 18);
   ctx.stroke();
 
   // Marcador do dedo / mouse
@@ -913,7 +1026,7 @@ function desenharMira(ctx) {
   ctx.stroke();
 
   // Anel de força ao redor da bola
-  const forca = limitar(m.distancia / ARRASTO_MAX, 0, 1);
+  const forca = limitar(m.forca.p, 0, 1);
   ctx.strokeStyle = m.forca.cor;
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -1017,14 +1130,18 @@ function retanguloArredondado(ctx, x, y, w, h, r) {
 }
 
 function desenharBarraForca(ctx) {
-  const px = 290;
-  const py = 534;
-  const pw = 380;
-  const ph = 54;
-  const bx = 304;
-  const by = 556;
-  const bw = 352;
-  const bh = 18;
+  const px = PAINEL_CONTROLES.x;
+  const py = PAINEL_CONTROLES.y;
+  const pw = PAINEL_CONTROLES.w;
+  const ph = PAINEL_CONTROLES.h;
+  const fx = BARRA_FORCA.x;
+  const fy = BARRA_FORCA.y;
+  const fw = BARRA_FORCA.w;
+  const fh = BARRA_FORCA.h;
+  const cx = BARRA_CURVA.x;
+  const cy = BARRA_CURVA.y;
+  const cw = BARRA_CURVA.w;
+  const ch = BARRA_CURVA.h;
   const forca = estado.mira.forca;
 
   ctx.save();
@@ -1037,22 +1154,39 @@ function desenharBarraForca(ctx) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
+  // Divisória entre força e curva
+  const divX = (fx + fw + cx) / 2;
+  ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(divX, py + 10);
+  ctx.lineTo(divX, py + ph - 10);
+  ctx.stroke();
+
   // Rótulos
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.font = 'bold 11px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillText('FORÇA', px + 14, py + 14);
+  ctx.fillText('FORÇA', fx, py + 14);
   ctx.textAlign = 'right';
   ctx.fillStyle = forca.cor;
-  ctx.fillText(forca.rotulo, px + pw - 14, py + 14);
+  ctx.fillText(forca.rotulo, fx + fw, py + 14);
 
-  // Fundo da barra
-  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('CURVA', cx, py + 14);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = estado.curva < -0.08
+    ? '#7dd3fc'
+    : (estado.curva > 0.08 ? '#fdba74' : '#e2e8f0');
+  ctx.fillText(rotuloCurva(estado.curva), cx + cw, py + 14);
+
+  // ===== Barra de força =====
+  retanguloArredondado(ctx, fx, fy, fw, fh, 7);
   ctx.fillStyle = 'rgba(15,23,42,0.9)';
   ctx.fill();
 
-  // Segmentos: vermelho, amarelo, verde no meio (diminui ao segurar/mexer), amarelo e vermelho
   const verdeInicio = 0.5 - estado.verdeMeiaLargura;
   const verdeFim = 0.5 + estado.verdeMeiaLargura;
   const segmentos = [
@@ -1063,44 +1197,84 @@ function desenharBarraForca(ctx) {
     [0.85, 1, '#ef4444'],
   ];
   ctx.save();
-  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  retanguloArredondado(ctx, fx, fy, fw, fh, 7);
   ctx.clip();
   for (const [a, b, cor] of segmentos) {
     ctx.fillStyle = cor;
     ctx.globalAlpha = 0.86;
-    ctx.fillRect(bx + a * bw, by, (b - a) * bw, bh);
+    ctx.fillRect(fx + a * fw, fy, (b - a) * fw, fh);
   }
   ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(2,6,23,0.55)';
   ctx.lineWidth = 1.5;
   for (const corte of [0.15, verdeInicio, verdeFim, 0.85]) {
-    const cx = bx + corte * bw;
+    const corteX = fx + corte * fw;
     ctx.beginPath();
-    ctx.moveTo(cx, by);
-    ctx.lineTo(cx, by + bh);
+    ctx.moveTo(corteX, fy);
+    ctx.lineTo(corteX, fy + fh);
     ctx.stroke();
   }
   ctx.restore();
 
-  // Contorno da barra
-  retanguloArredondado(ctx, bx, by, bw, bh, 7);
+  retanguloArredondado(ctx, fx, fy, fw, fh, 7);
   ctx.strokeStyle = 'rgba(226,232,240,0.35)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Marcador de força
-  const mx = bx + limitar(forca.p, 0, 1) * bw;
+  const mx = fx + limitar(forca.p, 0, 1) * fw;
   ctx.fillStyle = '#f8fafc';
   ctx.strokeStyle = 'rgba(2,6,23,0.85)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(mx, by - 2);
-  ctx.lineTo(mx - 7, by - 12);
-  ctx.lineTo(mx + 7, by - 12);
+  ctx.moveTo(mx, fy - 2);
+  ctx.lineTo(mx - 7, fy - 12);
+  ctx.lineTo(mx + 7, fy - 12);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillRect(mx - 2, by - 2, 4, bh + 4);
+  ctx.fillRect(mx - 2, fy - 2, 4, fh + 4);
+
+  // ===== Barra de curva =====
+  retanguloArredondado(ctx, cx, cy, cw, ch, 7);
+  ctx.fillStyle = 'rgba(15,23,42,0.9)';
+  ctx.fill();
+
+  const gradienteCurva = ctx.createLinearGradient(cx, 0, cx + cw, 0);
+  gradienteCurva.addColorStop(0, '#0ea5e9');
+  gradienteCurva.addColorStop(0.5, '#64748b');
+  gradienteCurva.addColorStop(1, '#f97316');
+  ctx.save();
+  retanguloArredondado(ctx, cx, cy, cw, ch, 7);
+  ctx.clip();
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = gradienteCurva;
+  ctx.fillRect(cx, cy, cw, ch);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx + cw / 2, cy);
+  ctx.lineTo(cx + cw / 2, cy + ch);
+  ctx.stroke();
+  ctx.restore();
+
+  retanguloArredondado(ctx, cx, cy, cw, ch, 7);
+  ctx.strokeStyle = 'rgba(226,232,240,0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const kx = cx + ((estado.curva + 1) / 2) * cw;
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = 'rgba(2,6,23,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(kx, cy + ch / 2, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(kx, cy + ch / 2, 3, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }
