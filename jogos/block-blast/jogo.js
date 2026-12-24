@@ -558,13 +558,6 @@ function desenharTabuleiro(ctx) {
       const valor = estado.tabuleiro[r][c];
       if (valor >= 0) {
         desenharBloco(ctx, x, y, CELULA, valor);
-      } else {
-        retanguloArredondado(ctx, x + 4, y + 4, CELULA - 8, CELULA - 8, 10);
-        ctx.fillStyle = 'rgba(255,255,255,0.045)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(148,163,184,0.1)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
       }
     }
   }
