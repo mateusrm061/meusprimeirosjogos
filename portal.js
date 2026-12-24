@@ -15,6 +15,8 @@ const formContaPortal = document.querySelector('#form-conta-portal');
 const btnCriarConta = document.querySelector('#btn-criar-conta');
 const cartaoContaLateral = document.querySelector('#cartao-conta-lateral');
 const btnCriarContaLado = document.querySelector('#btn-criar-conta-lado');
+const btnEntrarContaLado = document.querySelector('#btn-entrar-conta-lado');
+const contaModoTitulo = document.querySelector('#conta-modo-titulo');
 const campoApelido = document.querySelector('#campo-apelido');
 const campoNascimento = document.querySelector('#campo-nascimento');
 const campoSenha = document.querySelector('#campo-senha');
@@ -58,6 +60,7 @@ const listaMeusAmigos = document.querySelector('#lista-meus-amigos');
 
 let usuarioAtual = null;
 let doacaoPendente = null;
+let modoConta = 'criar';
 
 const CATALOGO_KEY = 'mpj_catalogo_custom_v1';
 
@@ -512,6 +515,7 @@ function aplicarContaPortal() {
     if (formContaPortal) formContaPortal.hidden = true;
     if (btnCriarConta) btnCriarConta.hidden = false;
     if (btnCriarContaLado) btnCriarContaLado.hidden = false;
+    if (btnEntrarContaLado) btnEntrarContaLado.hidden = false;
     if (cartaoContaLateral) cartaoContaLateral.classList.remove('aberto');
     if (btnAdmin) btnAdmin.hidden = true;
     if (painelAdmin) painelAdmin.hidden = true;
@@ -521,11 +525,19 @@ function aplicarContaPortal() {
   }
 }
 
-function abrirFormularioConta() {
+function abrirFormularioConta(modo = 'criar') {
   if (usuarioAtual) return;
+  modoConta = modo;
   if (formContaPortal) formContaPortal.hidden = false;
   if (btnCriarConta) btnCriarConta.hidden = true;
   if (btnCriarContaLado) btnCriarContaLado.hidden = true;
+  if (btnEntrarContaLado) btnEntrarContaLado.hidden = true;
+  if (contaModoTitulo) {
+    contaModoTitulo.textContent = modo === 'entrar' ? 'Entrar em uma conta' : 'Criar outra conta';
+  }
+  if (btnEntrarPortal) {
+    btnEntrarPortal.textContent = modo === 'entrar' ? 'Entrar na conta' : 'Criar conta e jogar';
+  }
   if (cartaoContaLateral) {
     cartaoContaLateral.classList.add('aberto');
     cartaoContaLateral.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -538,7 +550,10 @@ if (btnCriarConta) {
 }
 
 if (btnCriarContaLado) {
-  btnCriarContaLado.addEventListener('click', abrirFormularioConta);
+  btnCriarContaLado.addEventListener('click', () => abrirFormularioConta('criar'));
+}
+if (btnEntrarContaLado) {
+  btnEntrarContaLado.addEventListener('click', () => abrirFormularioConta('entrar'));
 }
 
 if (formContaPortal) {
@@ -575,7 +590,7 @@ if (formContaPortal) {
     } finally {
       if (btnEntrarPortal) {
         btnEntrarPortal.disabled = false;
-        btnEntrarPortal.textContent = 'Criar conta e liberar jogos';
+        btnEntrarPortal.textContent = modoConta === 'entrar' ? 'Entrar na conta' : 'Criar conta e jogar';
       }
     }
   });
@@ -1173,14 +1188,14 @@ if (adminMoedasJogadorSelect) {
 }
 
 window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#criar-conta') abrirFormularioConta();
+  if (window.location.hash === '#criar-conta') abrirFormularioConta('criar');
 });
 
 const contaRestaurada = contas.contaAtiva();
 if (contaRestaurada) usuarioAtual = contaRestaurada;
 aplicarContaPortal();
 if (!usuarioAtual && window.location.hash === '#criar-conta') {
-  abrirFormularioConta();
+  abrirFormularioConta('criar');
 }
 
 window.addEventListener('storage', () => {

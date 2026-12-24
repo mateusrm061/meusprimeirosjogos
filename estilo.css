@@ -1187,3 +1187,41 @@ body:not(.admin-ativo) #painel-admin {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Botões de criar/entrar conta e perfil no topo ===== */
+.perfil-portal {
+  margin-top: 0;
+}
+
+.cartao-conta-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.btn-entrar-conta-lado {
+  align-self: flex-start;
+  padding: 0.48rem 0.8rem;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-entrar-conta-lado:hover {
+  border-color: #7dd3fc;
+}
+
+.btn-entrar-conta-lado[hidden] {
+  display: none !important;
+}
+
+.conta-modo-titulo {
+  margin: 0 0 0.15rem;
+  color: #fde047;
+  font-size: 0.86rem;
+  font-weight: 800;
+}

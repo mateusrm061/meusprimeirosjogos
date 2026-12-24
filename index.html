@@ -20,16 +20,16 @@
         <p class="subtitulo">
           Uma coleção de joguinhos feitos para rodar direto no navegador.
         </p>
+      </div>
+      <div class="cabecalho-lateral">
         <div id="perfil-portal" class="perfil-portal" hidden>
           <span class="perfil-avatar" aria-hidden="true">👤</span>
           <span class="perfil-dados">
             <strong id="perfil-portal-nome"></strong>
             <small id="perfil-portal-apelido"></small>
           </span>
-          <button type="button" id="btn-sair-portal" class="btn-sair-portal">Sair</button>
+          <button type="button" id="btn-sair-portal" class="btn-sair-portal">Sair da conta</button>
         </div>
-      </div>
-      <div class="cabecalho-lateral">
         <button type="button" id="btn-admin" class="btn-admin" hidden>⚙️ Admin</button>
         <button type="button" id="btn-amigos" class="btn-amigos" hidden>👥 Amigos</button>
         <aside id="cartao-conta-lateral" class="cartao-conta-lateral" aria-label="Criar conta para jogar" hidden>
@@ -37,11 +37,17 @@
             <span class="cartao-conta-icone" aria-hidden="true">👤</span>
             <strong>Crie sua conta para poder jogar</strong>
           </div>
-          <p class="cartao-conta-descricao">Apelido, dia em que nasceu e senha. Depois é só escolher o jogo!</p>
-          <button type="button" id="btn-criar-conta-lado" class="btn-criar-conta-lado">
-            Criar conta agora
-          </button>
+          <p class="cartao-conta-descricao">Apelido, dia em que nasceu e senha. Crie outra conta ou entre na sua!</p>
+          <div class="cartao-conta-botoes">
+            <button type="button" id="btn-criar-conta-lado" class="btn-criar-conta-lado">
+              Criar outra conta
+            </button>
+            <button type="button" id="btn-entrar-conta-lado" class="btn-entrar-conta-lado">
+              Entrar em uma conta
+            </button>
+          </div>
           <form id="form-conta-portal" class="form-conta-portal" novalidate hidden>
+            <p id="conta-modo-titulo" class="conta-modo-titulo">Criar outra conta</p>
             <label class="campo" for="campo-apelido">
               <span>Apelido</span>
               <input
@@ -81,7 +87,7 @@
             <p id="aviso-conta-portal" class="aviso-conta" role="alert"></p>
 
             <button type="submit" id="btn-entrar-portal" class="btn-entrar">
-              Criar conta e liberar jogos
+              Criar conta e jogar
             </button>
             <p class="conta-dica">
               Já tem uma conta? Use o mesmo apelido, data de nascimento e senha para entrar.
