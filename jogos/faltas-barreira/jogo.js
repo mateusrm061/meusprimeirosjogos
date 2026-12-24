@@ -338,6 +338,12 @@ function atualizarEfeitos(dt) {
   estado.bannerT = Math.max(0, estado.bannerT - dt);
 }
 
+function deslocamentoLateralGoleiro(g) {
+  const progresso = limitar(g.puloT / 0.55, 0, 1);
+  const arco = Math.sin(progresso * Math.PI);
+  return g.ladoPulo * arco * 36;
+}
+
 function chutar() {
   const m = estado.mira;
   if (!m.valida) {
@@ -368,7 +374,15 @@ function chutar() {
   estado.ondas.push({ x: estado.bola.x, y: estado.bola.y, raio: BOLA_RAIO, vida: 0.5 });
 
   estado.goleiro.puloT = 0;
-  estado.goleiro.ladoPulo = Math.abs(m.dx) > 0.12 ? Math.sign(m.dx) : 0;
+  let ladoPulo = 0;
+  if (m.dy < 0) {
+    const t = (GOLEIRO_Y - estado.bola.y) / m.dy;
+    const alvoX = estado.bola.x + m.dx * t;
+    ladoPulo = alvoX >= estado.goleiro.x ? 1 : -1;
+  } else {
+    ladoPulo = escolher([-1, 1]);
+  }
+  estado.goleiro.ladoPulo = ladoPulo;
   for (let i = 0; i < 6; i += 1) {
     criarParticula(
       estado.goleiro.x + realAleatorio(-16, 16),
@@ -487,9 +501,9 @@ function atualizar(dt) {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
 
-    const alvoGoleiro = limitar(b.x, 415, 545);
+    const alvoGoleiro = limitar(b.x, 405, 555);
     const diferenca = alvoGoleiro - estado.goleiro.x;
-    const passoGoleiro = 130 * dt;
+    const passoGoleiro = 190 * dt;
     estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
 
     b.rot += dt * 16;
@@ -519,7 +533,8 @@ function atualizar(dt) {
         }
       }
 
-      if (colidiuCirculo(b.x, b.y, BOLA_RAIO, estado.goleiro.x, estado.goleiro.y, GOLEIRO_RAIO)) {
+      const goleiroX = estado.goleiro.x + deslocamentoLateralGoleiro(estado.goleiro);
+      if (colidiuCirculo(b.x, b.y, BOLA_RAIO, goleiroX, estado.goleiro.y, GOLEIRO_RAIO)) {
         resolverDefesa();
         return;
       }
@@ -813,26 +828,42 @@ function desenharGoleiro(ctx) {
   const emJogo = estado.fase === 'chute' || estado.fase === 'resultado';
   const progresso = emJogo ? limitar(g.puloT / 0.55, 0, 1) : 0;
   const arco = Math.sin(progresso * Math.PI);
-  const altura = arco * 28;
-  const escala = 1 + arco * 0.16;
-  const inclinacao = g.ladoPulo * arco * 0.5;
-  const deslocX = g.x + g.ladoPulo * arco * 8;
+  const altura = arco * 18;
+  const escala = 1 + arco * 0.18;
+  const inclinacao = g.ladoPulo * arco * 1.05;
+  const deslocX = g.x + deslocamentoLateralGoleiro(g);
 
   // Sombra no chão
   ctx.save();
-  ctx.fillStyle = `rgba(0,0,0,${0.28 - arco * 0.1})`;
+  ctx.fillStyle = `rgba(0,0,0,${0.28 - arco * 0.12})`;
   ctx.beginPath();
   ctx.ellipse(
-    g.x + g.ladoPulo * arco * 4,
+    g.x + g.ladoPulo * arco * 30,
     g.y + 12,
-    26 * (1 - arco * 0.18),
-    10 * (1 - arco * 0.18),
+    26 * (1 - arco * 0.25),
+    10 * (1 - arco * 0.25),
     0,
     0,
     Math.PI * 2,
   );
   ctx.fill();
   ctx.restore();
+
+  // Rastro do pulo para o lado
+  if (arco > 0.05) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${0.32 * arco})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    const dirRastro = -g.ladoPulo;
+    for (let i = 0; i < 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(g.x + dirRastro * (18 + i * 9), g.y - 12 - i * 8);
+      ctx.lineTo(g.x + dirRastro * (40 + i * 11), g.y - 16 - i * 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.translate(deslocX, g.y - altura);
