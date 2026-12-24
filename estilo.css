@@ -1010,7 +1010,8 @@ body:not(.admin-ativo) #painel-admin {
   font-weight: 600;
 }
 
-.admin-moeda-campo input {
+.admin-moeda-campo input,
+.admin-moeda-select {
   width: 100%;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--cor-borda);

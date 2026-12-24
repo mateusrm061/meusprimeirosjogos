@@ -176,6 +176,12 @@
                 </div>
 
                 <div class="admin-moedas-jogador">
+                  <label class="admin-moeda-campo" for="admin-moedas-jogador-select">
+                    <span>Escolher jogador deste navegador</span>
+                    <select id="admin-moedas-jogador-select" class="admin-moeda-select">
+                      <option value="">Escolher jogador existente...</option>
+                    </select>
+                  </label>
                   <label class="admin-moeda-campo" for="admin-moedas-apelido">
                     <span>Apelido do jogador</span>
                     <input id="admin-moedas-apelido" type="text" placeholder="Apelido do jogador" />
@@ -197,8 +203,8 @@
                 </div>
               </div>
 
-              <div id="lista-admin-itens" class="admin-itens"></div>
               <p id="aviso-admin-itens" class="aviso-admin" role="status"></p>
+              <div id="lista-admin-itens" class="admin-itens"></div>
             </div>
           </div>
         </section>

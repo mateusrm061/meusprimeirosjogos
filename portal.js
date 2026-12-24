@@ -40,6 +40,7 @@ const adminMoedasQtd = document.querySelector('#admin-moedas-qtd');
 const btnAdminMoedasEu = document.querySelector('#btn-admin-moedas-eu');
 const adminMoedasApelido = document.querySelector('#admin-moedas-apelido');
 const btnAdminMoedasJogador = document.querySelector('#btn-admin-moedas-jogador');
+const adminMoedasJogadorSelect = document.querySelector('#admin-moedas-jogador-select');
 const adminDoacaoConfirmar = document.querySelector('#admin-doacao-confirmar');
 const adminDoacaoTexto = document.querySelector('#admin-doacao-texto');
 const btnAdminConfirmarDoacao = document.querySelector('#btn-admin-confirmar-doacao');
@@ -825,27 +826,56 @@ function darMoedasParaMimAdmin() {
   );
 }
 
+function renderAdminJogadoresSelect() {
+  if (!adminMoedasJogadorSelect) return;
+  const lista = contas.lerContas();
+  const apelidos = Object.values(lista)
+    .map((conta) => conta && conta.apelido)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  adminMoedasJogadorSelect.innerHTML = '';
+  const primeira = document.createElement('option');
+  primeira.value = '';
+  primeira.textContent = apelidos.length
+    ? 'Escolher jogador existente...'
+    : 'Nenhum jogador cadastrado neste navegador';
+  adminMoedasJogadorSelect.append(primeira);
+  for (const apelido of apelidos) {
+    const option = document.createElement('option');
+    option.value = apelido;
+    option.textContent = apelido;
+    adminMoedasJogadorSelect.append(option);
+  }
+}
+
 function pedirConfirmacaoDoacaoJogador() {
   if (!ehAdmin(usuarioAtual)) return;
   const quantidade = quantidadeMoedasAdmin();
   if (!quantidade) return;
   const apelidoAlvo = adminMoedasApelido ? adminMoedasApelido.value : '';
   if (!apelidoAlvo.trim()) {
-    mostrarAvisoAdmin(avisoAdminItens, 'Digite o apelido do jogador.');
+    mostrarAvisoAdmin(avisoAdminItens, 'Digite ou escolha o apelido do jogador.');
     return;
   }
   const chaveAlvo = contas.chaveConta(apelidoAlvo);
   const lista = contas.lerContas();
   const alvo = lista[chaveAlvo];
   if (!alvo) {
-    mostrarAvisoAdmin(avisoAdminItens, 'Jogador não encontrado neste navegador.');
+    mostrarAvisoAdmin(
+      avisoAdminItens,
+      'Jogador não encontrado. A conta dele precisa existir neste navegador.',
+    );
+    if (adminMoedasApelido) adminMoedasApelido.focus();
     return;
   }
   doacaoPendente = { apelido: alvo.apelido, quantidade };
   if (adminDoacaoTexto) {
     adminDoacaoTexto.textContent = `Confirmar doação de ${quantidade} moedas para ${alvo.apelido}?`;
   }
-  if (adminDoacaoConfirmar) adminDoacaoConfirmar.hidden = false;
+  if (adminDoacaoConfirmar) {
+    adminDoacaoConfirmar.hidden = false;
+    adminDoacaoConfirmar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   mostrarAvisoAdmin(avisoAdminItens, 'Clique em Confirmar para concluir a doação.');
 }
 
@@ -876,6 +906,7 @@ function abrirPainelAdmin() {
   limparConfirmacaoDoacao();
   catalogoAdminTrabalho = clonarCatalogo(catalogoAtual);
   renderAdminJogos();
+  renderAdminJogadoresSelect();
   renderAdminItens();
   mostrarAvisoAdmin(avisoAdminJogos, '');
   mostrarAvisoAdmin(avisoAdminItens, '');
@@ -973,6 +1004,14 @@ if (btnAdminConfirmarDoacao) btnAdminConfirmarDoacao.addEventListener('click', c
 if (btnAdminCancelarDoacao) btnAdminCancelarDoacao.addEventListener('click', cancelarDoacaoJogador);
 if (adminMoedasQtd) adminMoedasQtd.addEventListener('input', limparConfirmacaoDoacao);
 if (adminMoedasApelido) adminMoedasApelido.addEventListener('input', limparConfirmacaoDoacao);
+if (adminMoedasJogadorSelect) {
+  adminMoedasJogadorSelect.addEventListener('change', () => {
+    if (adminMoedasJogadorSelect.value && adminMoedasApelido) {
+      adminMoedasApelido.value = adminMoedasJogadorSelect.value;
+    }
+    limparConfirmacaoDoacao();
+  });
+}
 
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#criar-conta') abrirFormularioConta();
