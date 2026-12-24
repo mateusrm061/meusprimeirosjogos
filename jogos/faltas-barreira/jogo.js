@@ -68,6 +68,7 @@ const estado = {
   barraVel: 0.85,
   curva: 0,
   chuteFora: false,
+  chuteVerde: false,
   bolaInicio: { x: BOLA_INICIO.x, y: BOLA_INICIO.y },
   bola: {
     x: BOLA_INICIO.x,
@@ -258,6 +259,7 @@ function prepararCobranca() {
   estado.barraVel = realAleatorio(0.78, 0.95);
   estado.curva = 0;
   estado.chuteFora = false;
+  estado.chuteVerde = false;
 
   const inicio = escolherBolaInicio();
   estado.bolaInicio.x = inicio.x;
@@ -368,6 +370,7 @@ function chutar() {
   }
 
   estado.chuteFora = fora;
+  estado.chuteVerde = forca.zona === 'verde';
   estado.bola.vx = Math.cos(angulo) * velocidade;
   estado.bola.vy = Math.sin(angulo) * velocidade;
   estado.bola.rot = 0;
@@ -387,7 +390,7 @@ function chutar() {
   } else {
     ladoPulo = escolher([-1, 1]);
   }
-  estado.goleiro.ladoPulo = ladoPulo;
+  estado.goleiro.ladoPulo = estado.chuteVerde ? -ladoPulo : ladoPulo;
   for (let i = 0; i < 6; i += 1) {
     criarParticula(
       estado.goleiro.x + realAleatorio(-16, 16),
@@ -506,10 +509,12 @@ function atualizar(dt) {
     const b = estado.bola;
     estado.goleiro.puloT = Math.min(0.55, estado.goleiro.puloT + dt);
 
-    const alvoGoleiro = limitar(b.x, 330, LARGURA - 330);
-    const diferenca = alvoGoleiro - estado.goleiro.x;
-    const passoGoleiro = 300 * dt;
-    estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
+    if (!estado.chuteVerde) {
+      const alvoGoleiro = limitar(b.x, 330, LARGURA - 330);
+      const diferenca = alvoGoleiro - estado.goleiro.x;
+      const passoGoleiro = 300 * dt;
+      estado.goleiro.x += limitar(diferenca, -passoGoleiro, passoGoleiro);
+    }
 
     b.rot += dt * 16;
 
@@ -547,7 +552,7 @@ function atualizar(dt) {
       }
 
       const goleiroX = estado.goleiro.x + deslocamentoLateralGoleiro(estado.goleiro);
-      if (colidiuCirculo(b.x, b.y, BOLA_RAIO, goleiroX, estado.goleiro.y, GOLEIRO_RAIO)) {
+      if (!estado.chuteVerde && colidiuCirculo(b.x, b.y, BOLA_RAIO, goleiroX, estado.goleiro.y, GOLEIRO_RAIO)) {
         resolverDefesa();
         return;
       }
