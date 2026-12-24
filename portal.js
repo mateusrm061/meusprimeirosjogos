@@ -24,8 +24,61 @@ const perfilPortal = document.querySelector('#perfil-portal');
 const perfilPortalNome = document.querySelector('#perfil-portal-nome');
 const perfilPortalApelido = document.querySelector('#perfil-portal-apelido');
 const btnSairPortal = document.querySelector('#btn-sair-portal');
+const btnAdmin = document.querySelector('#btn-admin');
+const painelAdmin = document.querySelector('#painel-admin');
+const btnFecharAdmin = document.querySelector('#btn-fechar-admin');
+const listaAdminJogos = document.querySelector('#lista-admin-jogos');
+const adminNovoTitulo = document.querySelector('#admin-novo-titulo');
+const adminNovaPasta = document.querySelector('#admin-nova-pasta');
+const adminNovaDescricao = document.querySelector('#admin-nova-descricao');
+const btnAdminAddJogo = document.querySelector('#btn-admin-add-jogo');
+const btnSalvarCatalogo = document.querySelector('#btn-salvar-catalogo');
+const btnRestaurarCatalogo = document.querySelector('#btn-restaurar-catalogo');
+const avisoAdminJogos = document.querySelector('#aviso-admin-jogos');
+const btnAdminTudo = document.querySelector('#btn-admin-tudo');
+const btnAdminMoedas = document.querySelector('#btn-admin-moedas');
+const listaAdminItens = document.querySelector('#lista-admin-itens');
+const avisoAdminItens = document.querySelector('#aviso-admin-itens');
 
 let usuarioAtual = null;
+
+const CATALOGO_KEY = 'mpj_catalogo_custom_v1';
+
+function clonarCatalogo(lista) {
+  return lista.map((jogo) => ({ ...jogo, oculto: !!jogo.oculto }));
+}
+
+function carregarCatalogo() {
+  try {
+    const bruto = localStorage.getItem(CATALOGO_KEY);
+    if (bruto) {
+      const salvo = JSON.parse(bruto);
+      if (Array.isArray(salvo)) {
+        const valido = salvo
+          .filter((jogo) => jogo && typeof jogo === 'object')
+          .map((jogo) => ({
+            id: String(jogo.id || jogo.pasta || Date.now()),
+            titulo: String(jogo.titulo || ''),
+            descricao: String(jogo.descricao || ''),
+            pasta: String(jogo.pasta || ''),
+            oculto: !!jogo.oculto,
+          }))
+          .filter((jogo) => jogo.titulo && jogo.pasta);
+        return valido;
+      }
+    }
+  } catch {
+    // usa o catálogo original
+  }
+  return clonarCatalogo(jogos);
+}
+
+function ehAdmin(conta) {
+  return !!conta && contas.chaveConta(conta.apelido) === 'mateusadm_oficial';
+}
+
+let catalogoAtual = carregarCatalogo();
+let catalogoAdminTrabalho = [];
 
 const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
 const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
@@ -380,15 +433,16 @@ function renderJogos() {
     throw new Error('Elemento #lista-jogos não encontrado.');
   }
   lista.innerHTML = '';
-  if (jogos.length === 0) {
+  const visiveis = catalogoAtual.filter((jogo) => !jogo.oculto);
+  if (visiveis.length === 0) {
     const vazio = document.createElement('p');
     vazio.className = 'vazio';
     vazio.textContent =
-      'Nenhum jogo cadastrado ainda. Copie jogos/_modelo e registre o jogo em jogos/catalogo.js.';
+      'Nenhum jogo disponível no momento.';
     lista.append(vazio);
     return;
   }
-  for (const jogo of jogos) {
+  for (const jogo of visiveis) {
     lista.append(criarCartao(jogo));
   }
 }
@@ -402,8 +456,11 @@ function aplicarContaPortal() {
   if (cartaoContaLateral) cartaoContaLateral.hidden = logado;
 
   if (logado) {
+    const admin = ehAdmin(usuarioAtual);
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
-    if (perfilPortalApelido) perfilPortalApelido.textContent = 'Conta ativa';
+    if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
+    if (btnAdmin) btnAdmin.hidden = !admin;
+    if (!admin && painelAdmin) painelAdmin.hidden = true;
     renderJogos();
     renderLoja();
   } else {
@@ -414,6 +471,8 @@ function aplicarContaPortal() {
     if (btnCriarConta) btnCriarConta.hidden = false;
     if (btnCriarContaLado) btnCriarContaLado.hidden = false;
     if (cartaoContaLateral) cartaoContaLateral.classList.remove('aberto');
+    if (btnAdmin) btnAdmin.hidden = true;
+    if (painelAdmin) painelAdmin.hidden = true;
     limparAvisoPortal();
   }
 }
@@ -495,6 +554,292 @@ if (campoNascimento) {
   const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
   campoNascimento.max = isoHoje;
 }
+
+function mostrarAvisoAdmin(elemento, mensagem) {
+  if (elemento) elemento.textContent = mensagem;
+}
+
+function moverJogoAdmin(indice, direcao) {
+  const alvo = indice + direcao;
+  if (alvo < 0 || alvo >= catalogoAdminTrabalho.length) return;
+  const [item] = catalogoAdminTrabalho.splice(indice, 1);
+  catalogoAdminTrabalho.splice(alvo, 0, item);
+  renderAdminJogos();
+}
+
+function renderAdminJogos() {
+  if (!listaAdminJogos) return;
+  listaAdminJogos.innerHTML = '';
+  if (catalogoAdminTrabalho.length === 0) {
+    const vazio = document.createElement('p');
+    vazio.className = 'admin-vazio';
+    vazio.textContent = 'Nenhum jogo no catálogo.';
+    listaAdminJogos.append(vazio);
+    return;
+  }
+
+  catalogoAdminTrabalho.forEach((jogo, indice) => {
+    const card = document.createElement('div');
+    card.className = 'admin-jogo' + (jogo.oculto ? ' oculto' : '');
+
+    const topo = document.createElement('div');
+    topo.className = 'admin-jogo-topo';
+
+    const tituloInput = document.createElement('input');
+    tituloInput.type = 'text';
+    tituloInput.value = jogo.titulo || '';
+    tituloInput.placeholder = 'Título';
+    tituloInput.addEventListener('input', () => {
+      jogo.titulo = tituloInput.value;
+    });
+
+    const botoes = document.createElement('div');
+    botoes.className = 'admin-jogo-botoes';
+
+    const btnSubir = document.createElement('button');
+    btnSubir.type = 'button';
+    btnSubir.textContent = '↑';
+    btnSubir.title = 'Mover para cima';
+    btnSubir.disabled = indice === 0;
+    btnSubir.addEventListener('click', () => moverJogoAdmin(indice, -1));
+
+    const btnDescer = document.createElement('button');
+    btnDescer.type = 'button';
+    btnDescer.textContent = '↓';
+    btnDescer.title = 'Mover para baixo';
+    btnDescer.disabled = indice === catalogoAdminTrabalho.length - 1;
+    btnDescer.addEventListener('click', () => moverJogoAdmin(indice, 1));
+
+    const btnRemover = document.createElement('button');
+    btnRemover.type = 'button';
+    btnRemover.textContent = '✕';
+    btnRemover.title = 'Remover jogo';
+    btnRemover.addEventListener('click', () => {
+      catalogoAdminTrabalho.splice(indice, 1);
+      renderAdminJogos();
+    });
+
+    botoes.append(btnSubir, btnDescer, btnRemover);
+    topo.append(tituloInput, botoes);
+
+    const linha = document.createElement('div');
+    linha.className = 'admin-jogo-linha';
+
+    const pastaInput = document.createElement('input');
+    pastaInput.type = 'text';
+    pastaInput.value = jogo.pasta || '';
+    pastaInput.placeholder = 'Pasta';
+    pastaInput.addEventListener('input', () => {
+      jogo.pasta = pastaInput.value;
+    });
+
+    const checkLabel = document.createElement('label');
+    checkLabel.className = 'admin-check';
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = !jogo.oculto;
+    check.addEventListener('change', () => {
+      jogo.oculto = !check.checked;
+      card.classList.toggle('oculto', jogo.oculto);
+    });
+    checkLabel.append(check, document.createTextNode(' Mostrar no portal'));
+
+    linha.append(pastaInput, checkLabel);
+
+    const descInput = document.createElement('textarea');
+    descInput.rows = 2;
+    descInput.value = jogo.descricao || '';
+    descInput.placeholder = 'Descrição';
+    descInput.addEventListener('input', () => {
+      jogo.descricao = descInput.value;
+    });
+
+    card.append(topo, linha, descInput);
+    listaAdminJogos.append(card);
+  });
+}
+
+function renderAdminItens() {
+  if (!listaAdminItens) return;
+  listaAdminItens.innerHTML = '';
+  for (const item of ITENS_LOJA) {
+    const quantidade = quantidadeDoItem(item);
+    const linha = document.createElement('div');
+    linha.className = 'admin-item';
+
+    const nome = document.createElement('span');
+    nome.className = 'admin-item-nome';
+    nome.textContent = `${item.icone} ${item.nome}`;
+
+    const status = document.createElement('span');
+    status.className = 'admin-item-status' + (quantidade > 0 ? ' liberado' : '');
+    status.textContent = quantidade > 0 ? `Liberado (${quantidade})` : 'Bloqueado';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-admin-item';
+    if (item.tipo === 'unico' && quantidade > 0) {
+      btn.textContent = '✔ Liberado';
+      btn.disabled = true;
+    } else {
+      btn.textContent = 'Dar grátis';
+      btn.addEventListener('click', () => darItemGratis(item));
+    }
+
+    linha.append(nome, status, btn);
+    listaAdminItens.append(linha);
+  }
+}
+
+function darItemGratis(item) {
+  if (!ehAdmin(usuarioAtual)) return;
+  try {
+    const atual = quantidadeDoItem(item);
+    if (item.tipo === 'contador') {
+      localStorage.setItem(item.chave, String(atual + 1));
+    } else if (item.tipo === 'usos') {
+      localStorage.setItem(item.chave, String(item.usos || 1));
+    } else {
+      localStorage.setItem(item.chave, '1');
+    }
+    renderLoja();
+    renderAdminItens();
+    mostrarAvisoAdmin(avisoAdminItens, `${item.nome} concedido de graça!`);
+  } catch {
+    mostrarAvisoAdmin(avisoAdminItens, 'Não foi possível dar o item neste navegador.');
+  }
+}
+
+function darTudoGratis() {
+  if (!ehAdmin(usuarioAtual)) return;
+  try {
+    for (const item of ITENS_LOJA) {
+      if (item.tipo === 'contador') {
+        const atual = quantidadeDoItem(item);
+        localStorage.setItem(item.chave, String(atual + 1));
+      } else if (item.tipo === 'usos') {
+        localStorage.setItem(item.chave, String(item.usos || 1));
+      } else {
+        localStorage.setItem(item.chave, '1');
+      }
+    }
+    renderLoja();
+    renderAdminItens();
+    mostrarAvisoAdmin(avisoAdminItens, 'Todos os itens e skins foram liberados de graça!');
+  } catch {
+    mostrarAvisoAdmin(avisoAdminItens, 'Não foi possível dar os itens neste navegador.');
+  }
+}
+
+function darMoedasGratis() {
+  if (!ehAdmin(usuarioAtual)) return;
+  try {
+    const saldo = lerSaldo();
+    localStorage.setItem(MOEDAS_KEY, String(saldo + 1000));
+    renderLoja();
+    renderAdminItens();
+    mostrarAvisoAdmin(avisoAdminItens, 'Você ganhou 1000 moedas de graça!');
+  } catch {
+    mostrarAvisoAdmin(avisoAdminItens, 'Não foi possível adicionar moedas neste navegador.');
+  }
+}
+
+function abrirPainelAdmin() {
+  if (!ehAdmin(usuarioAtual) || !painelAdmin) return;
+  catalogoAdminTrabalho = clonarCatalogo(catalogoAtual);
+  renderAdminJogos();
+  renderAdminItens();
+  mostrarAvisoAdmin(avisoAdminJogos, '');
+  mostrarAvisoAdmin(avisoAdminItens, '');
+  painelAdmin.hidden = false;
+  painelAdmin.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function adicionarJogoAdmin() {
+  if (!ehAdmin(usuarioAtual)) return;
+  if (!adminNovoTitulo || !adminNovaPasta) return;
+  const titulo = adminNovoTitulo.value.trim();
+  const pasta = adminNovaPasta.value.trim();
+  const descricao = adminNovaDescricao ? adminNovaDescricao.value.trim() : '';
+  if (!titulo || !pasta) {
+    mostrarAvisoAdmin(avisoAdminJogos, 'Informe o título e a pasta do jogo.');
+    return;
+  }
+  const base = pasta.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || `jogo-${Date.now()}`;
+  let id = base;
+  let contador = 2;
+  while (catalogoAdminTrabalho.some((jogo) => jogo.id === id)) {
+    id = `${base}-${contador}`;
+    contador += 1;
+  }
+  catalogoAdminTrabalho.push({
+    id,
+    titulo,
+    descricao: descricao || 'Jogo adicionado pela administração.',
+    pasta,
+    oculto: false,
+  });
+  adminNovoTitulo.value = '';
+  adminNovaPasta.value = '';
+  if (adminNovaDescricao) adminNovaDescricao.value = '';
+  renderAdminJogos();
+  mostrarAvisoAdmin(avisoAdminJogos, 'Jogo adicionado. Clique em Salvar mudanças para aplicar.');
+}
+
+function salvarCatalogoAdmin() {
+  if (!ehAdmin(usuarioAtual)) return;
+  const limpo = catalogoAdminTrabalho
+    .filter((jogo) => jogo.titulo && jogo.titulo.trim() && jogo.pasta && jogo.pasta.trim())
+    .map((jogo) => ({
+      id: jogo.id || `jogo-${Date.now()}`,
+      titulo: jogo.titulo.trim(),
+      descricao: (jogo.descricao || '').trim(),
+      pasta: jogo.pasta.trim(),
+      oculto: !!jogo.oculto,
+    }));
+  catalogoAdminTrabalho = limpo;
+  catalogoAtual = limpo.map((jogo) => ({ ...jogo }));
+  try {
+    localStorage.setItem(CATALOGO_KEY, JSON.stringify(catalogoAtual));
+    mostrarAvisoAdmin(avisoAdminJogos, 'Mudanças salvas!');
+  } catch {
+    mostrarAvisoAdmin(avisoAdminJogos, 'Não foi possível salvar no navegador.');
+  }
+  renderAdminJogos();
+  renderJogos();
+}
+
+function restaurarCatalogoAdmin() {
+  if (!ehAdmin(usuarioAtual)) return;
+  try {
+    localStorage.removeItem(CATALOGO_KEY);
+  } catch {
+    // sem localStorage
+  }
+  catalogoAtual = clonarCatalogo(jogos);
+  catalogoAdminTrabalho = clonarCatalogo(jogos);
+  renderAdminJogos();
+  renderJogos();
+  mostrarAvisoAdmin(avisoAdminJogos, 'Catálogo original restaurado.');
+}
+
+if (btnAdmin) {
+  btnAdmin.addEventListener('click', () => {
+    if (!painelAdmin) return;
+    if (painelAdmin.hidden) abrirPainelAdmin();
+    else painelAdmin.hidden = true;
+  });
+}
+if (btnFecharAdmin) {
+  btnFecharAdmin.addEventListener('click', () => {
+    if (painelAdmin) painelAdmin.hidden = true;
+  });
+}
+if (btnAdminAddJogo) btnAdminAddJogo.addEventListener('click', adicionarJogoAdmin);
+if (btnSalvarCatalogo) btnSalvarCatalogo.addEventListener('click', salvarCatalogoAdmin);
+if (btnRestaurarCatalogo) btnRestaurarCatalogo.addEventListener('click', restaurarCatalogoAdmin);
+if (btnAdminTudo) btnAdminTudo.addEventListener('click', darTudoGratis);
+if (btnAdminMoedas) btnAdminMoedas.addEventListener('click', darMoedasGratis);
 
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#criar-conta') abrirFormularioConta();

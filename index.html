@@ -24,6 +24,7 @@
             <strong id="perfil-portal-nome"></strong>
             <small id="perfil-portal-apelido"></small>
           </span>
+          <button type="button" id="btn-admin" class="btn-admin" hidden>⚙️ Admin</button>
           <button type="button" id="btn-sair-portal" class="btn-sair-portal">Sair</button>
         </div>
       </div>
@@ -107,6 +108,65 @@
 
     <main class="conteudo">
       <div id="conteudo-liberado" hidden>
+        <section id="painel-admin" class="painel-admin" aria-labelledby="titulo-admin" hidden>
+          <div class="painel-admin-topo">
+            <div>
+              <p class="admin-selo">Área exclusiva</p>
+              <h2 id="titulo-admin">Painel do MateusADM_oficial</h2>
+            </div>
+            <button type="button" id="btn-fechar-admin" class="btn-fechar-admin">Fechar</button>
+          </div>
+
+          <div class="admin-grade">
+            <div class="admin-card">
+              <h3>🎮 Mudar os jogos</h3>
+              <p class="admin-dica">
+                Edite título, descrição, ordem, pasta, mostre/oculte ou adicione jogos no portal.
+              </p>
+              <div id="lista-admin-jogos" class="admin-jogos"></div>
+
+              <div class="admin-add-jogo">
+                <h4>Adicionar jogo</h4>
+                <div class="admin-add-campos">
+                  <input id="admin-novo-titulo" type="text" placeholder="Título do jogo" />
+                  <input id="admin-nova-pasta" type="text" placeholder="Pasta (ex: meu-jogo)" />
+                </div>
+                <input id="admin-nova-descricao" type="text" placeholder="Descrição do jogo" />
+                <button type="button" id="btn-admin-add-jogo" class="btn-admin-acao">
+                  Adicionar jogo
+                </button>
+              </div>
+
+              <div class="admin-acoes">
+                <button type="button" id="btn-salvar-catalogo" class="btn-admin-salvar">
+                  Salvar mudanças
+                </button>
+                <button type="button" id="btn-restaurar-catalogo" class="btn-admin-secundario">
+                  Restaurar catálogo original
+                </button>
+              </div>
+              <p id="aviso-admin-jogos" class="aviso-admin" role="status"></p>
+            </div>
+
+            <div class="admin-card">
+              <h3>🎁 Dar coisas de graça</h3>
+              <p class="admin-dica">
+                Este painel aparece somente para a conta MateusADM_oficial.
+              </p>
+              <div class="admin-gratis-acoes">
+                <button type="button" id="btn-admin-tudo" class="btn-admin-salvar">
+                  Dar todos os itens e skins grátis
+                </button>
+                <button type="button" id="btn-admin-moedas" class="btn-admin-acao">
+                  Dar 1000 moedas grátis
+                </button>
+              </div>
+              <div id="lista-admin-itens" class="admin-itens"></div>
+              <p id="aviso-admin-itens" class="aviso-admin" role="status"></p>
+            </div>
+          </div>
+        </section>
+
         <section class="loja" aria-labelledby="titulo-loja">
           <div class="loja-topo">
             <div>

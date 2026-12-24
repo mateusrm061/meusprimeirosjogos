@@ -686,3 +686,296 @@
     margin-right: auto;
   }
 }
+
+/* ===== Painel administrativo (apenas MateusADM_oficial) ===== */
+.btn-admin {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde047;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-admin:hover {
+  border-color: #fde047;
+}
+
+.painel-admin {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(250, 204, 21, 0.12), transparent 40%),
+    linear-gradient(160deg, rgba(23, 35, 63, 0.85), rgba(16, 26, 48, 0.9));
+  box-shadow: 0 14px 35px rgb(0 0 0 / 35%);
+}
+
+.painel-admin-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.admin-selo {
+  margin: 0 0 0.25rem;
+  color: #fde047;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.conteudo .painel-admin h2 {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 800;
+}
+
+.btn-fechar-admin {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.55);
+  color: var(--cor-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: rgba(7, 11, 22, 0.42);
+}
+
+.admin-card h3 {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: 1.05rem;
+}
+
+.admin-card h4 {
+  margin: 0 0 0.1rem;
+  color: var(--cor-suave);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-dica {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.8rem;
+}
+
+.admin-jogos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.admin-jogo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.65rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: rgba(16, 26, 48, 0.65);
+}
+
+.admin-jogo.oculto {
+  opacity: 0.6;
+}
+
+.admin-jogo-topo,
+.admin-jogo-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.admin-jogo input[type="text"],
+.admin-jogo textarea,
+.admin-add-jogo input {
+  width: 100%;
+  padding: 0.48rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: #0b1426;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.admin-jogo textarea {
+  resize: vertical;
+  min-height: 44px;
+}
+
+.admin-jogo-topo input[type="text"] {
+  flex: 1 1 140px;
+}
+
+.admin-jogo-linha input[type="text"] {
+  flex: 1 1 120px;
+}
+
+.admin-jogo-botoes {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.admin-jogo-botoes button,
+.btn-admin-item,
+.btn-admin-secundario,
+.btn-admin-acao,
+.btn-admin-salvar {
+  padding: 0.38rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.55);
+  color: var(--cor-texto);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-jogo-botoes button:disabled,
+.btn-admin-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-admin-salvar {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+.btn-admin-acao {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
+
+.admin-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--cor-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-add-jogo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--cor-borda);
+}
+
+.admin-add-campos {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.admin-add-campos input {
+  flex: 1 1 120px;
+}
+
+.admin-acoes,
+.admin-gratis-acoes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.admin-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 9px;
+  background: rgba(16, 26, 48, 0.55);
+}
+
+.admin-item-nome {
+  flex: 1 1 130px;
+  color: var(--cor-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-item-status {
+  color: var(--cor-suave);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-item-status.liberado {
+  color: #86efac;
+}
+
+.aviso-admin {
+  min-height: 1.1em;
+  margin: 0;
+  color: #86efac;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.admin-vazio {
+  margin: 0;
+  color: var(--cor-suave);
+  font-size: 0.82rem;
+}
+
+.btn-admin[hidden],
+.painel-admin[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 560px) {
+  .painel-admin {
+    padding: 0.9rem;
+  }
+
+  .admin-grade {
+    grid-template-columns: 1fr;
+  }
+}
