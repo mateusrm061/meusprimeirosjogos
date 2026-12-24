@@ -1035,7 +1035,13 @@ function adicionarAmigoPortal() {
   if (amigoApelido) amigoApelido.value = '';
   recarregarContaAtual();
   renderAmigos();
-  mostrarAvisoAmigos(`${resultado.apelido} foi adicionado aos seus amigos!`);
+  if (resultado.pendente) {
+    mostrarAvisoAmigos(
+      `Pedido de amizade enviado para ${resultado.apelido}! A amizade será feita automaticamente quando essa conta entrar neste navegador.`,
+    );
+  } else {
+    mostrarAvisoAmigos(`${resultado.apelido} foi adicionado aos seus amigos!`);
+  }
 }
 
 function removerAmigoPortal(amigoApelidoAlvo) {

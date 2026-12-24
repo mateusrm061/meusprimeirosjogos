@@ -3,6 +3,7 @@ export const CONTAS_KEY = 'mpj_contas_v1';
 export const CONTA_ATIVA_KEY = 'mpj_conta_ativa';
 const CONTAS_LEGADAS_KEY = 'faltas_barreira_contas_v1';
 const CONTA_ATIVA_LEGADA_KEY = 'faltas_barreira_conta_ativa';
+const PEDIDOS_AMIZADE_PENDENTES_KEY = 'mpj_pedidos_amizade_pendentes_v1';
 
 export function lerContas() {
   try {
@@ -195,7 +196,14 @@ export function contaAtiva() {
     }
     if (!chave) return null;
     const contas = lerContas();
-    return contas[chave] || null;
+    const conta = contas[chave];
+    if (!conta) return null;
+    const aceitos = processarPedidosAmizadePendentes(chave);
+    if (aceitos > 0) {
+      const atualizadas = lerContas();
+      return atualizadas[chave] || conta;
+    }
+    return conta;
   } catch {
     return null;
   }
@@ -232,9 +240,66 @@ function garantirCamposAmizade(conta) {
   if (!Array.isArray(conta.amigos)) conta.amigos = [];
 }
 
+function lerPedidosAmizadePendentes() {
+  try {
+    const bruto = localStorage.getItem(PEDIDOS_AMIZADE_PENDENTES_KEY);
+    const dados = bruto ? JSON.parse(bruto) : {};
+    if (dados && typeof dados === 'object' && !Array.isArray(dados)) return dados;
+  } catch {
+    // ignora dados inválidos
+  }
+  return {};
+}
+
+function salvarPedidosAmizadePendentes(pedidos) {
+  try {
+    localStorage.setItem(PEDIDOS_AMIZADE_PENDENTES_KEY, JSON.stringify(pedidos));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function processarPedidosAmizadePendentes(chaveAlvo) {
+  const pedidos = lerPedidosAmizadePendentes();
+  const solicitantes = pedidos[chaveAlvo];
+  if (!Array.isArray(solicitantes) || solicitantes.length === 0) return 0;
+
+  const contas = lerContas();
+  const alvo = contas[chaveAlvo];
+  if (!alvo) return 0;
+  garantirCamposAmizade(alvo);
+
+  let adicionados = 0;
+  let mudouContas = false;
+  for (const chaveSolicitante of solicitantes) {
+    if (!chaveSolicitante || chaveSolicitante === chaveAlvo) continue;
+    const solicitante = contas[chaveSolicitante];
+    if (!solicitante) continue;
+    garantirCamposAmizade(solicitante);
+    if (!solicitante.amigos.includes(chaveAlvo)) {
+      solicitante.amigos.push(chaveAlvo);
+      mudouContas = true;
+      adicionados += 1;
+    }
+    if (!alvo.amigos.includes(chaveSolicitante)) {
+      alvo.amigos.push(chaveSolicitante);
+      mudouContas = true;
+    }
+    contas[chaveSolicitante] = solicitante;
+  }
+  if (adicionados > 0) contas[chaveAlvo] = alvo;
+
+  delete pedidos[chaveAlvo];
+  salvarPedidosAmizadePendentes(pedidos);
+  if (mudouContas) salvarContas(contas);
+  return adicionados;
+}
+
 export function adicionarAmigo(usuarioApelido, amigoApelido) {
+  const apelidoLimpo = censurarPalavroes(String(amigoApelido || '')).trim();
   const chaveUsuario = chaveConta(usuarioApelido);
-  const chaveAmigo = chaveConta(amigoApelido);
+  const chaveAmigo = chaveConta(apelidoLimpo);
   if (!chaveAmigo) return { ok: false, erro: 'Informe o apelido do jogador.' };
   if (chaveUsuario === chaveAmigo) {
     return { ok: false, erro: 'Você não pode adicionar você mesmo.' };
@@ -244,10 +309,15 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
   const amigo = lista[chaveAmigo];
   if (!usuario) return { ok: false, erro: 'Conta atual não encontrada.' };
   if (!amigo) {
-    return {
-      ok: false,
-      erro: 'Jogador não encontrado. A conta dele precisa existir neste navegador.',
-    };
+    const pedidos = lerPedidosAmizadePendentes();
+    if (!Array.isArray(pedidos[chaveAmigo])) pedidos[chaveAmigo] = [];
+    if (!pedidos[chaveAmigo].includes(chaveUsuario)) {
+      pedidos[chaveAmigo].push(chaveUsuario);
+    }
+    if (!salvarPedidosAmizadePendentes(pedidos)) {
+      return { ok: false, erro: 'Não foi possível guardar o pedido neste navegador.' };
+    }
+    return { ok: true, apelido: apelidoLimpo, pendente: true };
   }
   garantirCamposAmizade(usuario);
   garantirCamposAmizade(amigo);
@@ -314,7 +384,9 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
     if (hash !== existente.senhaHash) {
       return { ok: false, erro: 'Senha incorreta para esse apelido.' };
     }
-    return { ok: true, conta: existente };
+    processarPedidosAmizadePendentes(chave);
+    const atualizada = lerContas()[chave] || existente;
+    return { ok: true, conta: atualizada };
   }
 
   const salt = gerarSalt();
@@ -334,5 +406,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   if (!salvarContas(contas)) {
     return { ok: false, erro: 'Não foi possível salvar a conta neste navegador.' };
   }
-  return { ok: true, conta: novaConta };
+  processarPedidosAmizadePendentes(chave);
+  const criada = lerContas()[chave] || novaConta;
+  return { ok: true, conta: criada };
 }
