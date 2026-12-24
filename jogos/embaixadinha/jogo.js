@@ -9,7 +9,7 @@ const ALTURA = 600;
 const CHAO_Y = ALTURA - 68;
 const GRAVIDADE_BASE = 1520;
 const IMPULSO_CHUTE = -720;
-const RAIO_BOLA = 27;
+const RAIO_BOLA = 42;
 const RECORDE_KEY = 'embaixadinha_recorde';
 
 const canvas = document.querySelector('#tela');
@@ -314,10 +314,12 @@ function desenharBola(ctx) {
     ctx.fill();
   };
 
-  pentagono(0, 0, 8);
+  const raioCentro = b.r * 0.3;
+  const raioExterno = b.r * 0.26;
+  pentagono(0, 0, raioCentro);
   for (let i = 0; i < 5; i += 1) {
     const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
-    pentagono(Math.cos(a) * b.r * 0.78, Math.sin(a) * b.r * 0.78, 7, a);
+    pentagono(Math.cos(a) * b.r * 0.78, Math.sin(a) * b.r * 0.78, raioExterno, a);
   }
 
   ctx.strokeStyle = 'rgba(17, 24, 39, 0.55)';
@@ -325,7 +327,7 @@ function desenharBola(ctx) {
   for (let i = 0; i < 5; i += 1) {
     const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8);
+    ctx.moveTo(Math.cos(a) * raioCentro, Math.sin(a) * raioCentro);
     ctx.lineTo(Math.cos(a) * b.r * 0.55, Math.sin(a) * b.r * 0.55);
     ctx.stroke();
   }
@@ -343,7 +345,7 @@ function desenharBola(ctx) {
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(b.x - 8, b.y - 9, b.r * 0.35, Math.PI * 1.05, Math.PI * 1.55);
+  ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.33, b.r * 0.35, Math.PI * 1.05, Math.PI * 1.55);
   ctx.stroke();
   ctx.restore();
 }
