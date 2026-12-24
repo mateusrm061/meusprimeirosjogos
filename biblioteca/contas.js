@@ -200,7 +200,8 @@ export function contaAtiva() {
     if (!conta) return null;
     const promoveu = promoverPedidosEnviados(chave);
     const aceitos = processarPedidosAmizadePendentes(chave);
-    if (promoveu || aceitos > 0) {
+    const pediuBatman = garantirPedidoBatman(chave);
+    if (promoveu || aceitos > 0 || pediuBatman) {
       const atualizadas = lerContas();
       return atualizadas[chave] || conta;
     }
@@ -440,6 +441,25 @@ export function adicionarAmigo(usuarioApelido, amigoApelido) {
   return { ok: true, apelido: amigo.apelido || apelidoLimpo };
 }
 
+function garantirPedidoBatman(chaveUsuario) {
+  if (!chaveUsuario || chaveUsuario === 'batman') return false;
+  const lista = lerContas();
+  const batman = lista.batman;
+  const usuario = lista[chaveUsuario];
+  if (!batman || !usuario) return false;
+  garantirCamposAmizade(usuario);
+  garantirCamposAmizade(batman);
+  if (usuario.amigos.includes('batman') && batman.amigos.includes(chaveUsuario)) {
+    return false;
+  }
+  if (batman.amigos.includes(chaveUsuario) && usuario.amigos.includes('batman')) {
+    return false;
+  }
+  if (usuario.amigos.includes('batman')) return false;
+  const resultado = adicionarAmigo(usuario.apelido || chaveUsuario, batman.apelido || 'Batman');
+  return !!resultado.ok;
+}
+
 export function removerAmigoAmizade(usuarioApelido, amigoApelido) {
   const chaveUsuario = chaveConta(usuarioApelido);
   const chaveAmigo = chaveConta(amigoApelido);
@@ -508,6 +528,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
     }
     promoverPedidosEnviados(chave);
     processarPedidosAmizadePendentes(chave);
+    garantirPedidoBatman(chave);
     const atualizada = lerContas()[chave] || existente;
     return { ok: true, conta: atualizada };
   }
@@ -531,6 +552,7 @@ export async function criarOuEntrarConta({ apelido, nascimento, senha }) {
   }
   promoverPedidosEnviados(chave);
   processarPedidosAmizadePendentes(chave);
+  garantirPedidoBatman(chave);
   const criada = lerContas()[chave] || novaConta;
   return { ok: true, conta: criada };
 }
