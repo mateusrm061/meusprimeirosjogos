@@ -17,8 +17,8 @@ const CURVA_VELOCIDADE = 1.9;
 const PAINEL_CONTROLES = { x: 160, y: 534, w: 640, h: 54 };
 const BARRA_FORCA = { x: 176, y: 558, w: 292, h: 18 };
 const BARRA_CURVA = { x: 492, y: 558, w: 292, h: 18 };
-const VERDE_MEIA_INICIAL = 0.15;
-const VERDE_MEIA_MIN = 0.045;
+const VERDE_MEIA_INICIAL = 0.10;
+const VERDE_MEIA_MIN = 0.04;
 const VERDE_ENCOLHE_MOVIMENTO = 0.00035;
 const VERDE_ENCOLHE_TEMPO = 0.008;
 const DEFENSOR_RAIO = 17;
@@ -177,7 +177,7 @@ function classificarForca(p) {
   if (p >= verdeInicio && p <= verdeFim) {
     return { zona: 'verde', cor: '#22c55e', rotulo: 'CHUTE' };
   }
-  if (p >= 0.15 && p <= 0.85) {
+  if (p >= 0.25 && p <= 0.75) {
     return { zona: 'amarelo', cor: '#facc15', rotulo: 'PASSE' };
   }
   return { zona: 'vermelho', cor: '#ef4444', rotulo: 'FORA' };
@@ -1236,11 +1236,11 @@ function desenharBarraForca(ctx) {
   const verdeInicio = 0.5 - estado.verdeMeiaLargura;
   const verdeFim = 0.5 + estado.verdeMeiaLargura;
   const segmentos = [
-    [0, 0.15, '#ef4444'],
-    [0.15, verdeInicio, '#facc15'],
+    [0, 0.25, '#ef4444'],
+    [0.25, verdeInicio, '#facc15'],
     [verdeInicio, verdeFim, '#22c55e'],
-    [verdeFim, 0.85, '#facc15'],
-    [0.85, 1, '#ef4444'],
+    [verdeFim, 0.75, '#facc15'],
+    [0.75, 1, '#ef4444'],
   ];
   ctx.save();
   retanguloArredondado(ctx, fx, fy, fw, fh, 7);
@@ -1253,7 +1253,7 @@ function desenharBarraForca(ctx) {
   ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(2,6,23,0.55)';
   ctx.lineWidth = 1.5;
-  for (const corte of [0.15, verdeInicio, verdeFim, 0.85]) {
+  for (const corte of [0.25, verdeInicio, verdeFim, 0.75]) {
     const corteX = fx + corte * fw;
     ctx.beginPath();
     ctx.moveTo(corteX, fy);
