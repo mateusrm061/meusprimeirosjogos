@@ -40,6 +40,12 @@
     gap: 12px;
     margin-bottom: 10px;
   }
+  .header-esquerda {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
   h1 {
     margin: 0;
     font-size: 26px;
@@ -327,6 +333,26 @@
   button.fold { background: #7a2a2a; }
   button.raise { background: #c98a00; color: #2a1c00; }
   button.ghost { background: rgba(255,255,255,.1); }
+  .btn-menu-inicial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.1);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .08s ease, filter .08s ease;
+  }
+  .btn-menu-inicial:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    text-decoration: none;
+  }
 
   .status { font-size: 14px; font-weight: 700; color: var(--gold); min-height: 20px; }
 
@@ -379,6 +405,7 @@
       gap: 8px;
       margin-bottom: 0;
     }
+    .header-esquerda { gap: 6px; min-width: 0; }
     h1 { font-size: clamp(15px, 4.3vw, 20px); gap: 6px; letter-spacing: 0; }
     h1 .badge { display: none; }
     .scoreboard { gap: 5px; padding: 4px 5px; border-radius: 10px; }
@@ -470,7 +497,7 @@
     .card.big .pip { font-size: 28px; }
     .card.big .manilha-badge { font-size: 8px; padding: 1px 4px; bottom: 3px; }
     .actions { gap: 8px; }
-    button { padding: 8px 14px; font-size: 12px; border-radius: 9px; }
+    button, .btn-menu-inicial { padding: 8px 14px; font-size: 12px; border-radius: 9px; }
 
     .log {
       flex: 0 0 auto;
@@ -530,6 +557,7 @@
       gap: 6px;
       margin-bottom: 0;
     }
+    .header-esquerda { gap: 6px; min-width: 0; }
     h1 { font-size: clamp(15px, 4.5vh, 20px); gap: 5px; letter-spacing: 0; }
     h1 .badge { display: none; }
     .scoreboard { gap: 4px; padding: 3px 5px; border-radius: 8px; }
@@ -609,7 +637,7 @@
     .card.big .pip { font-size: 26px; }
     .card.big .manilha-badge { font-size: 7px; padding: 1px 3px; bottom: 2px; }
     .actions { gap: 6px; }
-    button { padding: 6px 12px; font-size: 11px; border-radius: 8px; }
+    button, .btn-menu-inicial { padding: 6px 12px; font-size: 11px; border-radius: 8px; }
 
     .log {
       grid-area: log;
@@ -640,6 +668,15 @@
     }
   }
 
+  @media (max-width: 520px) and (orientation: portrait) {
+    .menu-inicial-texto { display: none; }
+    .btn-menu-inicial { padding: 4px 8px; }
+  }
+
+  @media (max-width: 650px) and (max-height: 400px) and (orientation: landscape) {
+    .menu-inicial-texto { display: none; }
+    .btn-menu-inicial { padding: 4px 7px; }
+  }
 
 </style>
     <script src="../../biblioteca/proteger.js"></script>
@@ -648,7 +685,10 @@
 <div class="wrap">
 
   <header>
-    <h1>🃏 Truco Mineiro <span class="badge">4 jogadores</span></h1>
+    <div class="header-esquerda">
+      <h1>🃏 Truco Mineiro <span class="badge">4 jogadores</span></h1>
+      <a class="btn-menu-inicial" href="../../index.html" aria-label="Voltar ao menu inicial">← <span class="menu-inicial-texto">Menu inicial</span></a>
+    </div>
     <div class="scoreboard">
       <div class="team-score us">
         <div class="lbl"><span class="lbl-full">Nós (Você + Maria)</span><span class="lbl-short">Nós</span></div>

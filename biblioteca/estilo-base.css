@@ -44,3 +44,38 @@ a:hover {
 button {
   font: inherit;
 }
+
+.btn-menu-inicial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: var(--cor-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-menu-inicial:hover {
+  border-color: var(--cor-destaque);
+  background: rgba(23, 35, 63, 0.92);
+  text-decoration: none;
+}
+
+.btn-menu-inicial:active {
+  transform: scale(0.97);
+}
+
+.btn-menu-inicial:focus-visible {
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: 2px;
+}

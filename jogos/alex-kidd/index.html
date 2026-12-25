@@ -26,9 +26,42 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  #topo-jogo {
+    display: flex;
+    justify-content: flex-start;
+    width: min(96vw, calc((100vh - 96px) * 2));
+    width: min(96vw, calc((100dvh - 96px) * 2));
+  }
+  .btn-menu-inicial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid #3a4a6a;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #e6ecff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-menu-inicial:hover {
+    border-color: #38bdf8;
+    background: rgba(23, 35, 63, 0.95);
+    text-decoration: none;
+  }
+  .btn-menu-inicial:active { transform: scale(0.97); }
+  .btn-menu-inicial:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
   #wrap {
     position: relative;
-    width: min(96vw, calc(96vh * 2));
+    width: min(96vw, calc((100vh - 96px) * 2));
+    width: min(96vw, calc((100dvh - 96px) * 2));
     aspect-ratio: 2 / 1;
     background: #000;
     box-shadow: 0 0 60px rgba(80, 140, 255, .35);
@@ -111,6 +144,9 @@
     <script src="../../biblioteca/proteger.js"></script>
 </head>
 <body>
+  <div id="topo-jogo">
+    <a href="../../index.html" class="btn-menu-inicial">← Menu inicial</a>
+  </div>
   <div id="wrap">
     <canvas id="game"></canvas>
     <button id="btn-escudo" type="button" aria-label="Usar escudo">🛡️ Escudo</button>
