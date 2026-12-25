@@ -97,8 +97,20 @@ function carregarCatalogo() {
   return clonarCatalogo(jogos);
 }
 
+function normalizarApelidoAdmin(valor) {
+  return contas.chaveConta(valor)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 function ehAdmin(conta) {
-  return !!conta && contas.chaveConta(conta.apelido) === 'mateusadm_oficial';
+  if (!conta) return false;
+  if (normalizarApelidoAdmin(conta.apelido) === 'mateusadm_oficial') return true;
+  try {
+    return normalizarApelidoAdmin(localStorage.getItem('mpj_conta_ativa')) === 'mateusadm_oficial';
+  } catch {
+    return false;
+  }
 }
 
 let catalogoAtual = carregarCatalogo();
