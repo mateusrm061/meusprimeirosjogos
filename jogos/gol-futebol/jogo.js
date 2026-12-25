@@ -164,7 +164,7 @@ const TIMES = [
     chuteira: '#111827',
     cor: '#fde047',
     requerItem: CHAVE_REAL_MADRID,
-    bonusVelocidade: 1.25,
+    bonusVelocidade: 1.5,
   },
 ];
 
