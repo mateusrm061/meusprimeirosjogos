@@ -11,6 +11,8 @@ const LARGURA = 960;
 const ALTURA = 600;
 const DURACAO = 90;
 const RECOMPENSA_VITORIA = 30;
+const CHAVE_REAL_MADRID = 'gol_real_madrid';
+const PRECO_REAL_MADRID = 350;
 const RAIO_BOLA = 10;
 const RAIO_JOGADOR = 16;
 const CAMPO = { x: 36, y: 36, w: 888, h: 528 };
@@ -147,16 +149,50 @@ const TIMES = [
     chuteira: '#111827',
     cor: '#fbbf24',
   },
+  {
+    id: 'real-madrid',
+    nome: 'Real Madrid',
+    tipo: 'Clube',
+    rival: 'espanha',
+    confronto: 'Duelo espanhol',
+    padrao: 'liso',
+    camisa: '#f8fafc',
+    camisa2: '#facc15',
+    detalhe: '#facc15',
+    calcao: '#f8fafc',
+    meiao: '#f8fafc',
+    chuteira: '#111827',
+    cor: '#fde047',
+    requerItem: CHAVE_REAL_MADRID,
+    bonusVelocidade: 1.25,
+  },
 ];
 
 function obterTime(id) {
   return TIMES.find((time) => time.id === id) || TIMES[0];
 }
 
+function timeLiberado(time) {
+  if (!time || !time.requerItem) return true;
+  try {
+    return localStorage.getItem(time.requerItem) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function multiplicadorVelocidadeJogador(p) {
+  const bonus = p && p.selecao ? p.selecao.bonusVelocidade : 0;
+  return bonus && bonus > 0 ? bonus : 1;
+}
+
 function carregarTimeSelecionado() {
   try {
     const salvo = localStorage.getItem(TIME_SELECIONADO_KEY);
-    if (salvo && TIMES.some((time) => time.id === salvo)) return salvo;
+    if (salvo) {
+      const time = TIMES.find((t) => t.id === salvo);
+      if (time && timeLiberado(time)) return salvo;
+    }
   } catch {
     // localStorage indisponível
   }
@@ -170,7 +206,10 @@ function carregarAdversarioSelecionado(timeId) {
     : time.rival;
   try {
     const salvo = localStorage.getItem(ADVERSARIO_SELECIONADO_KEY);
-    if (salvo && salvo !== timeId && TIMES.some((t) => t.id === salvo)) return salvo;
+    if (salvo && salvo !== timeId) {
+      const adversario = TIMES.find((t) => t.id === salvo);
+      if (adversario && timeLiberado(adversario)) return salvo;
+    }
   } catch {
     // localStorage indisponível
   }
@@ -236,6 +275,7 @@ const estado = {
   tempo: DURACAO,
   pontos: [0, 0],
   moedasGanhas: 0,
+  avisoTime: '',
   comemorando: 0,
   ultimoGol: null,
   jogadores: [],
@@ -340,10 +380,17 @@ function resetarKickoff() {
 
 function iniciarJogo() {
   initAudio();
-  const time = obterTime(timeSelecionadoId);
-  const adversario = obterTime(timeAdversarioId);
+  let time = obterTime(timeSelecionadoId);
+  if (!timeLiberado(time)) time = obterTime('brasil');
+  let adversario = obterTime(timeAdversarioId);
+  if (!timeLiberado(adversario) || adversario.id === time.id) {
+    adversario = obterTime(time.rival).id === time.id
+      ? (TIMES.find((t) => t.id !== time.id && timeLiberado(t)) || TIMES[0])
+      : obterTime(time.rival);
+  }
   estado.timeNosId = time.id;
-  estado.timeElesId = adversario.id === time.id ? obterTime(time.rival).id : adversario.id;
+  estado.timeElesId = adversario.id === time.id ? obterTime('brasil').id : adversario.id;
+  estado.avisoTime = '';
   estado.catalogoAberto = false;
   document.body.classList.toggle('modo-local', estado.modoJogo === 'local');
   if (els.catalogo && document.activeElement instanceof HTMLElement
@@ -473,14 +520,20 @@ function montarCatalogo() {
     : 'Times disponíveis como adversário';
   els.listaTimes.setAttribute('aria-label', rotuloLista);
   for (const time of times) {
+    const liberado = timeLiberado(time);
     const cartao = document.createElement('button');
     cartao.type = 'button';
     cartao.className = 'time-card';
     cartao.dataset.time = time.id;
     cartao.style.setProperty('--time-cor', time.cor);
-    const ativo = time.id === selecionadoId;
+    const ativo = liberado && time.id === selecionadoId;
     cartao.classList.toggle('ativa', ativo);
+    cartao.classList.toggle('bloqueado', !liberado);
     cartao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    if (!liberado) {
+      cartao.setAttribute('aria-disabled', 'true');
+      cartao.title = `Compre o ${time.nome} na Lojinha do portal por ${PRECO_REAL_MADRID} moedas.`;
+    }
 
     const kit = document.createElement('span');
     kit.className = 'time-kit';
@@ -493,7 +546,13 @@ function montarCatalogo() {
 
     const tipo = document.createElement('span');
     tipo.className = 'time-tipo';
-    tipo.textContent = time.tipo;
+    if (!liberado) {
+      tipo.textContent = `🔒 Lojinha · ${PRECO_REAL_MADRID} 🪙`;
+    } else if (time.bonusVelocidade) {
+      tipo.textContent = `${time.tipo} · ⚡ rápido`;
+    } else {
+      tipo.textContent = time.tipo;
+    }
 
     cartao.append(kit, nome, tipo);
     cartao.addEventListener('click', () => selecionarTime(time.id));
@@ -579,7 +638,9 @@ function atualizarCatalogo() {
   const time = obterTime(timeSelecionadoId);
   const adversario = obterTime(timeAdversarioId);
   if (els.resumoConfronto) {
-    if (passo === 0) {
+    if (estado.avisoTime && (passo === 1 || passo === 2)) {
+      els.resumoConfronto.textContent = estado.avisoTime;
+    } else if (passo === 0) {
       const nomes = {
         sozinho: 'Jogar sozinho',
         local: 'Jogar com a pessoa do seu lado',
@@ -634,6 +695,7 @@ function selecionarModo(modo) {
 
 function irParaPasso(passo) {
   estado.passoCatalogo = passo;
+  estado.avisoTime = '';
   if (passo !== 1 && passo !== 2) {
     // mantém a lista de times antiga escondida sem reconstruir
   }
@@ -651,6 +713,14 @@ function irParaPasso(passo) {
 function selecionarTime(id) {
   const time = obterTime(id);
   if (!time) return;
+  if (!timeLiberado(time)) {
+    estado.avisoTime = `${time.nome} está bloqueado. Compre na Lojinha do portal por ${PRECO_REAL_MADRID} moedas para liberar.`;
+    initAudio();
+    tocar(170, 0.14, 'square', 0.06, -50);
+    atualizarCatalogo();
+    return;
+  }
+  estado.avisoTime = '';
   if (estado.passoCatalogo === 1) {
     timeSelecionadoId = time.id;
     if (timeAdversarioId === timeSelecionadoId) {
@@ -727,6 +797,7 @@ function abrirCatalogo() {
   estado.bannerT = 0;
   estado.bolaParadaT = 0;
   estado.moedasGanhas = 0;
+  estado.avisoTime = '';
   estado.recompensaOnlineDada = false;
   estado.timeNosId = timeSelecionadoId;
   estado.timeElesId = timeAdversarioId;
@@ -800,7 +871,7 @@ function separarJogadores() {
 }
 
 function aplicarMovimentoJogador(p, dt, mx, my) {
-  const vel = 178;
+  const vel = 178 * multiplicadorVelocidadeJogador(p);
   const forca = Math.hypot(mx, my);
   if (forca > 0.18) {
     mx /= forca;
@@ -874,8 +945,9 @@ function atualizarIA(p, dt) {
     const dy = alvoY - p.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (dist > 3) {
-      p.vx = (dx / dist) * Math.min(140, dist * 5);
-      p.vy = (dy / dist) * Math.min(140, dist * 5);
+      const velGoleiro = 140 * multiplicadorVelocidadeJogador(p);
+      p.vx = (dx / dist) * Math.min(velGoleiro, dist * 5);
+      p.vy = (dy / dist) * Math.min(velGoleiro, dist * 5);
       p.dirAngulo = Math.atan2(dy, dx);
     } else {
       p.vx = 0;
@@ -913,7 +985,7 @@ function atualizarIA(p, dt) {
     const dx = alvoX - p.x;
     const dy = alvoY - p.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const vel = perseguindo ? 128 : 108;
+    const vel = (perseguindo ? 128 : 108) * multiplicadorVelocidadeJogador(p);
     if (dist > 7) {
       const v = Math.min(vel, dist * 5);
       p.vx = (dx / dist) * v;
@@ -1915,6 +1987,14 @@ function desenharJogador(ctx, p, tempo) {
   ctx.beginPath();
   ctx.ellipse(3, 11, 18, 8, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  if (kit.bonusVelocidade) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(3, 11, 20.5, 9.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   const ehHumano1 = p === estado.jogadorHumano;
   const ehHumano2 = p === estado.jogadorHumano2;

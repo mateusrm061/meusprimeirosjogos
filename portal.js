@@ -173,6 +173,15 @@ const ITENS_LOJA = [
     tipo: 'unico',
   },
   {
+    id: 'real_madrid_gol',
+    icone: '👑',
+    nome: 'Real Madrid no Gol! Futebol',
+    descricao: 'Libera o time Real Madrid no Gol! Futebol. Os jogadores do Real Madrid correm mais rápido que os times normais.',
+    preco: 350,
+    chave: 'gol_real_madrid',
+    tipo: 'unico',
+  },
+  {
     id: 'skin_brasil',
     icone: '🇧🇷',
     nome: 'Menino da Seleção',
