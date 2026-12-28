@@ -91,11 +91,4 @@ export const jogos = [
       'Adivinhe entre cinco craques quem vai ganhar a Bola de Ouro e tente bater sua sequência de acertos.',
     pasta: 'adivinhacao',
   },
-  {
-    id: 'fut-da-resenha',
-    titulo: 'Fut da Resenha',
-    descricao:
-      'Futebol 11 contra 11: deslize o dedo para mirar chutes, passes e assistências. Faça 2 gols para vencer e 1 gol para empatar.',
-    pasta: 'fut-da-resenha',
-  },
 ];
