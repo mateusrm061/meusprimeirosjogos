@@ -292,7 +292,22 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_menino_maluquinho',
     tipo: 'unico',
   },
+  {
+    id: 'skin_lampada',
+    icone: '💡',
+    nome: 'Leozinho',
+    descricao:
+      'Veste o Alex Kid com boné e blusa amarelos, lâmpada estampada no meio da camisa, short preto e cabelo preto com rosa, e faz ele lançar lâmpadas.',
+    preco: 0,
+    chave: 'alexkid_skin_lampada',
+    tipo: 'unico',
+    apenasAdmin: true,
+  },
 ];
+
+function itemVisivel(item) {
+  return !item.apenasAdmin || ehAdmin(usuarioAtual);
+}
 
 function lerSaldo() {
   if (usuarioAtual) {
@@ -321,6 +336,7 @@ function quantidadeDoItem(item) {
 }
 
 function comprarItem(item) {
+  if (!itemVisivel(item)) return;
   const saldo = lerSaldo();
   const atual = quantidadeDoItem(item);
 
@@ -380,6 +396,8 @@ function criarCartaoLoja(item, saldo) {
   } else if (item.tipo === 'usos' && quantidade > 0) {
     const textoUsos = quantidade === 1 ? 'uso restante' : 'usos restantes';
     preco.textContent = `${item.preco} moedas · ${quantidade} ${textoUsos}`;
+  } else if (item.preco === 0) {
+    preco.textContent = 'Grátis';
   } else {
     preco.textContent = `${item.preco} moedas`;
   }
@@ -392,6 +410,9 @@ function criarCartaoLoja(item, saldo) {
   } else if (maximo) {
     botao.textContent = 'Máximo atingido';
     botao.disabled = true;
+  } else if (item.preco === 0) {
+    botao.textContent = 'Adquirir grátis';
+    botao.addEventListener('click', () => comprarItem(item));
   } else if (saldo < item.preco) {
     botao.textContent = `Faltam ${item.preco - saldo} moedas`;
     botao.disabled = true;
@@ -405,6 +426,7 @@ function criarCartaoLoja(item, saldo) {
 }
 
 function selecionarSkin(item) {
+  if (!itemVisivel(item)) return;
   try {
     localStorage.setItem(SKIN_ATIVA_KEY, item.id);
     renderLoja(`Skin selecionada: ${item.nome}!`);
@@ -445,7 +467,7 @@ function renderCatalogoSkins() {
   if (!listaSkins) return;
   listaSkins.innerHTML = '';
   const skinsCompradas = ITENS_LOJA.filter(
-    (item) => item.id.startsWith('skin_') && quantidadeDoItem(item) >= 1,
+    (item) => itemVisivel(item) && item.id.startsWith('skin_') && quantidadeDoItem(item) >= 1,
   );
   if (skinsCompradas.length === 0) {
     const vazio = document.createElement('p');
@@ -466,6 +488,7 @@ function renderLoja(mensagem = '') {
   saldoEl.textContent = String(saldo);
   listaShop.innerHTML = '';
   for (const item of ITENS_LOJA) {
+    if (!itemVisivel(item)) continue;
     listaShop.append(criarCartaoLoja(item, saldo));
   }
   renderCatalogoSkins();
@@ -769,6 +792,7 @@ function renderAdminItens() {
   if (!listaAdminItens) return;
   listaAdminItens.innerHTML = '';
   for (const item of ITENS_LOJA) {
+    if (!itemVisivel(item)) continue;
     const quantidade = quantidadeDoItem(item);
     const linha = document.createElement('div');
     linha.className = 'admin-item';
