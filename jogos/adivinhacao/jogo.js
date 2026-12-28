@@ -10,7 +10,8 @@ const JOGADORES = [
     numero: 7,
     gols: 24,
     assistencias: 11,
-    trofeus: ['La Liga', 'Champions League'],
+    titulos: ['La Liga', 'Champions League', 'Copa do Rei', 'Supercopa da Espanha', 'Copa do Mundo 2026'],
+    premios: ['Melhor Jogador da Temporada', 'Craque da Champions', 'Chuteira de Ouro'],
     cor1: '#22c55e',
     cor2: '#0f766e',
   },
@@ -23,7 +24,8 @@ const JOGADORES = [
     numero: 9,
     gols: 31,
     assistencias: 8,
-    trofeus: ['La Liga', 'Champions League', 'Copa do Mundo 2026'],
+    titulos: ['La Liga', 'Champions League', 'Copa do Rei', 'Copa do Mundo 2026', 'Mundial de Clubes'],
+    premios: ['Melhor Jogador da Copa 2026', 'Melhor Jogador da Temporada', 'Artilheiro da Temporada'],
     cor1: '#3b82f6',
     cor2: '#1e3a8a',
   },
@@ -36,7 +38,8 @@ const JOGADORES = [
     numero: 9,
     gols: 36,
     assistencias: 5,
-    trofeus: ['Premier League', 'FA Cup'],
+    titulos: ['Premier League', 'FA Cup', 'Copa da Liga Inglesa', 'Champions League'],
+    premios: ['Chuteira de Ouro', 'Artilheiro da Premier League', 'Melhor Jogador da Temporada'],
     cor1: '#ef4444',
     cor2: '#7f1d1d',
   },
@@ -49,7 +52,8 @@ const JOGADORES = [
     numero: 5,
     gols: 19,
     assistencias: 13,
-    trofeus: ['Supercopa da UEFA'],
+    titulos: ['La Liga', 'Champions League', 'Supercopa da UEFA', 'Mundial de Clubes'],
+    premios: ['Melhor Meio-Campista da Temporada', 'Craque da Temporada', 'Melhor Jogador da Temporada'],
     cor1: '#e2e8f0',
     cor2: '#475569',
   },
@@ -62,7 +66,8 @@ const JOGADORES = [
     numero: 10,
     gols: 17,
     assistencias: 15,
-    trofeus: ['Copa do Rei', 'Supercopa da Espanha'],
+    titulos: ['La Liga', 'Copa do Rei', 'Supercopa da Espanha', 'Champions League'],
+    premios: ['Melhor Jovem da Temporada', 'Assistente da Temporada', 'Craque da Temporada'],
     cor1: '#f59e0b',
     cor2: '#b91c1c',
   },
@@ -129,6 +134,39 @@ function atualizarPlacar() {
   elRodadas.textContent = String(estado.rodadas);
 }
 
+function escolher(lista) {
+  return lista[Math.floor(Math.random() * lista.length)];
+}
+
+function gerarTrofeus(jogador) {
+  const quantidade = 1 + Math.floor(Math.random() * 3);
+  const melhoresDaTemporada = [...jogador.premios];
+  const conquistas = [...jogador.titulos];
+  const trofeus = [];
+
+  // Às vezes o jogador se destaca por prêmios individuais de melhor da temporada.
+  if (Math.random() < 0.4) {
+    trofeus.push(escolher(melhoresDaTemporada));
+  }
+
+  while (trofeus.length < quantidade) {
+    const usarPremioIndividual = Math.random() < 0.3;
+    const fonte = usarPremioIndividual ? melhoresDaTemporada : conquistas;
+    const opcoes = fonte.filter((item) => !trofeus.includes(item));
+    if (opcoes.length > 0) {
+      trofeus.push(escolher(opcoes));
+      continue;
+    }
+    const restantes = [...conquistas, ...melhoresDaTemporada].filter(
+      (item) => !trofeus.includes(item),
+    );
+    if (restantes.length === 0) break;
+    trofeus.push(escolher(restantes));
+  }
+
+  return trofeus;
+}
+
 function embaralhar(lista) {
   const copia = lista.slice();
   for (let i = copia.length - 1; i > 0; i -= 1) {
@@ -174,13 +212,15 @@ function criarCarta(jogador) {
   posicao.className = 'posicao';
   posicao.textContent = jogador.posicao;
 
+  const trofeus = gerarTrofeus(jogador);
+
   const estatisticas = document.createElement('span');
   estatisticas.className = 'estatisticas';
 
   const dadosTemporada = [
     ['⚽ Gols', jogador.gols, 'Gols na temporada'],
     ['🅰️ Assistências', jogador.assistencias, 'Assistências na temporada'],
-    ['🏆 Troféus', jogador.trofeus.length, `Títulos: ${jogador.trofeus.join(', ')}`],
+    ['🏆 Troféus', trofeus.length, `Conquistas: ${trofeus.join(', ')}`],
   ];
 
   for (const [rotulo, valor, dica] of dadosTemporada) {
@@ -201,10 +241,11 @@ function criarCarta(jogador) {
 
   const listaTrofeus = document.createElement('span');
   listaTrofeus.className = 'lista-trofeus';
-  for (const titulo of jogador.trofeus) {
+  for (const titulo of trofeus) {
+    const ehPremioIndividual = jogador.premios.includes(titulo);
     const chip = document.createElement('span');
-    chip.className = 'chip-trofeu';
-    chip.textContent = `🏆 ${titulo}`;
+    chip.className = 'chip-trofeu' + (ehPremioIndividual ? ' premio' : '');
+    chip.textContent = `${ehPremioIndividual ? '🥇' : '🏆'} ${titulo}`;
     listaTrofeus.append(chip);
   }
 
