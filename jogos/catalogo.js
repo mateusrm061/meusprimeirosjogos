@@ -92,10 +92,10 @@ export const jogos = [
     pasta: 'adivinhacao',
   },
   {
-    id: 'fute-da-resenha',
-    titulo: 'Fute da Resenha',
+    id: 'fut-da-resenha',
+    titulo: 'Fut da Resenha',
     descricao:
       'Futebol 11 contra 11: deslize o dedo para mirar chutes, passes e assistências. Faça 2 gols para vencer e 1 gol para empatar.',
-    pasta: 'fute-da-resenha',
+    pasta: 'fut-da-resenha',
   },
 ];
