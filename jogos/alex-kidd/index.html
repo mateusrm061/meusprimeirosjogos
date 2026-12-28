@@ -260,6 +260,7 @@
   const SKIN_VIDEOGAME_KEY = 'alexkid_skin_videogame';
   const SKIN_CARRO_KEY = 'alexkid_skin_carro';
   const SKIN_BONECO_NEVE_KEY = 'alexkid_skin_boneco_neve';
+  const SKIN_MENINO_MALUQUINHO_KEY = 'alexkid_skin_menino_maluquinho';
   const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
   let vidasExtras = 0;
   let pranchaDourada = false;
@@ -275,6 +276,7 @@
   let skinVideogame = false;
   let skinCarro = false;
   let skinBonecoNeve = false;
+  let skinMeninoMaluquinho = false;
   function lerNumero(chave) {
     try { return parseInt(localStorage.getItem(chave), 10) || 0; } catch (e) { return 0; }
   }
@@ -296,6 +298,7 @@
     skinVideogame = lerFlag(SKIN_VIDEOGAME_KEY);
     skinCarro = lerFlag(SKIN_CARRO_KEY);
     skinBonecoNeve = lerFlag(SKIN_BONECO_NEVE_KEY);
+    skinMeninoMaluquinho = lerFlag(SKIN_MENINO_MALUQUINHO_KEY);
     let skinAtiva = '';
     try { skinAtiva = localStorage.getItem(SKIN_ATIVA_KEY) || ''; } catch (e) {}
     const skinsCompradas = {
@@ -311,6 +314,7 @@
       skin_videogame: skinVideogame,
       skin_carro: skinCarro,
       skin_boneco_neve: skinBonecoNeve,
+      skin_menino_maluquinho: skinMeninoMaluquinho,
     };
     if (skinsCompradas[skinAtiva]) {
       skinSkatista = skinAtiva === 'skin_skatista';
@@ -325,6 +329,7 @@
       skinVideogame = skinAtiva === 'skin_videogame';
       skinCarro = skinAtiva === 'skin_carro';
       skinBonecoNeve = skinAtiva === 'skin_boneco_neve';
+      skinMeninoMaluquinho = skinAtiva === 'skin_menino_maluquinho';
     }
   }
   let camX = 0;
@@ -667,6 +672,28 @@
     "...wwwwwwwwww...",
     "....wwwwwwww....",
   ];
+  // Skin Menino Maluquinho: menino com uma panela na cabeça, camisa vermelha, short azul e tênis branco
+  const MALUQUINHO = [
+    ".....llllll.....",
+    "....llllllllddd.",
+    "....llwwllll....",
+    "....nnnnnnnn....",
+    "...kksssssskk...",
+    "...ksossssosk...",
+    "...kksssssskk...",
+    "....ssssssss....",
+    ".....ssssss.....",
+    "....ffffffff....",
+    "...ffffffffff...",
+    "..ffffffffffff..",
+    "..ffffffffffff..",
+    "..ffffffffffff..",
+    "..ffffffffffff..",
+    "..ffffffffffff..",
+    "..pppppppppppp..",
+    "..ssss....ssss..",
+    "..wwww....wwww..",
+  ];
   const PAL = {
     h: '#e8b93c', s: '#e9ad6d', o: '#141414',
     r: '#18b6c8', w: '#ffffff', b: '#0e7f8f',
@@ -676,7 +703,7 @@
     t: '#f97316', m: '#c08457', d: '#8d5524',
     n: '#1f2937', a: '#fb923c',
     q: '#1f3a5f', e: '#3b6ea5', z: '#d62839',
-    i: '#6d28d9', x: '#a78bfa',
+    i: '#6d28d9', x: '#a78bfa', l: '#9ca3af',
   };
   function criarQuadro(base, inicio, linhas) {
     const quadro = base.slice();
@@ -804,6 +831,16 @@
     "..wwwwwwwwwwww..",
     "....wwwwwwww....",
     "...wwwwwwwwww...",
+  ]);
+  const MALUQUINHO_WALK_A = criarQuadro(MALUQUINHO, 16, [
+    "..pppp....pppp..",
+    "..wwww....ssss..",
+    "..........wwww..",
+  ]);
+  const MALUQUINHO_WALK_B = criarQuadro(MALUQUINHO, 16, [
+    "..pppp....pppp..",
+    "..ssss....wwww..",
+    "..wwww..........",
   ]);
 
   // ===== Construção do nível =====
@@ -2548,6 +2585,56 @@
     ctx.restore();
   }
 
+  function drawPanela(x, y, dir, rot) {
+    const giro = Math.sin(time * 14) * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Rastro de velocidade
+    ctx.fillStyle = 'rgba(156,163,175,0.5)';
+    for (let i = 1; i <= 3; i += 1) {
+      ctx.beginPath();
+      ctx.arc(-dir * i * 9, Math.sin(time * 16 + i) * 3, 3.4 - i * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.rotate(rot * 0.35 + giro);
+
+    // Cabo da panela
+    ctx.fillStyle = '#6b7280';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-4, -27, 8, 20);
+    ctx.strokeRect(-4, -27, 8, 20);
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.arc(0, -23, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corpo da panela
+    ctx.fillStyle = '#9ca3af';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fundo da panela
+    ctx.fillStyle = '#4b5563';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 11.5, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brilho metálico
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 2, 13.5, Math.PI * 1.1, Math.PI * 1.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBanana(x, y, dir, rot) {
     const balanco = Math.sin(time * 18) * 0.12;
     ctx.save();
@@ -2793,6 +2880,10 @@
   }
 
   function drawSurfboard(x, y, dir, rot) {
+    if (skinMeninoMaluquinho) {
+      drawPanela(x, y, dir, rot);
+      return;
+    }
     if (skinBonecoNeve) {
       drawBolaDeNeve(x, y, dir, rot);
       return;
@@ -2881,27 +2972,24 @@
     const sy = player.y + player.h - sprH;
     const andando = player.onGround && Math.abs(player.vx) > 20;
     const passo = Math.floor(time * 10) % 2;
-    let spr = skinBonecoNeve
-      ? BONECO_NEVE
-      : (skinCarro
-        ? CARRO
-        : (skinVideogame
-          ? VIDEOGAME
-          : (skinEmpresario
-            ? EMPRESARIO
-            : (skinMacaco
-              ? MACACO
-              : (skinPinguim
-                ? PINGUIM
-                : (skinPapaiNoel
-                  ? PAPAI_NOEL
-                  : (skinCachorro
-                    ? CACHORRO
-                    : (skinTigre
-                      ? TIGRE
-                      : (skinBrasil ? BRASIL : (skinFlamengo ? FLAMENGO : (skinSkatista ? SKATER : ALEX)))))))))));
+    let spr = ALEX;
+    if (skinMeninoMaluquinho) spr = MALUQUINHO;
+    else if (skinBonecoNeve) spr = BONECO_NEVE;
+    else if (skinCarro) spr = CARRO;
+    else if (skinVideogame) spr = VIDEOGAME;
+    else if (skinEmpresario) spr = EMPRESARIO;
+    else if (skinMacaco) spr = MACACO;
+    else if (skinPinguim) spr = PINGUIM;
+    else if (skinPapaiNoel) spr = PAPAI_NOEL;
+    else if (skinCachorro) spr = CACHORRO;
+    else if (skinTigre) spr = TIGRE;
+    else if (skinBrasil) spr = BRASIL;
+    else if (skinFlamengo) spr = FLAMENGO;
+    else if (skinSkatista) spr = SKATER;
     if (andando) {
-      if (skinBonecoNeve) {
+      if (skinMeninoMaluquinho) {
+        spr = passo === 0 ? MALUQUINHO_WALK_A : MALUQUINHO_WALK_B;
+      } else if (skinBonecoNeve) {
         spr = passo === 0 ? BONECO_NEVE_WALK_A : BONECO_NEVE_WALK_B;
       } else if (skinCarro) {
         spr = passo === 0 ? CARRO_WALK_A : CARRO_WALK_B;

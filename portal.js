@@ -283,6 +283,15 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_boneco_neve',
     tipo: 'unico',
   },
+  {
+    id: 'skin_menino_maluquinho',
+    icone: '🍳',
+    nome: 'Menino Maluquinho',
+    descricao: 'Veste o Alex Kid com uma panela na cabeça e faz ele lançar panelas.',
+    preco: 150,
+    chave: 'alexkid_skin_menino_maluquinho',
+    tipo: 'unico',
+  },
 ];
 
 function lerSaldo() {
