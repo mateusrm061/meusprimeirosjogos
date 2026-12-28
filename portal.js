@@ -118,6 +118,7 @@ let catalogoAdminTrabalho = [];
 
 const MOEDAS_KEY = 'alexkid_moedas_acumuladas';
 const SKIN_ATIVA_KEY = 'alexkid_skin_ativa';
+const REMOCAO_ADMIN_KEY = 'mpj_remocao_10b_admin_v1';
 
 const ITENS_LOJA = [
   {
@@ -325,6 +326,22 @@ function lerValor(chave) {
     return localStorage.getItem(chave) || '';
   } catch {
     return '';
+  }
+}
+
+function aplicarRemocaoUnicaAdmin() {
+  if (!usuarioAtual || !ehAdmin(usuarioAtual)) return false;
+  try {
+    if (localStorage.getItem(REMOCAO_ADMIN_KEY) === '1') return false;
+    const saldoAtual = Math.max(0, parseInt(usuarioAtual.moedas, 10) || 0);
+    const novoSaldo = Math.max(0, saldoAtual - 10_000_000_000);
+    usuarioAtual.moedas = novoSaldo;
+    contas.atualizarConta(usuarioAtual);
+    localStorage.setItem(MOEDAS_KEY, String(novoSaldo));
+    localStorage.setItem(REMOCAO_ADMIN_KEY, '1');
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -567,6 +584,7 @@ function aplicarContaPortal() {
     } catch {
       // sem localStorage
     }
+    const removeuDezBilhoes = aplicarRemocaoUnicaAdmin();
     if (perfilPortalNome) perfilPortalNome.textContent = usuarioAtual.apelido;
     if (perfilPortalApelido) perfilPortalApelido.textContent = admin ? 'Administrador' : 'Conta ativa';
     if (btnAmigos) {
@@ -577,7 +595,11 @@ function aplicarContaPortal() {
     if (!admin && painelAdmin) painelAdmin.hidden = true;
     if (btnAmigos) btnAmigos.hidden = false;
     renderJogos();
-    renderLoja();
+    renderLoja(
+      removeuDezBilhoes
+        ? 'Foram descontadas 10 bilhões de moedas da sua conta admin.'
+        : '',
+    );
   } else {
     if (lista) lista.innerHTML = '';
     if (listaShop) listaShop.innerHTML = '';
