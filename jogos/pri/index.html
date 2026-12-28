@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Pri — Futebol 11 contra 11 ⚽</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+    <script src="../../biblioteca/proteger.js"></script>
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo-jogo">
+        <a href="../../index.html" class="btn-menu-inicial">← Menu inicial</a>
+        <h1>⚽ Pri <span class="tag">11 contra 11</span></h1>
+      </header>
+
+      <section class="placar" aria-label="Placar e tentativas">
+        <div class="placar-item gols">
+          <span>Seus gols</span>
+          <strong id="gols">0</strong>
+          <small>2 = vitória · 1 = empate</small>
+        </div>
+        <div class="placar-item">
+          <span>Tentativas de gol</span>
+          <strong id="tentativas-gol">5</strong>
+        </div>
+        <div class="placar-item">
+          <span>Tentativas de passe</span>
+          <strong id="tentativas-passe">4</strong>
+        </div>
+        <div class="placar-item">
+          <span>Tentativas de assistência</span>
+          <strong id="tentativas-assistencia">2</strong>
+        </div>
+      </section>
+
+      <div class="campo-wrap">
+        <canvas id="tela" aria-label="Campo do jogo Pri"></canvas>
+
+        <div id="fim-jogo" class="fim-jogo" hidden>
+          <div class="fim-card">
+            <span id="fim-icone" class="fim-icone" aria-hidden="true">🏆</span>
+            <h2 id="fim-titulo">Vitória!</h2>
+            <p id="fim-texto"></p>
+            <p id="fim-resumo" class="fim-resumo"></p>
+            <button type="button" id="btn-reiniciar" class="btn-reiniciar">Jogar novamente</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="ajuda">
+        Arraste o dedo ou o mouse para mirar: <strong>gol</strong> no topo para chutar,
+        <strong>companheiro</strong> para passar e <strong>anel dourado</strong> para dar assistência.
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>
