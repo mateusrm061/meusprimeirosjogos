@@ -77,4 +77,11 @@ export const jogos = [
       'Encaixe blocos no tabuleiro 8×8, complete linhas e colunas e bata seu recorde.',
     pasta: 'block-blast',
   },
+  {
+    id: 'estudio-chuteiras',
+    titulo: 'Estúdio de Chuteiras',
+    descricao:
+      'Personalize sua chuteira com modelo, estampa, cores, nome e número. Aperte Pronto e receba a nota do juiz de 0 a 10.',
+    pasta: 'estudio-chuteiras',
+  },
 ];

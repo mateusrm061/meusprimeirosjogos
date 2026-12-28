@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Estúdio de Chuteiras 👟</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+    <script src="../../biblioteca/proteger.js"></script>
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo-jogo">
+        <a href="../../index.html" class="btn-menu-inicial">← Menu inicial</a>
+        <h1>👟 Estúdio de Chuteiras</h1>
+      </header>
+
+      <section class="estudio" aria-label="Estúdio de personalização">
+        <div class="palco" id="palco">
+          <div class="holofote" aria-hidden="true"></div>
+
+          <svg
+            id="chuteira"
+            class="modelo-classica"
+            viewBox="0 0 640 360"
+            role="img"
+            aria-label="Pré-visualização da chuteira personalizada"
+          >
+            <defs>
+              <pattern
+                id="pat-listras"
+                width="30"
+                height="30"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-28)"
+              >
+                <rect x="0" y="0" width="13" height="30" class="cor-secundaria" opacity="0.82" />
+              </pattern>
+              <pattern id="pat-bolinhas" width="28" height="28" patternUnits="userSpaceOnUse">
+                <circle cx="7" cy="7" r="5.5" class="cor-secundaria" opacity="0.85" />
+                <circle cx="21" cy="21" r="5.5" class="cor-secundaria" opacity="0.85" />
+              </pattern>
+              <pattern id="pat-ondas" width="38" height="26" patternUnits="userSpaceOnUse">
+                <path
+                  d="M 0 13 Q 9.5 0 19 13 T 38 13"
+                  fill="none"
+                  class="traco-secundaria"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                  opacity="0.85"
+                />
+              </pattern>
+              <linearGradient id="grad-brilho" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.32" />
+                <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.04" />
+                <stop offset="1" stop-color="#020617" stop-opacity="0.28" />
+              </linearGradient>
+              <linearGradient id="grad-solado" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.3" />
+                <stop offset="1" stop-color="#000000" stop-opacity="0.24" />
+              </linearGradient>
+              <clipPath id="clip-superior">
+                <path
+                  d="M 84 250 C 74 222 82 186 108 160 C 132 136 160 124 186 118 C 190 86 216 68 250 78 C 268 84 280 100 288 120 L 352 142 C 418 160 480 186 528 216 C 554 232 566 246 550 258 L 120 258 C 98 258 88 256 84 250 Z"
+                />
+              </clipPath>
+            </defs>
+
+            <ellipse cx="330" cy="322" rx="225" ry="20" fill="#000000" opacity="0.36" />
+
+            <!-- Travas -->
+            <g id="travas" class="cor-solado trava">
+              <path d="M 138 286 L 160 286 L 154 308 L 132 306 Z" />
+              <path d="M 190 286 L 212 286 L 206 308 L 184 306 Z" />
+              <path d="M 286 286 L 308 286 L 302 309 L 280 307 Z" />
+              <path d="M 340 286 L 362 286 L 356 309 L 334 307 Z" />
+              <path d="M 430 285 L 452 285 L 446 308 L 424 306 Z" />
+              <path d="M 482 284 L 504 284 L 498 306 L 476 304 Z" />
+            </g>
+
+            <!-- Solado -->
+            <path
+              id="solado"
+              class="cor-solado"
+              d="M 98 254 L 556 252 C 564 264 558 280 540 284 L 128 286 C 104 284 92 272 98 254 Z"
+              stroke="#06101f"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M 112 261 L 546 258"
+              fill="none"
+              class="traco-secundaria"
+              stroke-width="4"
+              stroke-linecap="round"
+              opacity="0.75"
+            />
+
+            <!-- Corpo da chuteira -->
+            <path
+              id="corpo"
+              class="cor-principal"
+              d="M 84 250 C 74 222 82 186 108 160 C 132 136 160 124 186 118 C 190 86 216 68 250 78 C 268 84 280 100 288 120 L 352 142 C 418 160 480 186 528 216 C 554 232 566 246 550 258 L 120 258 C 98 258 88 256 84 250 Z"
+              stroke="#081020"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+
+            <!-- Estampa -->
+            <path
+              id="estampa"
+              d="M 84 250 C 74 222 82 186 108 160 C 132 136 160 124 186 118 C 190 86 216 68 250 78 C 268 84 280 100 288 120 L 352 142 C 418 160 480 186 528 216 C 554 232 566 246 550 258 L 120 258 C 98 258 88 256 84 250 Z"
+              fill="url(#pat-listras)"
+              clip-path="url(#clip-superior)"
+              pointer-events="none"
+            />
+
+            <!-- Detalhes do modelo Clássica -->
+            <g class="detalhe-modelo detalhe-classica ativo">
+              <path
+                d="M 104 230 C 178 214 256 216 350 244"
+                fill="none"
+                class="traco-secundaria"
+                stroke-width="16"
+                stroke-linecap="round"
+                opacity="0.95"
+              />
+              <path
+                d="M 120 206 C 182 194 244 198 312 218"
+                fill="none"
+                class="traco-secundaria"
+                stroke-width="8"
+                stroke-linecap="round"
+                opacity="0.75"
+              />
+            </g>
+
+            <!-- Detalhes do modelo Veloz -->
+            <g class="detalhe-modelo detalhe-veloz">
+              <path
+                d="M 118 210 C 196 180 292 164 404 170"
+                fill="none"
+                class="traco-secundaria"
+                stroke-width="13"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 148 236 C 230 208 326 198 438 206"
+                fill="none"
+                class="traco-secundaria"
+                stroke-width="9"
+                stroke-linecap="round"
+                opacity="0.9"
+              />
+              <path
+                d="M 192 254 C 268 238 346 236 420 244"
+                fill="none"
+                class="traco-secundaria"
+                stroke-width="6"
+                stroke-linecap="round"
+                opacity="0.8"
+              />
+            </g>
+
+            <!-- Detalhes do modelo Craque -->
+            <g class="detalhe-modelo detalhe-craque">
+              <path d="M 136 250 L 294 154 L 330 166 L 178 256 Z" class="cor-secundaria" opacity="0.9" />
+              <path
+                d="M 376 176 l 13 26 29 4 -21 20 5 29 -26 -14 -26 14 5 -29 -21 -20 29 -4 Z"
+                class="cor-secundaria"
+                opacity="0.95"
+              />
+            </g>
+
+            <!-- Painel do calcanhar e biqueira -->
+            <path
+              class="cor-secundaria"
+              d="M 84 250 C 78 224 88 190 114 164 C 128 150 146 142 164 138 L 190 210 C 164 218 138 234 122 258 Z"
+              opacity="0.96"
+            />
+            <path
+              class="cor-secundaria"
+              d="M 458 199 C 494 205 532 224 552 246 C 556 254 550 258 540 258 L 448 258 C 456 240 458 218 458 199 Z"
+              opacity="0.96"
+            />
+
+            <!-- Língua da chuteira -->
+            <path
+              class="cor-secundaria"
+              d="M 270 104 C 312 120 360 140 422 170 L 408 206 C 352 184 304 162 260 136 Z"
+              opacity="0.28"
+            />
+
+            <!-- Cadarços -->
+            <g id="cadarcos" fill="none" class="traco-cadarco" stroke-width="7" stroke-linecap="round">
+              <path d="M 296 122 L 278 146" />
+              <path d="M 326 136 L 306 160" />
+              <path d="M 358 151 L 336 175" />
+              <path d="M 390 166 L 366 190" />
+              <path d="M 422 181 L 398 203" />
+            </g>
+            <g fill="#081020" opacity="0.7">
+              <circle cx="296" cy="122" r="4" />
+              <circle cx="278" cy="146" r="4" />
+              <circle cx="326" cy="136" r="4" />
+              <circle cx="306" cy="160" r="4" />
+              <circle cx="358" cy="151" r="4" />
+              <circle cx="336" cy="175" r="4" />
+              <circle cx="390" cy="166" r="4" />
+              <circle cx="366" cy="190" r="4" />
+              <circle cx="422" cy="181" r="4" />
+              <circle cx="398" cy="203" r="4" />
+            </g>
+
+            <!-- Abertura do tornozelo -->
+            <path
+              d="M 188 120 C 192 92 220 78 250 88 C 260 91 267 99 270 109 C 246 104 224 110 206 126 Z"
+              fill="#070d1a"
+              stroke="#0b1220"
+              stroke-width="3"
+            />
+            <path
+              d="M 190 120 C 194 94 220 80 250 89"
+              fill="none"
+              class="traco-secundaria"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+
+            <!-- Nome personalizado -->
+            <g id="etiqueta-nome">
+              <rect
+                x="112"
+                y="184"
+                width="128"
+                height="30"
+                rx="9"
+                fill="rgba(3, 8, 20, 0.62)"
+                stroke="rgba(255, 255, 255, 0.22)"
+                stroke-width="2"
+              />
+              <text
+                id="nome-bota"
+                x="176"
+                y="205"
+                text-anchor="middle"
+                font-family="system-ui, sans-serif"
+                font-size="16"
+                font-weight="800"
+                fill="#ffffff"
+                letter-spacing="1"
+              >
+                CRAQUE
+              </text>
+            </g>
+
+            <!-- Número personalizado -->
+            <text
+              id="numero-bota"
+              x="402"
+              y="232"
+              text-anchor="middle"
+              transform="rotate(-7 402 232)"
+              font-family="system-ui, sans-serif"
+              font-size="58"
+              font-weight="900"
+              fill="#ffffff"
+              stroke="rgba(2, 6, 23, 0.55)"
+              stroke-width="3"
+              paint-order="stroke"
+              opacity="0.9"
+            >
+              10
+            </text>
+
+            <!-- Brilho geral -->
+            <path
+              d="M 84 250 C 74 222 82 186 108 160 C 132 136 160 124 186 118 C 190 86 216 68 250 78 C 268 84 280 100 288 120 L 352 142 C 418 160 480 186 528 216 C 554 232 566 246 550 258 L 120 258 C 98 258 88 256 84 250 Z"
+              fill="url(#grad-brilho)"
+              pointer-events="none"
+            />
+            <path
+              d="M 330 154 C 400 170 465 198 512 226"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="5"
+              stroke-linecap="round"
+              opacity="0.18"
+            />
+          </svg>
+
+          <div class="etiqueta-modelo">
+            Modelo: <strong id="rotulo-modelo">Clássica</strong>
+          </div>
+          <div id="confete" class="confete" aria-hidden="true"></div>
+        </div>
+
+        <aside class="painel" aria-label="Opções de personalização">
+          <div class="painel-topo">
+            <h2>Personalize</h2>
+            <button type="button" id="btn-sortear" class="btn-secundario">🎲 Sortear</button>
+          </div>
+
+          <div class="grupo">
+            <span class="grupo-titulo">Modelo</span>
+            <div class="opcoes" role="group" aria-label="Modelo da chuteira">
+              <button type="button" class="opcao ativo" data-modelo="classica" aria-pressed="true">
+                Clássica
+              </button>
+              <button type="button" class="opcao" data-modelo="veloz" aria-pressed="false">
+                Veloz
+              </button>
+              <button type="button" class="opcao" data-modelo="craque" aria-pressed="false">
+                Craque
+              </button>
+            </div>
+          </div>
+
+          <div class="grupo">
+            <span class="grupo-titulo">Estampa</span>
+            <div class="opcoes" role="group" aria-label="Estampa da chuteira">
+              <button type="button" class="opcao" data-estampa="lisa" aria-pressed="false">
+                Lisa
+              </button>
+              <button type="button" class="opcao ativo" data-estampa="listras" aria-pressed="true">
+                Listras
+              </button>
+              <button type="button" class="opcao" data-estampa="bolinhas" aria-pressed="false">
+                Bolinhas
+              </button>
+              <button type="button" class="opcao" data-estampa="ondas" aria-pressed="false">
+                Ondas
+              </button>
+            </div>
+          </div>
+
+          <div class="grupo">
+            <span class="grupo-titulo">Cor principal</span>
+            <div id="cores-principal" class="grade-cores" data-categoria="principal" role="group" aria-label="Cor principal"></div>
+          </div>
+
+          <div class="grupo">
+            <span class="grupo-titulo">Cor secundária</span>
+            <div id="cores-secundaria" class="grade-cores" data-categoria="secundaria" role="group" aria-label="Cor secundária"></div>
+          </div>
+
+          <div class="linha-cores">
+            <div class="grupo">
+              <span class="grupo-titulo">Solado</span>
+              <div id="cores-solado" class="grade-cores" data-categoria="solado" role="group" aria-label="Cor do solado"></div>
+            </div>
+            <div class="grupo">
+              <span class="grupo-titulo">Cadarço</span>
+              <div id="cores-cadarco" class="grade-cores" data-categoria="cadarco" role="group" aria-label="Cor do cadarço"></div>
+            </div>
+          </div>
+
+          <div class="campos">
+            <label class="campo">
+              <span>Nome na chuteira</span>
+              <input id="input-nome" type="text" maxlength="12" placeholder="CRAQUE" autocomplete="off" />
+            </label>
+            <label class="campo campo-numero">
+              <span>Número</span>
+              <input id="input-numero" type="text" inputmode="numeric" maxlength="2" placeholder="10" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="area-pronto">
+            <button type="button" id="btn-pronto" class="btn-pronto">Pronto</button>
+            <p class="dica-pronto">Quando terminar, mande sua chuteira para o juiz!</p>
+          </div>
+        </aside>
+      </section>
+
+      <section id="resultado" class="resultado" aria-live="polite" hidden>
+        <div class="juiz" aria-hidden="true">🧑‍⚖️</div>
+        <div class="resultado-info">
+          <p class="resultado-etiqueta">Nota do juiz</p>
+          <p id="fala-juiz" class="fala-juiz">...</p>
+          <div class="barras">
+            <div class="barra-linha">
+              <span>Harmonia</span>
+              <div class="barra"><i id="barra-harmonia"></i></div>
+            </div>
+            <div class="barra-linha">
+              <span>Criatividade</span>
+              <div class="barra"><i id="barra-criatividade"></i></div>
+            </div>
+            <div class="barra-linha">
+              <span>Personalização</span>
+              <div class="barra"><i id="barra-personalizacao"></i></div>
+            </div>
+            <div class="barra-linha">
+              <span>Acabamento</span>
+              <div class="barra"><i id="barra-acabamento"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="nota-box">
+          <div class="nota-valor">
+            <strong id="nota-final">0.0</strong>
+            <span>/ 10</span>
+          </div>
+          <div id="estrelas" class="estrelas" aria-hidden="true">☆☆☆☆☆</div>
+        </div>
+      </section>
+
+      <p class="ajuda">
+        Escolha modelo, estampa, cores, nome e número. Depois aperte <strong>Pronto</strong> para receber a nota.
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>
