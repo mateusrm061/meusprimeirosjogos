@@ -8,6 +8,9 @@ const JOGADORES = [
     posicao: 'Atacante',
     iniciais: 'VJ',
     numero: 7,
+    gols: 24,
+    assistencias: 11,
+    penaltis: 4,
     cor1: '#22c55e',
     cor2: '#0f766e',
   },
@@ -18,6 +21,9 @@ const JOGADORES = [
     posicao: 'Atacante',
     iniciais: 'KM',
     numero: 9,
+    gols: 31,
+    assistencias: 8,
+    penaltis: 6,
     cor1: '#3b82f6',
     cor2: '#1e3a8a',
   },
@@ -28,6 +34,9 @@ const JOGADORES = [
     posicao: 'Centroavante',
     iniciais: 'EH',
     numero: 9,
+    gols: 36,
+    assistencias: 5,
+    penaltis: 7,
     cor1: '#ef4444',
     cor2: '#7f1d1d',
   },
@@ -38,6 +47,9 @@ const JOGADORES = [
     posicao: 'Meio-campista',
     iniciais: 'JB',
     numero: 5,
+    gols: 19,
+    assistencias: 13,
+    penaltis: 2,
     cor1: '#e2e8f0',
     cor2: '#475569',
   },
@@ -48,6 +60,9 @@ const JOGADORES = [
     posicao: 'Ponta',
     iniciais: 'LY',
     numero: 10,
+    gols: 17,
+    assistencias: 15,
+    penaltis: 1,
     cor1: '#f59e0b',
     cor2: '#b91c1c',
   },
@@ -159,11 +174,36 @@ function criarCarta(jogador) {
   posicao.className = 'posicao';
   posicao.textContent = jogador.posicao;
 
+  const estatisticas = document.createElement('span');
+  estatisticas.className = 'estatisticas';
+
+  const dadosTemporada = [
+    ['⚽ Gols', jogador.gols, 'Gols na temporada'],
+    ['🅰️ Assistências', jogador.assistencias, 'Assistências na temporada'],
+    ['🎯 Pênaltis', jogador.penaltis, 'Pênaltis convertidos na temporada'],
+  ];
+
+  for (const [rotulo, valor, dica] of dadosTemporada) {
+    const item = document.createElement('span');
+    item.className = 'estatistica';
+    item.title = dica;
+
+    const nomeStat = document.createElement('span');
+    nomeStat.className = 'stat-rotulo';
+    nomeStat.textContent = rotulo;
+
+    const numeroStat = document.createElement('strong');
+    numeroStat.textContent = String(valor);
+
+    item.append(nomeStat, numeroStat);
+    estatisticas.append(item);
+  }
+
   const selo = document.createElement('span');
   selo.className = 'selo-carta';
   selo.setAttribute('aria-hidden', 'true');
 
-  botao.append(topo, avatar, nome, posicao, selo);
+  botao.append(topo, avatar, nome, posicao, estatisticas, selo);
   botao.addEventListener('click', () => selecionarJogador(jogador.id));
 
   cartas.set(jogador.id, botao);
