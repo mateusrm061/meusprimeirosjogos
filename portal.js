@@ -283,7 +283,22 @@ const ITENS_LOJA = [
     chave: 'alexkid_skin_boneco_neve',
     tipo: 'unico',
   },
+  {
+    id: 'skin_lampada',
+    icone: '💡',
+    nome: 'Menino da Lâmpada',
+    descricao:
+      'Veste o Alex Kid com boné e blusa amarelos, lâmpada estampada no meio da camisa, short preto e cabelo preto com rosa, e faz ele lançar lâmpadas.',
+    preco: 150,
+    chave: 'alexkid_skin_lampada',
+    tipo: 'unico',
+    apenasAdmin: true,
+  },
 ];
+
+function itemVisivel(item) {
+  return !item.apenasAdmin || ehAdmin(usuarioAtual);
+}
 
 function lerSaldo() {
   if (usuarioAtual) {
@@ -312,6 +327,7 @@ function quantidadeDoItem(item) {
 }
 
 function comprarItem(item) {
+  if (!itemVisivel(item)) return;
   const saldo = lerSaldo();
   const atual = quantidadeDoItem(item);
 
@@ -396,6 +412,7 @@ function criarCartaoLoja(item, saldo) {
 }
 
 function selecionarSkin(item) {
+  if (!itemVisivel(item)) return;
   try {
     localStorage.setItem(SKIN_ATIVA_KEY, item.id);
     renderLoja(`Skin selecionada: ${item.nome}!`);
@@ -436,7 +453,7 @@ function renderCatalogoSkins() {
   if (!listaSkins) return;
   listaSkins.innerHTML = '';
   const skinsCompradas = ITENS_LOJA.filter(
-    (item) => item.id.startsWith('skin_') && quantidadeDoItem(item) >= 1,
+    (item) => itemVisivel(item) && item.id.startsWith('skin_') && quantidadeDoItem(item) >= 1,
   );
   if (skinsCompradas.length === 0) {
     const vazio = document.createElement('p');
@@ -457,6 +474,7 @@ function renderLoja(mensagem = '') {
   saldoEl.textContent = String(saldo);
   listaShop.innerHTML = '';
   for (const item of ITENS_LOJA) {
+    if (!itemVisivel(item)) continue;
     listaShop.append(criarCartaoLoja(item, saldo));
   }
   renderCatalogoSkins();
@@ -760,6 +778,7 @@ function renderAdminItens() {
   if (!listaAdminItens) return;
   listaAdminItens.innerHTML = '';
   for (const item of ITENS_LOJA) {
+    if (!itemVisivel(item)) continue;
     const quantidade = quantidadeDoItem(item);
     const linha = document.createElement('div');
     linha.className = 'admin-item';
