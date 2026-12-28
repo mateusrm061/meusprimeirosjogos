@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Adivinhação — Bola de Ouro 🔮</title>
+    <link rel="stylesheet" href="../../biblioteca/estilo-base.css" />
+    <link rel="stylesheet" href="./estilo.css" />
+    <script src="../../biblioteca/proteger.js"></script>
+  </head>
+  <body>
+    <main class="pagina">
+      <header class="topo-jogo">
+        <a href="../../index.html" class="btn-menu-inicial">← Menu inicial</a>
+        <h1>🔮 Adivinhação</h1>
+      </header>
+
+      <section class="hud" aria-label="Placar">
+        <div class="hud-item">
+          <span>Acertos</span>
+          <strong id="acertos">0</strong>
+        </div>
+        <div class="hud-item">
+          <span>Sequência</span>
+          <strong id="sequencia">0</strong>
+        </div>
+        <div class="hud-item">
+          <span>Melhor sequência</span>
+          <strong id="melhor">0</strong>
+        </div>
+        <div class="hud-item">
+          <span>Rodadas</span>
+          <strong id="rodadas">0</strong>
+        </div>
+      </section>
+
+      <section class="arena" id="arena" aria-label="Jogo de adivinhação">
+        <div class="arena-topo">
+          <span class="selo">Bola de Ouro</span>
+          <h2 id="pergunta">Quem vai ganhar a Bola de Ouro?</h2>
+          <p id="subtitulo">Escolha um dos cinco craques e confirme seu palpite.</p>
+        </div>
+
+        <div
+          id="grade-jogadores"
+          class="grade-jogadores"
+          role="group"
+          aria-label="Escolha um jogador"
+        ></div>
+
+        <div class="acoes">
+          <button type="button" id="btn-confirmar" class="btn-principal" disabled>
+            Confirmar palpite
+          </button>
+        </div>
+
+        <div id="resultado" class="resultado-jogo" aria-live="polite" hidden>
+          <span id="resultado-icone" class="resultado-icone" aria-hidden="true">🔮</span>
+          <div class="resultado-texto">
+            <strong id="resultado-titulo"></strong>
+            <p id="resultado-texto"></p>
+          </div>
+        </div>
+
+        <div id="confete" class="confete" aria-hidden="true"></div>
+      </section>
+
+      <p class="ajuda">
+        O vencedor da Bola de Ouro é revelado depois do seu palpite. Tente acertar o máximo de vezes seguidas!
+      </p>
+    </main>
+
+    <script type="module">
+      import(`./jogo.js?t=${Date.now()}`);
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>

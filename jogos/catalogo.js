@@ -84,4 +84,11 @@ export const jogos = [
       'Personalize sua chuteira com modelo, estampa, cores, nome e número. Aperte Pronto e receba a nota do juiz de 0 a 10.',
     pasta: 'estudio-chuteiras',
   },
+  {
+    id: 'adivinhacao',
+    titulo: 'Adivinhação',
+    descricao:
+      'Adivinhe entre cinco craques quem vai ganhar a Bola de Ouro e tente bater sua sequência de acertos.',
+    pasta: 'adivinhacao',
+  },
 ];
