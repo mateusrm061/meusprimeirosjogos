@@ -10,7 +10,7 @@ const JOGADORES = [
     numero: 7,
     gols: 24,
     assistencias: 11,
-    penaltis: 4,
+    trofeus: 2,
     cor1: '#22c55e',
     cor2: '#0f766e',
   },
@@ -23,7 +23,7 @@ const JOGADORES = [
     numero: 9,
     gols: 31,
     assistencias: 8,
-    penaltis: 6,
+    trofeus: 3,
     cor1: '#3b82f6',
     cor2: '#1e3a8a',
   },
@@ -36,7 +36,7 @@ const JOGADORES = [
     numero: 9,
     gols: 36,
     assistencias: 5,
-    penaltis: 7,
+    trofeus: 2,
     cor1: '#ef4444',
     cor2: '#7f1d1d',
   },
@@ -49,7 +49,7 @@ const JOGADORES = [
     numero: 5,
     gols: 19,
     assistencias: 13,
-    penaltis: 2,
+    trofeus: 1,
     cor1: '#e2e8f0',
     cor2: '#475569',
   },
@@ -62,7 +62,7 @@ const JOGADORES = [
     numero: 10,
     gols: 17,
     assistencias: 15,
-    penaltis: 1,
+    trofeus: 2,
     cor1: '#f59e0b',
     cor2: '#b91c1c',
   },
@@ -180,7 +180,7 @@ function criarCarta(jogador) {
   const dadosTemporada = [
     ['⚽ Gols', jogador.gols, 'Gols na temporada'],
     ['🅰️ Assistências', jogador.assistencias, 'Assistências na temporada'],
-    ['🎯 Pênaltis', jogador.penaltis, 'Pênaltis convertidos na temporada'],
+    ['🏆 Troféus', jogador.trofeus, 'Troféus conquistados na temporada'],
   ];
 
   for (const [rotulo, valor, dica] of dadosTemporada) {
