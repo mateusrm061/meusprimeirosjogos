@@ -286,7 +286,7 @@ const ITENS_LOJA = [
   {
     id: 'skin_lampada',
     icone: '💡',
-    nome: 'Menino da Lâmpada',
+    nome: 'Leozin',
     descricao:
       'Veste o Alex Kid com boné e blusa amarelos, lâmpada estampada no meio da camisa, short preto e cabelo preto com rosa, e faz ele lançar lâmpadas.',
     preco: 150,
