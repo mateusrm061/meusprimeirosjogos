@@ -10,7 +10,7 @@ const JOGADORES = [
     numero: 7,
     gols: 24,
     assistencias: 11,
-    trofeus: 2,
+    trofeus: ['La Liga', 'Champions League'],
     cor1: '#22c55e',
     cor2: '#0f766e',
   },
@@ -23,7 +23,7 @@ const JOGADORES = [
     numero: 9,
     gols: 31,
     assistencias: 8,
-    trofeus: 3,
+    trofeus: ['La Liga', 'Champions League', 'Copa do Mundo 2026'],
     cor1: '#3b82f6',
     cor2: '#1e3a8a',
   },
@@ -36,7 +36,7 @@ const JOGADORES = [
     numero: 9,
     gols: 36,
     assistencias: 5,
-    trofeus: 2,
+    trofeus: ['Premier League', 'FA Cup'],
     cor1: '#ef4444',
     cor2: '#7f1d1d',
   },
@@ -49,7 +49,7 @@ const JOGADORES = [
     numero: 5,
     gols: 19,
     assistencias: 13,
-    trofeus: 1,
+    trofeus: ['Supercopa da UEFA'],
     cor1: '#e2e8f0',
     cor2: '#475569',
   },
@@ -62,7 +62,7 @@ const JOGADORES = [
     numero: 10,
     gols: 17,
     assistencias: 15,
-    trofeus: 2,
+    trofeus: ['Copa do Rei', 'Supercopa da Espanha'],
     cor1: '#f59e0b',
     cor2: '#b91c1c',
   },
@@ -180,7 +180,7 @@ function criarCarta(jogador) {
   const dadosTemporada = [
     ['⚽ Gols', jogador.gols, 'Gols na temporada'],
     ['🅰️ Assistências', jogador.assistencias, 'Assistências na temporada'],
-    ['🏆 Troféus', jogador.trofeus, 'Troféus conquistados na temporada'],
+    ['🏆 Troféus', jogador.trofeus.length, `Títulos: ${jogador.trofeus.join(', ')}`],
   ];
 
   for (const [rotulo, valor, dica] of dadosTemporada) {
@@ -199,11 +199,20 @@ function criarCarta(jogador) {
     estatisticas.append(item);
   }
 
+  const listaTrofeus = document.createElement('span');
+  listaTrofeus.className = 'lista-trofeus';
+  for (const titulo of jogador.trofeus) {
+    const chip = document.createElement('span');
+    chip.className = 'chip-trofeu';
+    chip.textContent = `🏆 ${titulo}`;
+    listaTrofeus.append(chip);
+  }
+
   const selo = document.createElement('span');
   selo.className = 'selo-carta';
   selo.setAttribute('aria-hidden', 'true');
 
-  botao.append(topo, avatar, nome, posicao, estatisticas, selo);
+  botao.append(topo, avatar, nome, posicao, estatisticas, listaTrofeus, selo);
   botao.addEventListener('click', () => selecionarJogador(jogador.id));
 
   cartas.set(jogador.id, botao);

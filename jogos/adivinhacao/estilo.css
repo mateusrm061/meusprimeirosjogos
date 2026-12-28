@@ -125,7 +125,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-height: 300px;
+  min-height: 350px;
   padding: 16px 10px 14px;
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
@@ -245,6 +245,27 @@
   color: #fde047;
   font-size: 0.82rem;
   font-weight: 900;
+}
+
+.lista-trofeus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.chip-trofeu {
+  display: block;
+  padding: 3px 6px;
+  border: 1px solid rgba(253, 224, 71, 0.28);
+  border-radius: 8px;
+  background: rgba(253, 224, 71, 0.12);
+  color: #fef9c3;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .selo-carta {
@@ -478,7 +499,7 @@
   }
 
   .carta-jogador {
-    min-height: 270px;
+    min-height: 320px;
     padding: 14px 8px 12px;
   }
 
